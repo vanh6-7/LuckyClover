@@ -399,7 +399,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     · <strong>Bán Bùa Xoay Bài (Pivot):</strong> Bán bùa trên kệ hoàn trả tới <strong>~72% Ticket</strong> để kịp thời đổi đội hình khắc chế Boss kế tiếp!
                   </p>
                   <p>
-                    · <strong>13 Lõi Công Nghệ:</strong> Mở chọn sau các Kỳ hạn <strong>2, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48</strong>.
+                    · <strong>Lõi Công Nghệ theo bậc Kỳ hạn:</strong> <strong>Kỳ hạn 2, 5, 8</strong> mở <strong>Lõi Bạc</strong> · <strong>Kỳ hạn 12, 16, 20</strong> mở <strong>Lõi Vàng</strong> · <strong>Kỳ hạn 24, 28, 32, 36, 40, 44, 48</strong> & Vô Tận mở <strong>Lõi Kim Cương</strong>.
                   </p>
                   <p>
                     · <strong>Phím tắt:</strong> Space (Quay) · R (Nút Đỏ) · F (Mua XP) · D (Đổi shop) · P (Mẫu hình) · E (Bách khoa) · Esc (Đóng).
@@ -1113,7 +1113,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
               </div>
 
               <div className="text-xs text-[#8D9C94]">
-                Mở chọn Lõi Công Nghệ sau các Kỳ hạn <strong className="font-mono-num text-[#F5CE73]">2 · 5 · 8 · 12 · 16 · 20 · 24 · 28</strong> (và mỗi 4 kỳ hạn ở Vô Tận).
+                Lịch bậc Lõi Công Nghệ:{' '}
+                <strong className="font-mono-num text-[#CBD5E1]">Kỳ hạn 2 · 5 · 8 (Lõi Bạc)</strong> ·{' '}
+                <strong className="font-mono-num text-[#F59E0B]">Kỳ hạn 12 · 16 · 20 (Lõi Vàng)</strong> ·{' '}
+                <strong className="font-mono-num text-[#38BDF8]">
+                  Kỳ hạn 24 · 28 · 32 · 36 · 40 · 44 · 48 &amp; Vô Tận (Lõi Kim Cương)
+                </strong>
+                .
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

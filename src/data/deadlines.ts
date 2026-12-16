@@ -1,4 +1,4 @@
-import { BossDef, DeadlineConfig, LevelConfig } from '../types/game';
+import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game';
 
 /**
  * 16 Levels (up to 17 base charm slots so every full trait set + Deity can fit!):
@@ -731,6 +731,12 @@ export const BOSS_BY_DEADLINE: Record<number, BossDef> = Object.fromEntries(
 );
 
 const AUGMENT_DEADLINES = new Set([2, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48]);
+
+export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier {
+  if (deadlineCleared <= 8) return 'silver';
+  if (deadlineCleared <= 20) return 'gold';
+  return 'prismatic';
+}
 
 /**
  * Calibrated Debt Curve across Deadlines 1..32 (matched to unified 15-trait power curve

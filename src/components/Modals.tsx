@@ -1,6 +1,10 @@
 import React from 'react';
 import { AUGMENT_TIER_META } from '../data/augments';
-import { FINAL_CAMPAIGN_DEADLINE, TOTAL_BOSSES } from '../data/deadlines';
+import {
+  FINAL_CAMPAIGN_DEADLINE,
+  TOTAL_BOSSES,
+  getAugmentTierForDeadline,
+} from '../data/deadlines';
 import { formatMoney } from '../engine/slotEngine';
 import { AugmentDef, BossDef } from '../types/game';
 import { RefreshCw, ShieldAlert, Trophy, Skull, Sparkles, X, AlertOctagon } from 'lucide-react';
@@ -23,12 +27,16 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   onSelect,
   onRerollSlot,
 }) => {
+  const scheduledTierMeta = AUGMENT_TIER_META[getAugmentTierForDeadline(deadlineCleared)];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
       <div className="w-full max-w-4xl rounded-2xl border border-cyan-400/45 bg-[#0B121D] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
         <div className="text-center">
-          <div className="text-xs font-semibold text-cyan-300 uppercase tracking-wider">
-            Phần Thưởng Vượt Kỳ Hạn {deadlineCleared}
+          <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider">
+            <span className="text-cyan-300">Phần Thưởng Vượt Kỳ Hạn {deadlineCleared}</span>
+            <span className="text-slate-500">·</span>
+            <span style={{ color: scheduledTierMeta.colorHex }}>{scheduledTierMeta.label}</span>
           </div>
           <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-white">
             Chọn 1 Lõi Công Nghệ

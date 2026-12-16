@@ -415,6 +415,7 @@ export interface ComputedStats {
   finalPayoutMultiplier: number;
   // Fortune RNG Risk-Reward tier (0 = inactive, 1..4 = (2)/(4)/(6)/(8))
   fortuneTier: number;
+  fortuneCritChanceBonus: number;
   // Ambush (Phục Kích)
   ambushLuckPerDry: number;
   ambushBurstPerDry: number;

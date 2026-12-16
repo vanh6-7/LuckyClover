@@ -1,7 +1,12 @@
 import { AUGMENTS } from '../data/augments';
 import { CHARMS, CHARM_MAP } from '../data/charms';
 import { DEITIES } from '../data/deities';
-import { getBaseSixChance, getDeadlineConfig, getLevelConfig } from '../data/deadlines';
+import {
+  getAugmentTierForDeadline,
+  getBaseSixChance,
+  getDeadlineConfig,
+  getLevelConfig,
+} from '../data/deadlines';
 import { PATTERNS, PATTERN_EVAL_ORDER } from '../data/patterns';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAIT_LIST } from '../data/traits';
@@ -213,7 +218,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     const aid = augmentIds[i];
     if (aid === 'gold_trait_crown') hasGoldTraitCrown = true;
     else if (aid === 'prismatic_omni_synergy') hasPrismaticOmni = true;
-    else if (aid === 'silver_blessed_omen' || aid === 'gold_divine_favor') hasBlessedAugment = true;
+    else if (
+      aid === 'silver_blessed_omen' ||
+      aid === 'gold_divine_favor' ||
+      aid === 'prismatic_celestial_blessing'
+    ) {
+      hasBlessedAugment = true;
+    }
   }
   const multiTraitBoost = Math.min(
     2,
@@ -345,6 +356,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   // Additive pool for multi-tier trait final payout bonuses (prevents 48x multi-trait exponential runaway!)
   let traitFinalBonus = blackMarketBuffs.finalMultBonus;
   let externalFinalMult = 1.0;
+  let fortuneCritChanceBonus = 0;
+  let hasVoidBreakerAugment = false;
 
   // Special mechanics accumulators
   let ambushLuckPerDry = 0;
@@ -1911,6 +1924,162 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         tributePointMultiplier *= 2;
         patternMult += 1.6;
         break;
+      case 'silver_merchant_ledger':
+        vaultCarryoverRatio += 0.12;
+        rerollDiscount += 0.25;
+        break;
+      case 'silver_fruit_fertilizer':
+        symbolValues.lemon += 3;
+        symbolValues.cherry += 3;
+        symbolValues.clover += 3;
+        symbolWeights.clover += 6;
+        symbolMult += 0.35;
+        break;
+      case 'silver_doom_die_shard':
+        patternValues.jackpot += 14.0;
+        patternMult += 0.4;
+        doomsdayMinFace += 1;
+        break;
+      case 'silver_crimson_battery':
+        redButtonBonusCharges += 2;
+        symbolMult += 0.35;
+        break;
+      case 'gold_vault_monopoly':
+        vaultCarryoverRatio += 0.25;
+        endOfRoundInterestRate += 0.12;
+        endOfRoundInterestCap = Math.max(
+          endOfRoundInterestCap,
+          25000,
+          Math.round(deadlineDebt * 0.09)
+        );
+        symbolMult += 0.65;
+        break;
+      case 'gold_chaos_dice_forge':
+        if (doomsdayDiceCount > 0 || unlockedDeitySet.has('doomsday_dice')) {
+          doomsdayDiceCount += 1;
+        }
+        doomsdayExtraCells += 1;
+        patternValues.jackpot += 25.0;
+        patternMult += 0.85;
+        break;
+      case 'gold_ticket_mint':
+        extraEarlyPayoffTickets += 2;
+        extraTicketOnBigPatternChance += 0.2;
+        break;
+      case 'gold_treasure_vault':
+        symbolValues.bell += 9;
+        symbolValues.diamond += 9;
+        symbolValues.chest += 9;
+        symbolValues.seven += 9;
+        symbolMult += 0.9;
+        luck += 12;
+        break;
+      case 'gold_chronos_sprint':
+        bonusSpinsPerRound += 2;
+        patternMult += 0.95;
+        sellRefundBonus += 0.2;
+        break;
+      case 'prismatic_deity_herald':
+        externalFinalMult *= unlockedDeitySet.size > 0 ? 1.32 : 1.18;
+        luck += 20;
+        extraCharmSlots += 1;
+        break;
+      case 'prismatic_miracle_clover':
+        symbolValues.clover += 14;
+        symbolWeights.clover += 28;
+        symbolMult += 2.0;
+        patternMult += 1.5;
+        luck += 24;
+        break;
+      case 'prismatic_apocalypse_engine':
+        if (doomsdayDiceCount > 0 || unlockedDeitySet.has('doomsday_dice')) {
+          doomsdayDiceCount += 1;
+        }
+        doomsdayMinFace = Math.max(doomsdayMinFace, 4);
+        doomsdayExtraCells += 2;
+        doomsdayJackpotBonus += 0.8;
+        patternValues.jackpot += 40.0;
+        patternMult += 1.4;
+        break;
+      case 'prismatic_eternal_treasury':
+        vaultCarryoverRatio += 0.45;
+        endOfRoundInterestRate += 0.25;
+        endOfRoundInterestCap = Math.max(
+          endOfRoundInterestCap,
+          100000,
+          Math.round(deadlineDebt * 0.12)
+        );
+        rerollDiscount += 0.4;
+        symbolMult += 1.35;
+        break;
+      case 'prismatic_skyfall_patterns':
+        for (const pid of [
+          'hor_l',
+          'hor_xl',
+          'v_shape',
+          'inv_v',
+          'zig',
+          'zag',
+          'cross',
+          'wings',
+          'eye',
+          'frame',
+          'jackpot',
+        ] as PatternId[]) {
+          patternValues[pid] = Math.round(patternValues[pid] * 1.35 * 10) / 10;
+        }
+        patternMult += 1.65;
+        break;
+      case 'prismatic_mythic_forge': {
+        extraCharmSlots += 2;
+        let legendaryCount = 0;
+        for (let i = 0; i < ownedCharms.length; i++) {
+          const def = CHARM_MAP[ownedCharms[i].charmId];
+          if (def?.rarity === 'legendary') legendaryCount += 1;
+        }
+        symbolMult += legendaryCount * 0.85;
+        patternMult += legendaryCount * 0.65;
+        break;
+      }
+      case 'prismatic_golden_harvest':
+        for (let i = 0; i < CORE_SYMBOL_IDS.length; i++) {
+          const sid = CORE_SYMBOL_IDS[i];
+          symbolValues[sid] = Math.round(symbolValues[sid] * 1.35);
+        }
+        symbolMult += 1.45;
+        luck += 16;
+        break;
+      case 'prismatic_void_breaker':
+        hasVoidBreakerAugment = true;
+        externalFinalMult *= 1.25;
+        bonusSpinsPerRound += 1;
+        luck += 18;
+        break;
+      case 'prismatic_lucky_resonance':
+        luck += 40;
+        fortuneCritChanceBonus += 0.12;
+        patternMult += 1.4;
+        symbolMult += 1.2;
+        break;
+      case 'prismatic_red_overdrive':
+        redButtonBonusCharges += 3;
+        symbolMult += 2.1;
+        patternMult += 1.5;
+        bonusSpinsPerRound += 3;
+        break;
+      case 'prismatic_celestial_blessing':
+        symbolWeights[blessedSymbol] += 32;
+        symbolValues[blessedSymbol] += 12;
+        externalFinalMult *= 1.22;
+        symbolMult += 1.5;
+        break;
+      case 'prismatic_chaos_crown':
+        symbolMult += 1.85;
+        patternMult += 1.85;
+        luck += 25;
+        extraCharmSlots += 1;
+        bonusSpinsPerRound += 2;
+        break;
       default:
         break;
     }
@@ -2147,6 +2316,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     Math.round((1 + traitFinalBonus) * externalFinalMult * 100) / 100;
 
   // Clamp caps cleanly
+  if (hasVoidBreakerAugment) {
+    spinTaxRate *= 0.5;
+  }
   xpCostDiscount = Math.min(0.8, xpCostDiscount);
   rerollDiscount = Math.min(0.8, rerollDiscount);
   contrabandDiscount = Math.min(0.75, contrabandDiscount);
@@ -2229,6 +2401,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     contrabandSilverBullets,
     contrabandRoundOverdrive,
     fortuneTier,
+    fortuneCritChanceBonus: Math.round(fortuneCritChanceBonus * 100) / 100,
     blessedTier,
     blessedSymbol,
     canChooseBlessedSymbol,
@@ -2957,7 +3130,7 @@ export function evaluateSpin(
   let tycheCritTriggered = false;
   if (stats.fortuneTier > 0) {
     const hasTyche = hasDeity('fortune');
-    const critChance = hasTyche ? 0.8 : 0.5;
+    const critChance = Math.min(0.95, (hasTyche ? 0.8 : 0.5) + stats.fortuneCritChanceBonus);
     const isCrit = Math.random() < critChance;
     const tycheBonus = hasTyche ? 1.2 : 0;
     if (stats.fortuneTier === 1) fortuneRoll = isCrit ? 1.9 + tycheBonus : 0.85;
@@ -3594,26 +3767,23 @@ export function rollAugmentChoices(
   ownedAugmentIds: string[]
 ): AugmentDef[] {
   const ownedSet = new Set(ownedAugmentIds);
-  let targetTiers: AugmentTier[] = ['silver', 'gold'];
-
-  if (deadlineCleared <= 5) {
-    targetTiers = ['silver', 'gold'];
-  } else if (deadlineCleared <= 12) {
-    targetTiers = ['gold', 'prismatic'];
-  } else {
-    targetTiers = ['prismatic', 'gold'];
-  }
+  const targetTier: AugmentTier = getAugmentTierForDeadline(deadlineCleared);
 
   const primaryPool = AUGMENTS.filter(
-    (a) => targetTiers.includes(a.tier) && !ownedSet.has(a.id)
+    (a) => a.tier === targetTier && !ownedSet.has(a.id)
   );
-  const fallbackPool = AUGMENTS.filter((a) => !ownedSet.has(a.id));
-  const pool = primaryPool.length >= 3 ? [...primaryPool] : [...fallbackPool];
+  const secondaryPool = AUGMENTS.filter(
+    (a) => a.tier !== targetTier && !ownedSet.has(a.id)
+  );
 
   const chosen: AugmentDef[] = [];
-  for (let i = 0; i < 3 && pool.length > 0; i++) {
-    const idx = Math.floor(Math.random() * pool.length);
-    chosen.push(pool.splice(idx, 1)[0]);
+  for (let i = 0; i < 3 && primaryPool.length > 0; i++) {
+    const idx = Math.floor(Math.random() * primaryPool.length);
+    chosen.push(primaryPool.splice(idx, 1)[0]);
+  }
+  while (chosen.length < 3 && secondaryPool.length > 0) {
+    const idx = Math.floor(Math.random() * secondaryPool.length);
+    chosen.push(secondaryPool.splice(idx, 1)[0]);
   }
   return chosen;
 }
@@ -3624,15 +3794,10 @@ export function rollSingleReplacementAugment(
   currentChoiceIds: string[]
 ): AugmentDef | null {
   const excluded = new Set([...ownedAugmentIds, ...currentChoiceIds]);
-  const preferredTiers: AugmentTier[] =
-    deadlineCleared <= 5
-      ? ['silver', 'gold']
-      : deadlineCleared <= 12
-        ? ['gold', 'prismatic']
-        : ['prismatic', 'gold'];
+  const targetTier: AugmentTier = getAugmentTierForDeadline(deadlineCleared);
 
   const preferred = AUGMENTS.filter(
-    (a) => preferredTiers.includes(a.tier) && !excluded.has(a.id)
+    (a) => a.tier === targetTier && !excluded.has(a.id)
   );
   const pool =
     preferred.length > 0

@@ -25,7 +25,7 @@ export const AUGMENT_TIER_META: Record<
 };
 
 export const AUGMENTS: AugmentDef[] = [
-  // ============ SILVER (10 Augments) ============
+  // ============ SILVER (15 Augments) ============
   {
     id: 'silver_extra_slot',
     name: 'Kệ Bùa Mở Rộng',
@@ -114,8 +114,40 @@ export const AUGMENTS: AugmentDef[] = [
     detail: '+13 trọng số & +3 giá trị Ký hiệu Ban Phước · +0.50× KH',
     iconKey: 'blessed',
   },
+  {
+    id: 'silver_merchant_ledger',
+    name: 'Sổ Cái Thương Gia',
+    tier: 'silver',
+    description: 'Nhận ngay +250 Xu, giữ thêm +12% lượng Xu qua Kỳ hạn trong két và giảm 25% phí Đổi cửa hàng.',
+    detail: '+250 Φ · +12% Két giữ · -25% Đổi shop',
+    iconKey: 'ledger',
+  },
+  {
+    id: 'silver_fruit_fertilizer',
+    name: 'Phân Bón Tứ Diệp',
+    tier: 'silver',
+    description: 'Cộng +3 giá trị gốc cho Chanh, Anh Đào & Cỏ 4 Lá, tăng +6 trọng số Cỏ 4 Lá và +0.35× Hệ số Ký hiệu.',
+    detail: '+3 Giá trị Hoa quả · +6 Tỉ lệ Cỏ · +0.35× KH',
+    iconKey: 'fertilizer',
+  },
+  {
+    id: 'silver_doom_die_shard',
+    name: 'Mảnh Xúc Xắc Đen',
+    tier: 'silver',
+    description: 'Cộng +14.0 giá trị JACKPOT, +0.40× Hệ số Pattern và +1 mặt tối thiểu cho Xúc Xắc Tận Thế.',
+    detail: '+14.0 JACKPOT · +0.40× Pattern · +1 Mặt Xúc Xắc',
+    iconKey: 'doomshard',
+  },
+  {
+    id: 'silver_crimson_battery',
+    name: 'Tụ Điện Nút Đỏ',
+    tier: 'silver',
+    description: 'Cộng +2 năng lượng Nút Đỏ tối đa cho mọi Bùa, sạc đầy Nút Đỏ ngay lập tức và +0.35× Hệ số Ký hiệu.',
+    detail: '+2 Năng lượng Nút Đỏ · Sạc đầy ngay · +0.35× KH',
+    iconKey: 'battery',
+  },
 
-  // ============ GOLD (12 Augments) ============
+  // ============ GOLD (17 Augments) ============
   {
     id: 'gold_trait_crown',
     name: 'Ấn Ký Cộng Hưởng',
@@ -212,8 +244,48 @@ export const AUGMENTS: AugmentDef[] = [
     detail: '+22 trọng số & +6 giá trị Ký hiệu Ban Phước · +1.00× KH',
     iconKey: 'divine',
   },
+  {
+    id: 'gold_vault_monopoly',
+    name: 'Độc Quyền Két Bạc',
+    tier: 'gold',
+    description: 'Giữ thêm +25% Xu qua Kỳ hạn trong két, tăng +12% lãi cuối Hiệp (tới 9% Nợ hoặc +25.000$) và +0.65× Hệ số Ký hiệu.',
+    detail: '+25% Két giữ · +12% Lãi Hiệp · +0.65× Ký hiệu',
+    iconKey: 'monopoly',
+  },
+  {
+    id: 'gold_chaos_dice_forge',
+    name: 'Lò Đúc Xúc Xắc',
+    tier: 'gold',
+    description: 'Nếu đang có Xúc Xắc Tận Thế sẽ cộng +1 viên xúc xắc, +1 ô chuyển hóa, +25.0 giá trị JACKPOT và +0.85× Hệ số Pattern.',
+    detail: '+1 Xúc xắc & +1 Ô Tận Thế · +25.0 JACKPOT · +0.85× Pat',
+    iconKey: 'diceforge',
+  },
+  {
+    id: 'gold_ticket_mint',
+    name: 'Xưởng In Ticket Hầm Ngầm',
+    tier: 'gold',
+    description: 'Nhận ngay +5 Ticket, cộng +2 Ticket mỗi khi trả nợ sớm và +20% xác suất rơi thêm Ticket khi nổ mẫu hình lớn.',
+    detail: '+5 Ticket ngay · +2 Ticket trả sớm · +20% Rơi Ticket',
+    iconKey: 'mint',
+  },
+  {
+    id: 'gold_treasure_vault',
+    name: 'Kho Báu Hoàng Kim',
+    tier: 'gold',
+    description: 'Cộng +9 giá trị gốc cho Chuông, Kim Cương, Rương & Số 7, kèm +0.90× Hệ số Ký hiệu và +12 May Mắn.',
+    detail: '+9 Giá trị Kho báu · +0.90× Ký hiệu · +12 May Mắn',
+    iconKey: 'treasure',
+  },
+  {
+    id: 'gold_chronos_sprint',
+    name: 'Bộ Tăng Tốc Cơ Giới',
+    tier: 'gold',
+    description: 'Cộng +2 lượt quay mỗi Hiệp, +0.95× Hệ số Pattern và tăng +20% Ticket hoàn trả khi bán Bùa.',
+    detail: '+2 Lượt/Hiệp · +0.95× Pattern · +20% Hoàn Ticket bán',
+    iconKey: 'chronos',
+  },
 
-  // ============ PRISMATIC (11 Augments) ============
+  // ============ PRISMATIC (22 Augments) ============
   {
     id: 'prismatic_clover_singularity',
     name: 'Điểm Kỳ Dị Tứ Diệp',
@@ -301,6 +373,102 @@ export const AUGMENTS: AugmentDef[] = [
     description: 'Nhận ngay +120 Điểm Phúc Lộc, nhân đôi tốc độ tích Điểm Phúc Lộc & +1.60× Hệ số Pattern!',
     detail: '+120 Điểm Phúc Lộc · ×2 tốc độ tích · +1.60× Pattern',
     iconKey: 'overflow',
+  },
+  {
+    id: 'prismatic_deity_herald',
+    name: 'Sứ Giả Thần Giới',
+    tier: 'prismatic',
+    description: 'Nhân ×1.32 tổng thưởng cuối nếu đã triệu hồi Thần (hoặc ×1.18 nếu chưa), cộng +20 May Mắn và +1 ô chứa Bùa!',
+    detail: '×1.32 Tổng thưởng (có Thần) · +20 May Mắn · +1 Ô Bùa',
+    iconKey: 'herald',
+  },
+  {
+    id: 'prismatic_miracle_clover',
+    name: 'Thánh Tích Cỏ Bốn Lá',
+    tier: 'prismatic',
+    description: 'Cộng +14 giá trị & +28 trọng số Cỏ 4 Lá, +2.00× Hệ số Ký hiệu, +1.50× Hệ số Pattern và +24 May Mắn!',
+    detail: '+14 Giá trị & +28 Tỉ lệ Cỏ · +2.00× KH · +1.50× Pat · +24 Luck',
+    iconKey: 'miracle',
+  },
+  {
+    id: 'prismatic_apocalypse_engine',
+    name: 'Cỗ Máy Tận Thế',
+    tier: 'prismatic',
+    description: 'Nếu có Xúc Xắc Tận Thế: +1 xúc xắc, mặt tối thiểu 4, +2 ô chuyển hóa, +80% thưởng JACKPOT Xúc Xắc, +40.0 JACKPOT & +1.40× Pattern!',
+    detail: '+1 Xúc xắc (Min 4) · +2 Ô · +80% Jackpot · +1.40× Pattern',
+    iconKey: 'apocalypse',
+  },
+  {
+    id: 'prismatic_eternal_treasury',
+    name: 'Quốc Khố Vô Hạn',
+    tier: 'prismatic',
+    description: 'Giữ thêm +45% Xu qua Kỳ hạn, +25% lãi cuối Hiệp (tới 12% Nợ hoặc +100.000$), -40% giá Đổi shop và +1.35× Hệ số Ký hiệu!',
+    detail: '+45% Két giữ · +25% Lãi · -40% Đổi shop · +1.35× KH',
+    iconKey: 'treasury',
+  },
+  {
+    id: 'prismatic_skyfall_patterns',
+    name: 'Thiên Thạch Hình Học',
+    tier: 'prismatic',
+    description: 'Nhân ×1.35 giá trị gốc cho MỌI Mẫu Hình từ 4 ô trở lên (bao gồm Đại Pattern & JACKPOT) và cộng +1.65× Hệ số Pattern!',
+    detail: '×1.35 Giá trị Pattern ≥ 4 ô · +1.65× Pattern',
+    iconKey: 'skyfall',
+  },
+  {
+    id: 'prismatic_mythic_forge',
+    name: 'Lò Rèn Huyền Thoại',
+    tier: 'prismatic',
+    description: 'Mở ngay +2 ô chứa Bùa & nhận +6 Ticket. Mỗi Bùa Huyền Thoại đang đeo cộng +0.85× Hệ số Ký hiệu & +0.65× Hệ số Pattern!',
+    detail: '+2 Ô Bùa · +6 Ticket · +0.85× KH & +0.65× Pat/Huyền Thoại',
+    iconKey: 'forge',
+  },
+  {
+    id: 'prismatic_golden_harvest',
+    name: 'Mùa Vàng Thần Thoại',
+    tier: 'prismatic',
+    description: 'Nhân ×1.35 giá trị gốc cho TOÀN BỘ 7 Ký hiệu cơ bản, cộng +1.45× Hệ số Ký hiệu và +16 May Mắn!',
+    detail: '×1.35 Giá trị 7 Ký hiệu · +1.45× Ký hiệu · +16 May Mắn',
+    iconKey: 'harvest',
+  },
+  {
+    id: 'prismatic_void_breaker',
+    name: 'Phá Xiềng Hư Vô',
+    tier: 'prismatic',
+    description: 'Cắt giảm 50% tổng Thuế mỗi lượt quay (kể cả Thuế Boss), nhân ×1.25 tổng thưởng cuối, +1 lượt/Hiệp và +18 May Mắn!',
+    detail: '-50% Tổng Thuế · ×1.25 Tổng thưởng · +1 Lượt · +18 Luck',
+    iconKey: 'voidbreaker',
+  },
+  {
+    id: 'prismatic_lucky_resonance',
+    name: 'Cộng Hưởng Cực Hạn',
+    tier: 'prismatic',
+    description: 'Cộng +40 May Mắn, +12% xác suất Bạo Kích Thần Tài (Fortune CRIT), +1.40× Hệ số Pattern và +1.20× Hệ số Ký hiệu!',
+    detail: '+40 May Mắn · +12% CRIT Thần Tài · +1.40× Pat · +1.20× KH',
+    iconKey: 'resonance',
+  },
+  {
+    id: 'prismatic_red_overdrive',
+    name: 'Siêu Nạp Nút Đỏ',
+    tier: 'prismatic',
+    description: 'Cộng +3 năng lượng Nút Đỏ tối đa, sạc đầy mọi Nút Đỏ ngay lập tức, +2.10× Ký hiệu, +1.50× Pattern và +3 lượt/Hiệp!',
+    detail: '+3 Năng lượng Nút Đỏ · +2.10× KH · +1.50× Pat · +3 Lượt',
+    iconKey: 'overdrive',
+  },
+  {
+    id: 'prismatic_celestial_blessing',
+    name: 'Thánh Quang Toàn Diện',
+    tier: 'prismatic',
+    description: 'Mở quyền chọn Ký hiệu Ban Phước: +32 trọng số & +12 giá trị cho ký hiệu đó, ×1.22 tổng thưởng cuối và +1.50× Ký hiệu!',
+    detail: '+32 Trọng số & +12 Giá trị Ban Phước · ×1.22 Thưởng cuối',
+    iconKey: 'celestial',
+  },
+  {
+    id: 'prismatic_chaos_crown',
+    name: 'Vương Miện Hỗn Mang',
+    tier: 'prismatic',
+    description: 'Cộng +1.85× Hệ số Ký hiệu, +1.85× Hệ số Pattern, +25 May Mắn, +1 ô chứa Bùa và +2 lượt quay mỗi Hiệp!',
+    detail: '+1.85× KH · +1.85× Pat · +25 Luck · +1 Ô · +2 Lượt',
+    iconKey: 'chaoscrown',
   },
 ];
 

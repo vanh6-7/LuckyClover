@@ -1516,10 +1516,14 @@ export default function App() {
         bonusXp = 12;
       } else if (aug.id === 'silver_ticket_windfall') {
         setTickets((t) => t + 3);
+      } else if (aug.id === 'silver_merchant_ledger') {
+        setCoins((c) => c + 250);
       } else if (aug.id === 'gold_compound_vault') {
         setCoins((c) => c + 400);
       } else if (aug.id === 'gold_overclocked_lever') {
         setTickets((t) => t + 2);
+      } else if (aug.id === 'gold_ticket_mint') {
+        setTickets((t) => t + 5);
       } else if (aug.id === 'gold_academy_grant') {
         bonusXp = 24;
       } else if (aug.id === 'prismatic_golden_expansion') {
@@ -1527,6 +1531,8 @@ export default function App() {
         bonusXp = 28;
       } else if (aug.id === 'prismatic_level13_ascension') {
         bonusXp = 40;
+      } else if (aug.id === 'prismatic_mythic_forge') {
+        setTickets((t) => t + 6);
       } else if (aug.id === 'silver_smuggler_stash') {
         setBlackCoins((b) => b + 24);
       } else if (aug.id === 'prismatic_black_armada') {
@@ -1535,10 +1541,30 @@ export default function App() {
         setTributePoints((p) => p + 120);
       }
 
+      const addedRedCharges =
+        aug.id === 'silver_crimson_battery'
+          ? 2
+          : aug.id === 'prismatic_red_overdrive'
+            ? 3
+            : 0;
+      let nextOwnedCharms = ownedCharms;
+      if (addedRedCharges > 0) {
+        nextOwnedCharms = ownedCharms.map((oc) => {
+          const def = CHARM_MAP[oc.charmId];
+          if (!def?.redButton) return oc;
+          const maxE = getMaxEnergyForCharm(
+            oc.charmId,
+            stats.redButtonBonusCharges + addedRedCharges
+          );
+          return { ...oc, energy: maxE };
+        });
+        setOwnedCharms(nextOwnedCharms);
+      }
+
       const nextLevel = bonusXp > 0 ? addXpWithLevelUp(bonusXp) : level;
       const nextD = pendingNextDeadline ?? deadline + 1;
       showToast(`Đã kích hoạt Lõi Công Nghệ: ${aug.name}!`);
-      enterDeadline(nextD, ownedCharms, nextLevel);
+      enterDeadline(nextD, nextOwnedCharms, nextLevel);
     },
     [
       addXpWithLevelUp,
@@ -1548,6 +1574,7 @@ export default function App() {
       showToast,
       enterDeadline,
       ownedCharms,
+      stats.redButtonBonusCharges,
     ]
   );
 
