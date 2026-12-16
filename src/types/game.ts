@@ -1,0 +1,464 @@
+export type SymbolId =
+  | 'lemon'
+  | 'cherry'
+  | 'clover'
+  | 'bell'
+  | 'diamond'
+  | 'chest'
+  | 'seven'
+  | 'six';
+
+export type CoreSymbolId = Exclude<SymbolId, 'six'>;
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+export type TraitId =
+  | 'orchard'
+  | 'gilded'
+  | 'geometer'
+  | 'fortune'
+  | 'clockwork'
+  | 'tycoon'
+  | 'cursed'
+  | 'hex666'
+  | 'scholar'
+  | 'alchemist'
+  | 'ambush'
+  | 'harmony'
+  | 'tribute'
+  | 'contraband'
+  | 'blessed'
+  | 'doomsday_dice'
+  | 'exorcist'
+  | 'archfiend'
+  | 'sovereign';
+
+export type PatternId =
+  | 'hor_s'
+  | 'hor_l'
+  | 'hor_xl'
+  | 'vert'
+  | 'diag'
+  | 'v_shape'
+  | 'inv_v'
+  | 'zig'
+  | 'zag'
+  | 'cross'
+  | 'wings'
+  | 'eye'
+  | 'frame'
+  | 'jackpot';
+
+export type AugmentTier = 'silver' | 'gold' | 'prismatic';
+
+export type BossModifierType =
+  | 'tax'
+  | 'lock_cells'
+  | 'disable_basic_patterns'
+  | 'six_surge'
+  | 'fruit_nerf'
+  | 'treasure_nerf'
+  | 'luck_drain'
+  | 'pattern_mult_cap'
+  | 'symbol_mult_nerf'
+  | 'red_button_seal'
+  | 'interest_freeze'
+  | 'row_lock'
+  | 'col_lock'
+  | 'six_tax_combo'
+  | 'rotating_sovereign'
+  | 'golden_gambit'
+  | 'mirror_tax'
+  | 'moving_chains'
+  | 'phantom_reel'
+  | 'crimson_bounty'
+  | 'overload_pulse'
+  | 'dice_chaos'
+  | 'eclipse_sovereign';
+
+export type GamePhase =
+  | 'TITLE_MENU'
+  | 'PLAYING'
+  | 'AUGMENT_PICK'
+  | 'BOSS_INTRO'
+  | 'VICTORY'
+  | 'GAME_OVER';
+
+export interface SymbolDef {
+  id: CoreSymbolId;
+  name: string;
+  shortName: string;
+  baseValue: number;
+  baseWeight: number;
+  accentHex: string;
+  category: 'fruit' | 'treasure';
+}
+
+export interface PatternCoord {
+  row: number;
+  col: number;
+}
+
+export interface PatternDef {
+  id: PatternId;
+  name: string;
+  code: string;
+  description: string;
+  baseValue: number;
+  tier: 'basic' | 'advanced' | 'grand' | 'jackpot';
+  previewCells: PatternCoord[];
+  instances: PatternCoord[][];
+}
+
+export interface TraitBreakpoint {
+  count: number;
+  summary: string;
+  capstone?: boolean;
+}
+
+export interface TraitDef {
+  id: TraitId;
+  name: string;
+  tagline: string;
+  accentHex: string;
+  unique?: boolean;
+  breakpoints: TraitBreakpoint[];
+}
+
+export interface CharmDef {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  cost: number; // Ticket cost
+  traits: TraitId[];
+  description: string;
+  consumable?: boolean;
+  /** Exclusive items only obtainable via Contraband Black Market or Tribute Cashout */
+  exclusive?: boolean;
+  redButton?: {
+    maxEnergy: number;
+    effectText: string;
+  };
+  iconKey: string;
+}
+
+export interface OwnedCharm {
+  uid: string;
+  charmId: string;
+  energy: number;
+  stacks: number;
+}
+
+export interface ShopSlot {
+  uid: string;
+  charmId: string;
+  sold: boolean;
+}
+
+export interface AugmentDef {
+  id: string;
+  name: string;
+  tier: AugmentTier;
+  description: string;
+  detail: string;
+  iconKey: string;
+}
+
+export interface BossDef {
+  index: number;
+  id: string;
+  name: string;
+  title: string;
+  deadline: number;
+  modifierType: BossModifierType;
+  modifierPower: number;
+  mechanicSummary: string;
+  rewardTickets: number;
+  rewardXp: number;
+  accentHex: string;
+}
+
+export interface DeadlineConfig {
+  deadline: number;
+  debt: number;
+  cost3Spins: number;
+  cost7Spins: number;
+  boss: BossDef | null;
+  grantAugmentAfter: boolean;
+  baseSixChance: number;
+}
+
+export interface LevelConfig {
+  level: number;
+  slots: number;
+  xpToNext: number;
+  xpBuyCost: number;
+  odds: Record<Rarity, number>;
+}
+
+export interface MatchedPattern {
+  patternId: PatternId;
+  patternName: string;
+  patternCode: string;
+  symbolId: CoreSymbolId;
+  cells: PatternCoord[];
+  symbolValue: number;
+  symbolMult: number;
+  patternValue: number;
+  patternMult: number;
+  payout: number;
+  isJackpotBonus?: boolean;
+  jackpotRankLabel?: string;
+}
+
+export type DeityHandMotion =
+  | 'float'
+  | 'grip'
+  | 'clockwork'
+  | 'eldritch'
+  | 'flame'
+  | 'harmonic';
+
+export interface DeityDef {
+  traitId: TraitId;
+  name: string;
+  title: string;
+  accentHex: string;
+  secondaryHex: string;
+  handMotion: DeityHandMotion;
+  questTitle: string;
+  questDescription: string;
+  questTarget: number;
+  questUnit: string;
+  powerName: string;
+  powerSummary: string;
+  animationStyle:
+    | 'vine_sprout'
+    | 'midas_column'
+    | 'euclid_mirror'
+    | 'tyche_lightning'
+    | 'chronos_rewind'
+    | 'plutus_dividend'
+    | 'baal_bloodfire'
+    | 'abaddon_hex'
+    | 'thoth_ascend'
+    | 'hermes_transmute'
+    | 'nyx_slash'
+    | 'orpheus_encore'
+    | 'caishen_shower'
+    | 'kraken_cannon'
+    | 'seraphiel_beam'
+    | 'azathoth_dice'
+    | 'michaelis_purge'
+    | 'lucifer_inferno'
+    | 'imperator_crown';
+}
+
+export interface DeityProgress {
+  fruitPatternsHit: number; // orchard (35)
+  treasurePatternsHit: number; // gilded (22)
+  grandPatternsHit: number; // geometer (14)
+  fortuneCritsHit: number; // fortune (12)
+  clockworkSpins: number; // clockwork (50)
+  tycoonEarlyPayoffs: number; // tycoon (5)
+  cursedTaxedWins: number; // cursed (25)
+  hexSixesSeen: number; // hex666 (12)
+  maxAmbushBurstStreak: number; // ambush (6)
+  blackCoinsSpent: number; // contraband (100)
+  blessedPatternsHit: number; // blessed (28)
+  doomsdayCellsConverted: number; // doomsday_dice (90)
+  exorcistSixesPurged: number; // exorcist (10)
+  archfiend666Reversed: number; // archfiend (2)
+  sovereignDeadlinesCleared: number; // sovereign (5)
+}
+
+export interface DeitySpinEffect {
+  traitId: TraitId;
+  deityName: string;
+  powerName: string;
+  accentHex: string;
+  animationStyle: DeityDef['animationStyle'];
+  summary: string;
+  affectedCells: PatternCoord[];
+  affectedCol?: number;
+  affectedRow?: number;
+  bonusCoins?: number;
+  bonusTickets?: number;
+  freeSpinRefunded?: boolean;
+}
+
+export type SpinFxStage = 'idle' | 'pre_glow' | 'morphed' | 'scoring' | 'settled';
+
+export interface SpinResult {
+  grid: SymbolId[][];
+  /** Grid snapshot immediately after reel stop, BEFORE Deity & Doomsday cell conversions */
+  preTransformGrid?: SymbolId[][];
+  /** Exact center cells purified from cursed 6 -> 7 by Michaelis Deity */
+  purifiedSixCells?: PatternCoord[];
+  lockedCells: PatternCoord[];
+  matches: MatchedPattern[];
+  grossPayout: number;
+  taxDeducted: number;
+  netPayout: number;
+  bonusTickets: number;
+  jackpotTriggered: boolean;
+  sixCount: number;
+  sixesBlockedCount: number;
+  triggered666: boolean;
+  reversed666: boolean;
+  sixLossPercent: number;
+  sixBonusPayout: number;
+  sixBonusTickets: number;
+  /** Ambush (Chờ Thời) metadata */
+  ambushBurstMultiplier: number;
+  ambushFreeSpinRefunded: boolean;
+  /** Tribute points gained on this spin */
+  tributePointsGained: number;
+  /** Black Market tokens gained on this spin */
+  blackCoinsGained: number;
+  /** Exact coin gain (positive) or loss (negative) from 6-6-6 trigger */
+  sixSixSixCoinDelta?: number;
+  /** Fortune RNG roll multiplier applied on winning spins (1 if inactive) */
+  fortuneMultiplier?: number;
+  /** Doomsday Dice (Xúc Xắc Tận Thế) roll & converted non-pattern cells metadata */
+  doomsdayDiceRolls?: number[];
+  doomsdayTargetSymbol?: CoreSymbolId;
+  doomsdayConvertedCells?: PatternCoord[];
+  /** Triggered Deity effects on this spin */
+  deityEffects?: DeitySpinEffect[];
+  /** Extra flat dividend coins granted by Plutus or similar deities */
+  deityDividendCoins?: number;
+  /** Free spin refunded by Chronos deity */
+  deityFreeSpinRefunded?: boolean;
+  /** Chronos round pattern mult boost triggered */
+  chronosPatternMultGain?: number;
+  /** Sylvanis fruit value boost triggered */
+  sylvanisFruitBoostTriggered?: boolean;
+  /** Boss Chaos Die roll (1-6) & payout multiplier when fighting dice_chaos bosses */
+  bossChaosRoll?: number;
+  bossChaosMultiplier?: number;
+}
+
+export interface ActiveTraitState {
+  trait: TraitDef;
+  count: number;
+  rawCount: number;
+  deityBonus: number;
+  activeTierIndex: number;
+  activeBreakpoint: number;
+}
+
+export interface BlackMarketBuffs {
+  symbolMultBonus: number;
+  patternMultBonus: number;
+  luckBonus: number;
+  extraSpins: number;
+  extraSlots: number;
+  finalMultBonus: number;
+  taxPenalty: number;
+  sixRiskPenalty: number;
+  smuggledMapPurchases: number;
+  anchorPurchases: number;
+  vaultPurchases: number;
+}
+
+export interface ContrabandWeaponState {
+  roundOverdriveActive: boolean;
+  bossBreakerActive: boolean;
+  silverBulletsActive: boolean;
+}
+
+export interface BlackMarketItemDef {
+  id: string;
+  name: string;
+  cost: number; // Base cost in Black Tokens (Huy Hiệu Đen)
+  requiredTier: 2 | 4 | 6;
+  category: 'tactical' | 'smuggled';
+  description: string;
+  maxPurchases?: number;
+  charmGrantId?: string;
+}
+
+export interface TributeRewardTier {
+  points: number;
+  label: string;
+  summary: string;
+  accentHex: string;
+}
+
+export interface ComputedStats {
+  symbolValues: Record<CoreSymbolId, number>;
+  symbolWeights: Record<CoreSymbolId, number>;
+  symbolMult: number;
+  patternValues: Record<PatternId, number>;
+  patternMult: number;
+  luck: number;
+  bonusSpinsPerRound: number;
+  xpCostDiscount: number;
+  rerollDiscount: number;
+  endOfRoundInterestRate: number;
+  endOfRoundInterestCap: number;
+  vaultCarryoverRatio: number; // Max % of next deadline's debt kept after paying current debt
+  spinTaxRate: number;
+  extraTicketOnBigPatternChance: number;
+  extraEarlyPayoffTickets: number;
+  extraCharmSlots: number;
+  sellRefundBonus: number;
+  redButtonBonusCharges: number;
+  redButtonSealed: boolean;
+  sixChancePercent: number;
+  sixBlockChance: number;
+  sixWipeLossRate: number;
+  reverse666: boolean;
+  sixPayoutPerSymbol: number;
+  xpBonusPerDeadline: number;
+  finalPayoutMultiplier: number;
+  // Fortune RNG Risk-Reward tier (0 = inactive, 1..4 = (2)/(4)/(6)/(8))
+  fortuneTier: number;
+  // Ambush (Phục Kích)
+  ambushLuckPerDry: number;
+  ambushBurstPerDry: number;
+  ambushSuppressHorS: boolean;
+  ambushDryFreeSpinChance: number;
+  ambushKeepStreakRatio: number;
+  // Tribute (Hòm Phúc Lộc — Streak Cashout + Hoard Aura)
+  tributeTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
+  tributePointMultiplier: number;
+  tributeFlatPerSpin: number;
+  tributeStreakBonusRate: number;
+  tributeHoardSymBonus: number;
+  tributeHoardPatBonus: number;
+  // Contraband (Ngoại Binh — Tactical Black Market Arms Dealer)
+  contrabandTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
+  contrabandDiscount: number;
+  contrabandPerWinTokens: number;
+  contrabandPerBigPatternTokens: number;
+  contrabandEndRoundTokens: number;
+  contrabandBossKillTokens: number;
+  contrabandEarlyPayoffTokens: number;
+  contrabandBossBreaker: boolean;
+  contrabandSilverBullets: boolean;
+  contrabandRoundOverdrive: boolean;
+  // Blessed (Ban Phước)
+  blessedTier: number; // 0 = inactive, 1..6 = breakpoints (1)-(6)
+  blessedSymbol: CoreSymbolId;
+  canChooseBlessedSymbol: boolean;
+  // Doomsday Dice (Xúc Xắc Tận Thế)
+  doomsdayDiceTier: number; // 0 = inactive, 1 = (3), 2 = (5), 3 = (7)
+  doomsdayDiceCount: number; // 1 die at (3)/(5), 2 dice at (7), +1 with Azathoth Deity
+  doomsdayMinFace: number; // Minimum face value per die (1..6)
+  doomsdayExtraCells: number; // Bonus non-pattern cells converted on top of dice roll
+  doomsdayForceMaxRoll: boolean; // Omega Red Button: force face 6 on every die this round
+  doomsdayJackpotBonus: number; // Extra multiplicative bonus on JACKPOT payouts (e.g. 0.5 = +50%)
+  doomsdayTopSymbol: CoreSymbolId; // Highest-weight symbol currently targeted by Doomsday Dice
+  multiTraitBoost: number; // +N count added to every multi-tier trait with >=3 unique charms
+  unlockedDeities: TraitId[];
+  activeTraits: ActiveTraitState[];
+}
+
+export interface BestRunRecord {
+  highestDeadline: number;
+  highestBossDefeated: number;
+  highestSingleSpin: number;
+  victories: number;
+}

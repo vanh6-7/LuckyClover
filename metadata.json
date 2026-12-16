@@ -1,0 +1,8 @@
+{
+  "name": "Remix Hầm Cỏ Bốn Lá",
+  "description": "Game roguelike máy quay 3x5 kết hợp Bùa May Mắn, kích Tộc/Hệ, Bảng Mẫu Hình, Lõi Công Nghệ và đấu Boss theo từng kỳ hạn nợ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

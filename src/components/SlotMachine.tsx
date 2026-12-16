@@ -1,0 +1,2427 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { SYMBOLS, SYMBOL_LIST } from '../data/symbols';
+import { PATTERN_DISPLAY_LIST } from '../data/patterns';
+import { BOSS_BY_DEADLINE, TOTAL_BOSSES } from '../data/deadlines';
+import { DEITIES } from '../data/deities';
+import { formatMoney } from '../engine/slotEngine';
+import {
+  BossDef,
+  ComputedStats,
+  DeadlineConfig,
+  MatchedPattern,
+  PatternCoord,
+  SpinFxStage,
+  SpinResult,
+  SymbolId,
+  TraitId,
+} from '../types/game';
+import { SymbolSvg, CoinPhiIcon, PixelDiceIcon } from './SymbolIcons';
+import { BossPixelAvatar } from './BossPixelAvatars';
+import { DeityHandsOverlay } from './DeityHands';
+import { HologramAnchor } from './HologramPopover';
+import {
+  SpinFxCanvas,
+  FxBurstEvent,
+  FxBurstIntensity,
+  FxBurstLayer,
+} from './SpinFxCanvas';
+import { Zap, ShieldAlert, Lock, FastForward, Sparkles, Flame, Grid3X3, Eye, Compass, Crown } from 'lucide-react';
+
+export interface RedButtonCharmDetail {
+  uid: string;
+  name: string;
+  effectText: string;
+  energy: number;
+  maxEnergy: number;
+}
+
+interface SlotMachineProps {
+  grid: SymbolId[][];
+  lockedCells: PatternCoord[];
+  isSpinning: boolean;
+  settledCols: number;
+  lastResult: SpinResult | null;
+  spinFxStage?: SpinFxStage;
+  activePreEffectIndex?: number;
+  highlightedMatchIndex: number;
+  shakeMachine: boolean;
+  stats: ComputedStats;
+  coins: number;
+  roundEarnedCoins: number;
+  deadlineConfig: DeadlineConfig;
+  roundsUsed: number;
+  spinsLeft: number;
+  roundInProgress: boolean;
+  fastMode: boolean;
+  onToggleFastMode: () => void;
+  onStartRound: (baseSpins: 3 | 7, emergency?: boolean) => void;
+  onSpin: () => void;
+  onPayDebt: () => void;
+  onGiveUpAfterRound3: () => void;
+  earlyPayoffTickets: number;
+  redButtonReadyCount: number;
+  redButtonTotalCount: number;
+  redButtonUsedThisRound: boolean;
+  redButtonDetails?: RedButtonCharmDetail[];
+  onPressRedButton: () => void;
+  activeBoss: BossDef | null;
+  currentRound: number;
+  drySpinStreak: number;
+  sixShieldActive?: boolean;
+  onOpenPatterns: () => void;
+  recentToast: string | null;
+  emergencyCreditUses?: number;
+  featuredDeity?: TraitId | null;
+  unlockedDeities?: TraitId[];
+  deitySurgeSeq?: number;
+  deityEmergeKey?: string;
+  onSelectFeaturedDeity?: (id: TraitId) => void;
+  onOpenDeitiesCodex?: () => void;
+}
+
+/** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
+const AnimatedLedger: React.FC<{
+  target: number;
+  fastMode: boolean;
+  is666Error: boolean;
+  className: string;
+}> = ({ target, fastMode, is666Error, className }) => {
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const currentRef = useRef(0);
+
+  useEffect(() => {
+    if (is666Error) {
+      if (spanRef.current) spanRef.current.textContent = '666';
+      return;
+    }
+    const startVal = currentRef.current;
+    const endVal = target;
+    if (startVal === endVal) {
+      if (spanRef.current) spanRef.current.textContent = formatMoney(endVal);
+      return;
+    }
+
+    const duration = fastMode ? 140 : 260;
+    const startTs = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(startVal + (endVal - startVal) * eased);
+      currentRef.current = val;
+      if (spanRef.current) {
+        spanRef.current.textContent = formatMoney(val);
+      }
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [target, fastMode, is666Error]);
+
+  return (
+    <span ref={spanRef} className={className}>
+      {is666Error ? '666' : formatMoney(target)}
+    </span>
+  );
+};
+
+function coordKey(row: number, col: number): string {
+  return `${row},${col}`;
+}
+
+/** Pixel 3x5 pattern matrix matching the retro-CRT PATTERNS reference */
+const MiniPatternMatrix: React.FC<{
+  cells: PatternCoord[];
+  tone?: 'amber' | 'cyan' | 'jackpot' | 'crimson';
+  size?: 'sm' | 'md';
+}> = ({ cells, tone = 'amber', size = 'sm' }) => {
+  const active = new Set(cells.map((c) => coordKey(c.row, c.col)));
+  const cellCls = size === 'md' ? 'h-[7px] w-[7px]' : 'h-[5px] w-[5px]';
+  const litCls =
+    tone === 'jackpot'
+      ? 'bg-[#FDE047] shadow-[0_0_5px_rgba(253,224,71,0.9)]'
+      : tone === 'crimson'
+        ? 'bg-[#FB7185] shadow-[0_0_5px_rgba(251,113,133,0.9)]'
+        : tone === 'cyan'
+          ? 'bg-[#22D3EE] shadow-[0_0_5px_rgba(34,211,238,0.9)]'
+          : 'bg-[#FB923C] shadow-[0_0_4px_rgba(251,146,60,0.85)]';
+
+  return (
+    <div
+      className={`grid grid-cols-5 ${
+        size === 'md' ? 'gap-[2.5px] p-1.5 border-cyan-400/35' : 'gap-[2px] p-1 border-cyan-500/20'
+      } rounded bg-[#070B11] border shrink-0`}
+    >
+      {[0, 1, 2].map((r) =>
+        [0, 1, 2, 3, 4].map((c) => {
+          const on = active.has(coordKey(r, c));
+          return (
+            <span
+              key={`${r}-${c}`}
+              className={`block ${cellCls} rounded-[1px] ${on ? litCls : 'bg-[#1D2939]'}`}
+            />
+          );
+        }),
+      )}
+    </div>
+  );
+};
+
+export const SlotMachine: React.FC<SlotMachineProps> = ({
+  grid,
+  lockedCells,
+  isSpinning,
+  settledCols,
+  lastResult,
+  spinFxStage = 'settled',
+  activePreEffectIndex = -1,
+  highlightedMatchIndex,
+  shakeMachine,
+  stats,
+  coins,
+  roundEarnedCoins,
+  deadlineConfig,
+  roundsUsed,
+  spinsLeft,
+  roundInProgress,
+  fastMode,
+  onToggleFastMode,
+  onStartRound,
+  onSpin,
+  onPayDebt,
+  onGiveUpAfterRound3,
+  earlyPayoffTickets,
+  redButtonReadyCount,
+  redButtonTotalCount,
+  redButtonUsedThisRound,
+  redButtonDetails = [],
+  onPressRedButton,
+  activeBoss,
+  currentRound,
+  drySpinStreak,
+  sixShieldActive = false,
+  onOpenPatterns,
+  recentToast,
+  emergencyCreditUses = 0,
+  featuredDeity = null,
+  unlockedDeities = [],
+  deitySurgeSeq = 0,
+  deityEmergeKey = 'none',
+  onSelectFeaturedDeity,
+  onOpenDeitiesCodex,
+}) => {
+  const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
+  const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
+  const lockedSet = new Set(lockedCells.map((c) => coordKey(c.row, c.col)));
+
+  const isTransforming =
+    !isSpinning && (spinFxStage === 'pre_glow' || spinFxStage === 'morphed');
+  const isScoringOrSettled =
+    !isSpinning && (spinFxStage === 'scoring' || spinFxStage === 'settled');
+  const isWaitingScore =
+    !isSpinning &&
+    (spinFxStage === 'pre_glow' ||
+      spinFxStage === 'morphed' ||
+      spinFxStage === 'scoring');
+  const isSpinBusy = isSpinning || isWaitingScore;
+
+  const allDeityEffects = useMemo(
+    () => (!isSpinning && lastResult?.deityEffects ? lastResult.deityEffects : []),
+    [isSpinning, lastResult],
+  );
+
+  // During rhythmic 1s pre-scoring beats, isolate the currently spotlighted effect step
+  const activeDeityEffects = useMemo(() => {
+    if (allDeityEffects.length === 0) return [];
+    if (isTransforming && activePreEffectIndex >= 0) {
+      return activePreEffectIndex < allDeityEffects.length
+        ? [allDeityEffects[activePreEffectIndex]]
+        : [];
+    }
+    return allDeityEffects;
+  }, [allDeityEffects, isTransforming, activePreEffectIndex]);
+
+  const isDoomsdayActiveNow = useMemo(() => {
+    if (isSpinning || !lastResult?.doomsdayConvertedCells?.length) return false;
+    if (!isTransforming || activePreEffectIndex < 0) return true;
+    if (activePreEffectIndex < allDeityEffects.length) {
+      return allDeityEffects[activePreEffectIndex]?.traitId === 'doomsday_dice';
+    }
+    return activePreEffectIndex === allDeityEffects.length;
+  }, [isSpinning, lastResult, isTransforming, activePreEffectIndex, allDeityEffects]);
+
+  const doomsdayConvertedSet = new Set(
+    isDoomsdayActiveNow && lastResult?.doomsdayConvertedCells
+      ? lastResult.doomsdayConvertedCells.map((c) => coordKey(c.row, c.col))
+      : [],
+  );
+
+  const deityCellFxMap = useMemo(() => {
+    const map = new Map<string, { accentHex: string; deityName: string; animationStyle: string }>();
+    for (const eff of activeDeityEffects) {
+      if (eff.affectedCells && eff.affectedCells.length > 0) {
+        for (const c of eff.affectedCells) {
+          map.set(coordKey(c.row, c.col), {
+            accentHex: eff.accentHex,
+            deityName: eff.deityName,
+            animationStyle: eff.animationStyle,
+          });
+        }
+      }
+    }
+    return map;
+  }, [activeDeityEffects]);
+
+  const persistentDeityBadgeMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const eff of allDeityEffects) {
+      for (const c of eff.affectedCells ?? []) {
+        map.set(coordKey(c.row, c.col), eff.accentHex);
+      }
+    }
+    return map;
+  }, [allDeityEffects]);
+
+  const highlightedCells = new Set<string>();
+  let activeMatch: MatchedPattern | null = null;
+
+  if (isScoringOrSettled && lastResult && lastResult.matches.length > 0) {
+    if (
+      highlightedMatchIndex >= 0 &&
+      highlightedMatchIndex < lastResult.matches.length
+    ) {
+      activeMatch = lastResult.matches[highlightedMatchIndex];
+      activeMatch.cells.forEach((c) => highlightedCells.add(coordKey(c.row, c.col)));
+    } else if (spinFxStage === 'settled') {
+      lastResult.matches.forEach((m) =>
+        m.cells.forEach((c) => highlightedCells.add(coordKey(c.row, c.col))),
+      );
+    }
+  }
+
+  const hasEnoughToPay = coins >= deadlineConfig.debt;
+  const canPayDebt = hasEnoughToPay && roundsUsed >= 1 && !isSpinBusy;
+  const needsAtLeastOneRound = hasEnoughToPay && roundsUsed === 0 && !isSpinBusy;
+  const canAfford3 = coins >= deadlineConfig.cost3Spins;
+  const canAfford7 = coins >= deadlineConfig.cost7Spins;
+  const canStartPack = !roundInProgress && !isSpinBusy;
+  const isOutOfRounds = !roundInProgress && roundsUsed >= 3;
+  const needsEmergencyCredit =
+    !roundInProgress && roundsUsed < 3 && !canAfford3 && !canPayDebt;
+  const canSpinNow = roundInProgress && !isSpinBusy && spinsLeft > 0;
+  const debtRatio = Math.min(100, Math.round((coins / deadlineConfig.debt) * 100));
+  const is666Strike = isScoringOrSettled && Boolean(lastResult?.triggered666);
+  const isJackpotAuraActive =
+    isScoringOrSettled &&
+    Boolean(
+      lastResult?.jackpotTriggered ||
+        activeMatch?.isJackpotBonus ||
+        activeMatch?.patternId === 'jackpot',
+    );
+
+  // ── 3D Mechanical Lever State (click OR drag down) ──
+  const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
+  const [isDraggingLever, setIsDraggingLever] = useState(false);
+  const [nudgePackButtons, setNudgePackButtons] = useState(false);
+  const draggingLeverRef = useRef(false);
+  const dragStartYRef = useRef(0);
+  const dragTriggeredRef = useRef(false);
+  const prevSpinningRef = useRef(false);
+
+  // Sync lever animation when spin starts via Space / QUAY button
+  useEffect(() => {
+    if (isSpinning && !prevSpinningRef.current && !draggingLeverRef.current) {
+      setLeverPull(1);
+      const t = window.setTimeout(() => setLeverPull(0), 280);
+      prevSpinningRef.current = isSpinning;
+      return () => window.clearTimeout(t);
+    }
+    prevSpinningRef.current = isSpinning;
+  }, [isSpinning]);
+
+  const triggerLeverAction = () => {
+    if (isSpinBusy) return;
+    if (canSpinNow) {
+      onSpin();
+      return;
+    }
+    if (!roundInProgress && !isOutOfRounds) {
+      setNudgePackButtons(true);
+      window.setTimeout(() => setNudgePackButtons(false), 680);
+    }
+  };
+
+  const handleLeverPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (isSpinBusy) return;
+    draggingLeverRef.current = true;
+    setIsDraggingLever(true);
+    dragStartYRef.current = e.clientY;
+    dragTriggeredRef.current = false;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+  };
+
+  const handleLeverPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!draggingLeverRef.current) return;
+    const dy = Math.max(0, e.clientY - dragStartYRef.current);
+    const ratio = Math.min(1, dy / 92);
+    setLeverPull(ratio);
+    if (ratio >= 0.56 && !dragTriggeredRef.current) {
+      dragTriggeredRef.current = true;
+      triggerLeverAction();
+    }
+  };
+
+  const handleLeverPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!draggingLeverRef.current) return;
+    draggingLeverRef.current = false;
+    setIsDraggingLever(false);
+    const dy = Math.abs(e.clientY - dragStartYRef.current);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+
+    if (!dragTriggeredRef.current && dy < 14) {
+      // Simple click -> crisp snap pull
+      setLeverPull(1);
+      triggerLeverAction();
+      window.setTimeout(() => setLeverPull(0), 260);
+    } else {
+      setLeverPull(0);
+    }
+  };
+
+  // ── Target Top LED Payout Ticker (rendered via 60fps AnimatedLedger) ──
+  const targetLedger = useMemo(() => {
+    if (isSpinning) return roundEarnedCoins;
+    if (isTransforming && lastResult) {
+      const gainedThisSpin =
+        lastResult.netPayout + Math.max(0, lastResult.sixSixSixCoinDelta ?? 0);
+      return Math.max(0, roundEarnedCoins - gainedThisSpin);
+    }
+    if (activeMatch) {
+      let sum = 0;
+      const upto = Math.min(
+        highlightedMatchIndex,
+        (lastResult?.matches.length ?? 1) - 1,
+      );
+      for (let i = 0; i <= upto; i++) {
+        sum += lastResult?.matches[i]?.payout ?? 0;
+      }
+      return sum;
+    }
+    if (spinFxStage === 'settled' && lastResult && lastResult.netPayout > 0) {
+      return lastResult.netPayout;
+    }
+    return roundEarnedCoins;
+  }, [
+    isSpinning,
+    isTransforming,
+    spinFxStage,
+    activeMatch,
+    highlightedMatchIndex,
+    lastResult,
+    roundEarnedCoins,
+  ]);
+
+  // ── Canvas Particle Burst Synchronization (staged: Transform steps FIRST, then Scoring!) ──
+  const burstSeqRef = useRef(0);
+  const [fxBurst, setFxBurst] = useState<FxBurstEvent | null>(null);
+  const lastTransformBurstRef = useRef<{ result: SpinResult; stepIdx: number } | null>(null);
+  const lastFiredResultRef = useRef<SpinResult | null>(null);
+
+  useEffect(() => {
+    if (isSpinning || !lastResult) return;
+
+    // Stage 1: Pre-Scoring Deity & Doomsday Dice Particle Explosion on symbol morph (per beat!)
+    if (
+      spinFxStage === 'morphed' &&
+      (lastTransformBurstRef.current?.result !== lastResult ||
+        lastTransformBurstRef.current?.stepIdx !== activePreEffectIndex)
+    ) {
+      lastTransformBurstRef.current = { result: lastResult, stepIdx: activePreEffectIndex };
+      const layers: FxBurstLayer[] = [];
+
+      if (activeDeityEffects.length > 0) {
+        for (const eff of activeDeityEffects) {
+          layers.push({
+            cells:
+              eff.affectedCells && eff.affectedCells.length > 0
+                ? eff.affectedCells
+                : [{ row: 1, col: 2 }],
+            intensity: 'deity',
+            deityStyle: eff.animationStyle,
+            accentHex: eff.accentHex,
+          });
+        }
+      }
+
+      const hasAzathothLayer = activeDeityEffects.some(
+        (e) => e.traitId === 'doomsday_dice',
+      );
+      if (
+        !hasAzathothLayer &&
+        isDoomsdayActiveNow &&
+        lastResult.doomsdayConvertedCells &&
+        lastResult.doomsdayConvertedCells.length > 0
+      ) {
+        layers.push({
+          cells: lastResult.doomsdayConvertedCells,
+          intensity: 'deity',
+          deityStyle: 'doomsday_neutral',
+          accentHex: '#818CF8',
+        });
+      }
+
+      if (layers.length > 0) {
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: layers[0].cells,
+          intensity: 'deity',
+          layers,
+        });
+      }
+      return;
+    }
+
+    if (!isScoringOrSettled) return;
+
+    // Stage 2A: 6-6-6 strike burst (fire once per result after transformation beat)
+    if (lastResult.triggered666 && lastFiredResultRef.current !== lastResult) {
+      lastFiredResultRef.current = lastResult;
+      burstSeqRef.current += 1;
+      setFxBurst({
+        seq: burstSeqRef.current,
+        cells: [
+          { row: 1, col: 1 },
+          { row: 1, col: 2 },
+          { row: 1, col: 3 },
+        ],
+        intensity: lastResult.reversed666 ? 'reversed666' : '666',
+      });
+      return;
+    }
+
+    // Stage 2B: Sequential match pop-off coin/star fountains
+    if (
+      highlightedMatchIndex >= 0 &&
+      highlightedMatchIndex < lastResult.matches.length
+    ) {
+      const m = lastResult.matches[highlightedMatchIndex];
+      let intensity: FxBurstIntensity = 'normal';
+      if (m.isJackpotBonus || m.patternId === 'jackpot' || lastResult.jackpotTriggered) {
+        intensity = 'jackpot';
+      } else if (
+        m.patternId === 'frame' ||
+        m.patternId === 'eye' ||
+        m.patternId === 'wings' ||
+        m.patternId === 'cross' ||
+        m.payout >= deadlineConfig.debt * 0.25
+      ) {
+        intensity = 'big';
+      }
+      burstSeqRef.current += 1;
+      setFxBurst({
+        seq: burstSeqRef.current,
+        cells: m.cells,
+        intensity,
+      });
+    }
+  }, [
+    isSpinning,
+    spinFxStage,
+    activePreEffectIndex,
+    activeDeityEffects,
+    isDoomsdayActiveNow,
+    isScoringOrSettled,
+    lastResult,
+    highlightedMatchIndex,
+    deadlineConfig.debt,
+  ]);
+
+  // ── Live Symbol Odds for the Retro-CRT SYMBOLS Hologram Board ──
+  const symbolOddsList = useMemo(() => {
+    const totalWeight = SYMBOL_LIST.reduce(
+      (sum, sym) => sum + Math.max(0.1, stats.symbolWeights[sym.id] ?? sym.baseWeight),
+      0,
+    );
+    return SYMBOL_LIST.map((sym) => {
+      const w = Math.max(0.1, stats.symbolWeights[sym.id] ?? sym.baseWeight);
+      return {
+        def: sym,
+        value: stats.symbolValues[sym.id],
+        pct: totalWeight > 0 ? (w / totalWeight) * 100 : 0,
+        isBlessed: stats.canChooseBlessedSymbol && stats.blessedSymbol === sym.id,
+      };
+    });
+  }, [stats]);
+
+  // ── Corner Pattern Summary Cells (for post-spin summary state) ──
+  const summaryPatternCells = useMemo(() => {
+    if (isSpinning || !lastResult) return [] as PatternCoord[];
+    if (activeMatch) return activeMatch.cells;
+    if (lastResult.triggered666) {
+      return [
+        { row: 1, col: 1 },
+        { row: 1, col: 2 },
+        { row: 1, col: 3 },
+      ];
+    }
+    if (lastResult.matches.length > 0) {
+      return lastResult.matches[lastResult.matches.length - 1].cells;
+    }
+    return [] as PatternCoord[];
+  }, [isSpinning, lastResult, activeMatch]);
+
+  // ── Reusable Hologram Contents ──
+  const crtPatternsBoardHolo = (
+    <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
+      <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
+        <span>666</span>
+        <span className="text-cyan-200 tracking-wider">- PATTERNS -</span>
+        <span>666</span>
+      </div>
+      <div className="space-y-1 max-h-[300px] overflow-hidden">
+        {PATTERN_DISPLAY_LIST.slice(0, 11).map((p) => (
+          <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0">
+              <MiniPatternMatrix cells={p.previewCells} />
+              <span className="font-mono-num font-bold text-slate-200 truncate">
+                {p.code}
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 font-mono-num font-bold text-amber-300 shrink-0">
+              <CoinPhiIcon className="h-3 w-3" />
+              <span>×{(stats.patternValues[p.id] ?? p.baseValue).toFixed(1)}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
+        <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
+          Pattern Mult
+        </span>
+        <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
+          <CoinPhiIcon className="h-3.5 w-3.5" />
+          <span>×{stats.patternMult.toFixed(2)}</span>
+        </span>
+      </div>
+    </div>
+  );
+
+  const crtSymbolsBoardHolo = (
+    <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
+      <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
+        <span>666</span>
+        <span className="text-cyan-200 tracking-wider">- SYMBOLS -</span>
+        <span>666</span>
+      </div>
+      <div className="space-y-1.5">
+        {symbolOddsList.map(({ def, value, pct, isBlessed }) => (
+          <div key={def.id} className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <SymbolSvg symbolId={def.id} className="h-5 w-5 shrink-0" />
+              <span className={`font-medium truncate ${isBlessed ? 'text-fuchsia-300 font-bold' : 'text-slate-200'}`}>
+                {def.shortName}
+                {isBlessed ? ' ✦' : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 font-mono-num shrink-0">
+              <span className="inline-flex items-center gap-1 text-amber-300 font-bold">
+                <CoinPhiIcon className="h-3 w-3" />
+                {value}
+              </span>
+              <span className="inline-flex items-center gap-1 text-orange-300 w-[56px] justify-end">
+                <PixelDiceIcon className="h-3.5 w-3.5" />
+                {pct.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
+        <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
+          Symbols Mult
+        </span>
+        <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
+          <CoinPhiIcon className="h-3.5 w-3.5" />
+          <span>×{stats.symbolMult.toFixed(2)}</span>
+        </span>
+      </div>
+    </div>
+  );
+
+  const pack3Hologram = (
+    <div className="space-y-2 text-xs">
+      <div className="flex items-center justify-between border-b border-cyan-400/25 pb-1.5">
+        <span className="font-display font-bold text-cyan-200 uppercase tracking-wide">
+          Gói Quay Nhanh [3]
+        </span>
+        <span className="font-pixel text-[11px] text-emerald-300">+2T</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 font-mono-num">
+        <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
+          <div className="text-[10px] text-slate-400">Số lượt</div>
+          <div className="text-sm font-bold text-white">
+            {3 + stats.bonusSpinsPerRound} lượt
+          </div>
+          {stats.bonusSpinsPerRound > 0 && (
+            <div className="text-[10px] text-cyan-300">(3 + {stats.bonusSpinsPerRound} thưởng)</div>
+          )}
+        </div>
+        <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
+          <div className="text-[10px] text-slate-400">Phí khởi động</div>
+          <div className={`text-sm font-bold ${canAfford3 ? 'text-amber-300' : 'text-rose-400'}`}>
+            {formatMoney(deadlineConfig.cost3Spins)} Φ
+          </div>
+        </div>
+      </div>
+      <p className="text-[11px] leading-relaxed text-slate-300">
+        Nhận ngay <strong className="text-emerald-300">+2 Ticket</strong> để xoay shop nhanh hơn. Tốn ít Xu, tối ưu cho lối chơi trả nợ sớm.
+      </p>
+      <div className="flex items-center justify-between text-[10px] text-cyan-300/90 border-t border-cyan-400/15 pt-1.5">
+        <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
+        <span>
+          {roundInProgress
+            ? 'Đang trong hiệp quay'
+            : canAfford3
+              ? 'Nhấn phím [3] để mua'
+              : 'Không đủ Xu'}
+        </span>
+      </div>
+    </div>
+  );
+
+  const pack7Hologram = (
+    <div className="space-y-2 text-xs">
+      <div className="flex items-center justify-between border-b border-amber-400/25 pb-1.5">
+        <span className="font-display font-bold text-amber-200 uppercase tracking-wide">
+          Gói Quay Sâu [7]
+        </span>
+        <span className="font-pixel text-[11px] text-emerald-300">+1T</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 font-mono-num">
+        <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
+          <div className="text-[10px] text-slate-400">Số lượt</div>
+          <div className="text-sm font-bold text-amber-100">
+            {7 + stats.bonusSpinsPerRound} lượt
+          </div>
+          {stats.bonusSpinsPerRound > 0 && (
+            <div className="text-[10px] text-amber-300">(7 + {stats.bonusSpinsPerRound} thưởng)</div>
+          )}
+        </div>
+        <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
+          <div className="text-[10px] text-slate-400">Phí khởi động</div>
+          <div className={`text-sm font-bold ${canAfford7 ? 'text-amber-300' : 'text-rose-400'}`}>
+            {formatMoney(deadlineConfig.cost7Spins)} Φ
+          </div>
+        </div>
+      </div>
+      <p className="text-[11px] leading-relaxed text-slate-300">
+        Tối đa hóa số lượt quay mỗi hiệp để tích chuỗi <strong className="text-cyan-300">Phục Kích</strong>, điểm <strong className="text-amber-300">Phúc Lộc</strong> và săn Mẫu Hình lớn.
+      </p>
+      <div className="flex items-center justify-between text-[10px] text-amber-300/90 border-t border-amber-400/15 pt-1.5">
+        <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
+        <span>
+          {roundInProgress
+            ? 'Đang trong hiệp quay'
+            : canAfford7
+              ? 'Nhấn phím [7] để mua'
+              : 'Không đủ Xu'}
+        </span>
+      </div>
+    </div>
+  );
+
+  const redButtonHologram = (
+    <div className="space-y-2 text-xs">
+      <div className="flex items-center justify-between border-b border-rose-400/25 pb-1.5">
+        <span className="font-display font-bold text-rose-200 uppercase tracking-wide">
+          Công Tắc Nút Đỏ (R)
+        </span>
+        <span className="font-mono-num text-[11px] font-bold text-rose-300">
+          {redButtonReadyCount}/{redButtonTotalCount} sẵn sàng
+        </span>
+      </div>
+      {stats.redButtonSealed ? (
+        <p className="text-[11px] text-rose-300 font-semibold">
+          Boss đang phong ấn Nút Đỏ trong toàn bộ Kỳ Hạn này!
+        </p>
+      ) : redButtonDetails.length === 0 ? (
+        <p className="text-[11px] text-slate-300">
+          Chưa đeo Bùa có kỹ năng Nút Đỏ. Mua các Bùa mang biểu tượng sét đỏ trong Cửa Hàng để nạp năng lượng kích nổ.
+        </p>
+      ) : (
+        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+          {redButtonDetails.map((item) => {
+            const ready = item.energy > 0;
+            return (
+              <div
+                key={item.uid}
+                className="rounded bg-black/40 px-2 py-1.5 border border-rose-400/20"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-rose-100 truncate">
+                    {item.name}
+                  </span>
+                  <span
+                    className={`font-mono-num text-[10px] font-bold shrink-0 ${
+                      ready ? 'text-emerald-300' : 'text-slate-400'
+                    }`}
+                  >
+                    {item.energy}/{item.maxEnergy}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] leading-snug text-slate-300">
+                  {item.effectText}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="text-[10px] text-rose-300/85 border-t border-rose-400/15 pt-1">
+        {redButtonUsedThisRound
+          ? 'Đã kích hoạt trong hiệp này — hồi lại ở hiệp kế tiếp.'
+          : !roundInProgress
+            ? 'Chọn gói [3] hoặc [7] trước khi kích hoạt.'
+            : 'Kích hoạt cùng lúc mọi Bùa Nút Đỏ còn năng lượng (1 lần/hiệp).'}
+      </div>
+    </div>
+  );
+
+  const leverHologram = (
+    <div className="space-y-1.5 text-xs">
+      <div className="font-display font-bold text-cyan-200 uppercase">
+        Cần Gạt Cơ Khí 3D
+      </div>
+      <p className="text-[11px] text-slate-300 leading-relaxed">
+        {canSpinNow
+          ? `Kéo cần xuống hoặc bấm trực tiếp để quay trục 3×5 (còn ${spinsLeft} lượt). Hỗ trợ phím Space.`
+          : isSpinning
+            ? 'Trục quay đang vận hành...'
+            : isWaitingScore
+              ? 'Đang chờ tính điểm...'
+              : 'Chọn nút [3] hoặc [7] bên dưới để nạp lượt, sau đó gạt cần để quay!'}
+      </p>
+    </div>
+  );
+
+  // Lever swing geometry: swings cleanly from -32deg (upright) to +48deg (pulled down)
+  const leverAngleDeg = -32 + leverPull * 80;
+
+  const redButtonEnabled =
+    roundInProgress &&
+    !stats.redButtonSealed &&
+    redButtonReadyCount > 0 &&
+    !redButtonUsedThisRound &&
+    !isSpinBusy;
+
+  return (
+    <div className={`flex h-full flex-col justify-between ${featuredDeityDef ? 'gap-1.5' : 'gap-2.5'}`}>
+      {/* ── Top Cyber Debt & Boss Header Bar ── */}
+      <div className={`rounded-xl border border-cyan-400/25 bg-[#0B121D]/95 px-3.5 ${featuredDeityDef ? 'py-2' : 'py-2.5'} shadow-[0_6px_22px_rgba(0,0,0,0.45)]`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="font-display text-base sm:text-lg font-bold tracking-wide text-cyan-50">
+              Kỳ Hạn {deadlineConfig.deadline}
+            </span>
+            <span className="text-slate-600" aria-hidden="true">·</span>
+            <span className="text-xs font-mono-num text-slate-300">
+              Hiệp {Math.min(3, roundsUsed)}/3
+              {roundInProgress
+                ? ' (Đang quay)'
+                : roundsUsed < 3
+                  ? ` (Còn ${3 - roundsUsed})`
+                  : ' (Hết hiệp)'}
+            </span>
+
+            {activeBoss && (
+              <>
+                <span className="text-slate-600" aria-hidden="true">·</span>
+                <HologramAnchor
+                  placement="bottom"
+                  tone="crimson"
+                  widthClass="w-80"
+                  content={
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center gap-2.5 border-b border-rose-400/25 pb-2">
+                        <BossPixelAvatar
+                          bossId={activeBoss.id}
+                          accentHex={activeBoss.accentHex}
+                          sizeClass="h-12 w-12"
+                          framed
+                          label={activeBoss.name}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display font-bold text-rose-200 truncate">
+                            Boss {activeBoss.index}/{TOTAL_BOSSES}: {activeBoss.name}
+                          </div>
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px]">
+                            <span className="italic text-rose-300/90 truncate">{activeBoss.title}</span>
+                            <span className="font-mono-num text-amber-300 shrink-0">
+                              +{activeBoss.rewardTickets}T · +{activeBoss.rewardXp}XP
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-200">
+                        {activeBoss.mechanicSummary}
+                      </p>
+                    </div>
+                  }
+                >
+                  <span className="inline-flex items-center gap-1.5 rounded border border-rose-500/35 bg-rose-950/50 px-2 py-0.5 text-xs font-semibold text-rose-300 cursor-help">
+                    <BossPixelAvatar
+                      bossId={activeBoss.id}
+                      accentHex={activeBoss.accentHex}
+                      sizeClass="h-4 w-4"
+                    />
+                    <span>
+                      Boss {activeBoss.index}: {activeBoss.name}
+                    </span>
+                  </span>
+                </HologramAnchor>
+              </>
+            )}
+
+            {nextBoss && (
+              <HologramAnchor
+                placement="bottom"
+                tone="amber"
+                widthClass="w-80"
+                content={
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center gap-2.5 border-b border-amber-400/25 pb-2">
+                      <BossPixelAvatar
+                        bossId={nextBoss.id}
+                        accentHex={nextBoss.accentHex}
+                        sizeClass="h-12 w-12"
+                        framed
+                        label={nextBoss.name}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display font-bold text-amber-200 truncate">
+                          Kế tiếp · Boss {nextBoss.index}/{TOTAL_BOSSES}
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px]">
+                          <span className="text-amber-100 font-semibold truncate">{nextBoss.name}</span>
+                          <span className="font-mono-num text-emerald-300 shrink-0">
+                            KH {nextBoss.deadline}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-slate-200">
+                      {nextBoss.mechanicSummary}
+                    </p>
+                    <p className="text-[10px] text-amber-300/85 border-t border-amber-400/15 pt-1">
+                      Mẹo: Có thể bán bùa bị khắc chế (hoàn ~72% Ticket) để xoay bài trước khi gặp Boss này!
+                    </p>
+                  </div>
+                }
+              >
+                <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/30 bg-amber-950/40 px-2 py-0.5 text-[11px] font-medium text-amber-200/90 cursor-help">
+                  <BossPixelAvatar
+                    bossId={nextBoss.id}
+                    accentHex={nextBoss.accentHex}
+                    sizeClass="h-4 w-4"
+                  />
+                  <span className="hidden xl:inline">Sắp tới:</span>
+                  <span className="truncate max-w-[125px]">{nextBoss.name}</span>
+                </span>
+              </HologramAnchor>
+            )}
+          </div>
+
+          {/* Retro-CRT Hover Hologram Boards & Fast Toggle */}
+          <div className="flex items-center gap-2 text-xs">
+            <HologramAnchor
+              placement="bottom"
+              tone="cyan"
+              widthClass="w-72"
+              content={crtPatternsBoardHolo}
+            >
+              <button
+                type="button"
+                onClick={onOpenPatterns}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-400/30 bg-[#0F1B2B] px-2 py-1 text-[11px] font-semibold text-cyan-300 hover:border-cyan-300 hover:text-cyan-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span>PATTERNS (P)</span>
+              </button>
+            </HologramAnchor>
+
+            <HologramAnchor
+              placement="bottom"
+              tone="amber"
+              widthClass="w-72"
+              content={crtSymbolsBoardHolo}
+            >
+              <button
+                type="button"
+                onClick={onOpenPatterns}
+                className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-[#181512] px-2 py-1 text-[11px] font-semibold text-amber-300 hover:border-amber-300 hover:text-amber-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>SYMBOLS</span>
+              </button>
+            </HologramAnchor>
+
+            <button
+              type="button"
+              onClick={onToggleFastMode}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                fastMode
+                  ? 'border-emerald-400/50 bg-emerald-950/55 text-emerald-300 font-semibold'
+                  : 'border-slate-700 bg-[#0F1724] text-slate-300 hover:border-slate-500 hover:text-white'
+              }`}
+            >
+              <FastForward className="h-3.5 w-3.5" />
+              <span>{fastMode ? 'Nhanh' : 'Thường'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Debt Progress Bar */}
+        <div className="mt-2 flex items-center gap-3">
+          <div className="flex-1">
+            <div className="mb-1 flex items-baseline justify-between text-xs">
+              <span className="text-slate-400 flex items-center gap-1.5">
+                <span>Mục tiêu trả nợ:</span>
+                <strong className="font-mono-num text-amber-200">
+                  {formatMoney(deadlineConfig.debt)} Φ
+                </strong>
+                {emergencyCreditUses > 0 && (
+                  <span
+                    className="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-300"
+                    title="Đã dùng Tín Dụng Khẩn Cấp (+12% Nợ mỗi lần vay)"
+                  >
+                    +{emergencyCreditUses * 12}% Vay nóng
+                  </span>
+                )}
+              </span>
+              <span className="font-mono-num text-cyan-300">
+                {formatMoney(coins)} / {formatMoney(deadlineConfig.debt)} Φ ({debtRatio}%)
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#060A11] border border-cyan-500/20">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${debtRatio}%`,
+                  background:
+                    debtRatio >= 100
+                      ? 'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)'
+                      : 'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)',
+                  boxShadow:
+                    debtRatio >= 100
+                      ? '0 0 12px rgba(52,211,153,0.65)'
+                      : '0 0 10px rgba(34,211,238,0.45)',
+                }}
+              />
+            </div>
+          </div>
+
+          {needsAtLeastOneRound && (
+            <span
+              className="rounded-lg border border-amber-400/40 bg-amber-950/50 px-3 py-1.5 text-[11px] font-semibold text-amber-200 whitespace-nowrap shrink-0"
+              title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ!"
+            >
+              Quay ít nhất 1 hiệp để trả nợ
+            </span>
+          )}
+
+          {canPayDebt && (
+            <HologramAnchor
+              placement="bottom"
+              tone="emerald"
+              widthClass="w-72"
+              content={
+                <div className="space-y-1 text-xs">
+                  <div className="font-display font-bold text-emerald-200">
+                    Xác Nhận Trả Nợ Kỳ Hạn {deadlineConfig.deadline}
+                  </div>
+                  <div className="font-mono-num text-[11px] text-slate-200">
+                    Trừ nợ: <strong className="text-rose-300">-{formatMoney(deadlineConfig.debt)} Φ</strong>
+                  </div>
+                  <div className="font-mono-num text-[11px] text-slate-200">
+                    Còn lại: <strong className="text-amber-300">{formatMoney(coins - deadlineConfig.debt)} Φ</strong>
+                  </div>
+                  <div className="font-mono-num text-[11px] text-cyan-300">
+                    Trần Két mang sang kỳ sau:{' '}
+                    <strong>{Math.round(stats.vaultCarryoverRatio * 100)}% Nợ kế</strong>
+                  </div>
+                  <div className="font-mono-num text-[11px] text-emerald-300 font-bold">
+                    {earlyPayoffTickets > 0
+                      ? `Thưởng trả sớm: +${earlyPayoffTickets} Ticket`
+                      : 'Hết 3 hiệp: 0 Ticket'}
+                  </div>
+                </div>
+              }
+            >
+              <button
+                type="button"
+                onClick={onPayDebt}
+                className="rounded-lg bg-gradient-to-b from-emerald-400 to-emerald-600 px-3.5 py-1.5 text-xs font-bold text-[#04140D] shadow-[0_0_18px_rgba(52,211,153,0.4)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Trả Nợ (+{earlyPayoffTickets}T)
+              </button>
+            </HologramAnchor>
+          )}
+        </div>
+
+        {/* Active Boss Mechanic Strip */}
+        {activeBoss && (
+          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-rose-950/35 px-2.5 py-1.5 text-[11px] text-rose-200 border border-rose-500/30">
+            <BossPixelAvatar
+              bossId={activeBoss.id}
+              accentHex={activeBoss.accentHex}
+              sizeClass="h-8 w-8"
+              framed
+              label={activeBoss.name}
+            />
+            <span className="min-w-0 leading-snug">
+              <strong className="text-rose-300">{activeBoss.name}:</strong>{' '}
+              {activeBoss.mechanicSummary}
+              {(activeBoss.modifierType === 'rotating_sovereign' ||
+                activeBoss.modifierType === 'eclipse_sovereign' ||
+                activeBoss.modifierType === 'moving_chains' ||
+                activeBoss.modifierType === 'overload_pulse') && (
+                <span className="ml-1.5 text-amber-300 font-semibold">
+                  (Hiệp {Math.max(1, Math.min(3, currentRound))})
+                </span>
+              )}
+              {activeBoss.modifierType === 'dice_chaos' &&
+                lastResult?.bossChaosRoll !== undefined &&
+                lastResult?.bossChaosMultiplier !== undefined && (
+                  <span
+                    className={`ml-1.5 font-mono-num font-bold ${
+                      lastResult.bossChaosMultiplier > 1
+                        ? 'text-emerald-300'
+                        : lastResult.bossChaosMultiplier < 1
+                          ? 'text-rose-300'
+                          : 'text-amber-200'
+                    }`}
+                  >
+                    [Xúc Xắc Boss: {lastResult.bossChaosRoll} → ×{lastResult.bossChaosMultiplier.toFixed(2)}]
+                  </span>
+                )}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* ── 3D CYBERPUNK SLOT MACHINE CABINET + RIGHT PULLABLE LEVER ── */}
+      <div
+        className={`slot-3d-stage relative flex-1 flex items-stretch justify-center ${
+          featuredDeityDef ? 'px-2 sm:px-14 pt-3' : 'pr-0 sm:pr-14'
+        }`}
+      >
+        <div
+          className={`slot-3d-cabinet relative flex-1 flex flex-col justify-between rounded-2xl border-2 p-3 sm:p-3.5 transition-colors ${
+            is666Strike && !lastResult?.reversed666
+              ? 'border-rose-500 shadow-[0_0_38px_rgba(244,63,94,0.45),0_26px_54px_rgba(0,0,0,0.85)]'
+              : isJackpotAuraActive
+                ? 'border-amber-300 shadow-[0_0_62px_rgba(250,204,21,0.75),0_0_110px_rgba(244,63,94,0.38),0_26px_54px_rgba(0,0,0,0.88)]'
+                : featuredDeityDef
+                  ? ''
+                  : 'border-cyan-400/50'
+          } ${shakeMachine ? 'animate-machine-shake' : ''}`}
+          style={
+            featuredDeityDef &&
+            !(is666Strike && !lastResult?.reversed666) &&
+            !isJackpotAuraActive
+              ? {
+                  borderColor: `${featuredDeityDef.accentHex}CC`,
+                  boxShadow: `0 0 38px ${featuredDeityDef.accentHex}44, 0 26px 54px rgba(0,0,0,0.85)`,
+                }
+              : undefined
+          }
+        >
+          {/* Radiant Jackpot Aura Surrounding the Entire Slot Machine */}
+          {isJackpotAuraActive && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-3.5 sm:-inset-5 z-0 rounded-[26px] animate-jackpot-aura"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(250,204,21,0.36) 0%, rgba(244,63,94,0.22) 52%, rgba(34,211,238,0.12) 78%, transparent 100%)',
+                boxShadow:
+                  '0 0 58px rgba(250,204,21,0.68), 0 0 96px rgba(244,63,94,0.38), inset 0 0 36px rgba(254,240,138,0.45)',
+                border: '2px solid rgba(253,224,71,0.75)',
+              }}
+            />
+          )}
+
+          {/* ── 60fps Articulated Vector Deity Hands embracing left & right cabinet flanks ── */}
+          {featuredDeity && (
+            <DeityHandsOverlay
+              traitId={featuredDeity}
+              surgeSeq={deitySurgeSeq}
+              emergeKey={deityEmergeKey}
+            />
+          )}
+
+          {/* ── Centered Divine Crest Switcher between the 2 gripping hands ── */}
+          {featuredDeityDef && (
+            <div className="pointer-events-auto absolute -top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 max-w-[66%]">
+              <HologramAnchor
+                placement="bottom"
+                tone="amber"
+                widthClass="w-80"
+                content={
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 border-b border-amber-400/25 pb-1">
+                      <span
+                        className="font-display font-bold"
+                        style={{ color: featuredDeityDef.accentHex }}
+                      >
+                        {featuredDeityDef.name}
+                      </span>
+                      <span className="font-mono-num text-[10px] font-bold text-emerald-300">
+                        +2 mốc Tộc
+                      </span>
+                    </div>
+                    <div className="text-[11px] italic text-slate-300">
+                      {featuredDeityDef.title}
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-slate-200">
+                      <strong className="text-amber-200">{featuredDeityDef.powerName}:</strong>{' '}
+                      {featuredDeityDef.powerSummary}
+                    </p>
+                    <p className="text-[10px] text-cyan-300 border-t border-white/10 pt-1">
+                      Thần hộ mệnh duy nhất của ván này — cộng +2 mốc Tộc và kích hoạt quyền năng mỗi lượt quay.
+                    </p>
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  onClick={onOpenDeitiesCodex}
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-[#070B13]/95 px-2.5 py-0.5 text-[11px] font-bold shadow-[0_4px_14px_rgba(0,0,0,0.85)] cursor-pointer whitespace-nowrap transition-transform hover:scale-[1.03]"
+                  style={{
+                    borderColor: `${featuredDeityDef.accentHex}AA`,
+                    color: featuredDeityDef.accentHex,
+                  }}
+                >
+                  <Crown className="h-3 w-3 shrink-0" />
+                  <span className="font-display tracking-wide">{featuredDeityDef.name}</span>
+                  <span className="font-mono-num text-[10px] text-amber-200/90">+2</span>
+                </button>
+              </HologramAnchor>
+
+              {unlockedDeities.length > 1 && onSelectFeaturedDeity && (
+                <div className="hidden sm:flex items-center gap-1 rounded-md border border-white/15 bg-[#070B13]/92 px-1 py-0.5 shadow-md">
+                  {unlockedDeities.map((tid) => {
+                    const d = DEITIES[tid];
+                    const selected = tid === featuredDeity;
+                    return (
+                      <button
+                        key={tid}
+                        type="button"
+                        onClick={() => onSelectFeaturedDeity(tid)}
+                        title={`Hiển thị đôi tay ${d.name} (${d.title})`}
+                        className={`h-4 px-1.5 rounded text-[9px] font-mono-num font-bold transition-colors cursor-pointer ${
+                          selected
+                            ? 'text-[#06090F]'
+                            : 'text-slate-300 hover:text-white bg-white/5'
+                        }`}
+                        style={
+                          selected
+                            ? { backgroundColor: d.accentHex }
+                            : undefined
+                        }
+                      >
+                        {d.name.slice(0, 3).toUpperCase()}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Cabinet Top Neon Accent Bevel & Digital LED Payout Marquee */}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/30 bg-[#050911] px-3.5 py-2 shadow-[inset_0_3px_14px_rgba(0,0,0,0.9)]">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-[#0A111D] px-2.5 py-1">
+                <AnimatedLedger
+                  target={targetLedger}
+                  fastMode={fastMode}
+                  is666Error={is666Strike && !lastResult?.reversed666}
+                  className={`font-pixel text-base sm:text-xl tracking-wider ${
+                    is666Strike && !lastResult?.reversed666
+                      ? 'text-rose-400 drop-shadow-[0_0_10px_rgba(244,63,94,0.8)]'
+                      : activeMatch
+                        ? 'text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)]'
+                        : 'text-cyan-300 drop-shadow-[0_0_10px_rgba(34,211,238,0.55)]'
+                  }`}
+                />
+                <CoinPhiIcon className="h-4 w-4 shrink-0" />
+              </div>
+              <div className="hidden sm:flex flex-col text-[10px] leading-tight text-slate-400">
+                <span className="font-mono-num uppercase tracking-wider text-cyan-300/80">
+                  {activeMatch
+                    ? 'Lượt trúng'
+                    : roundInProgress
+                      ? 'Tích lũy hiệp'
+                      : 'Sẵn sàng'}
+                </span>
+                <span className="font-mono-num text-slate-300">
+                  Hiệp: +{formatMoney(roundEarnedCoins)} Φ
+                </span>
+              </div>
+            </div>
+
+            {/* Live Stats Readout */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono-num">
+              <span className="text-slate-300">
+                Ký hiệu <strong className="text-amber-300">×{stats.symbolMult.toFixed(2)}</strong>
+              </span>
+              <span className="text-slate-600">·</span>
+              <span className="text-slate-300">
+                Patterns <strong className="text-cyan-300">×{stats.patternMult.toFixed(2)}</strong>
+              </span>
+              <span className="text-slate-600">·</span>
+              <span className="text-slate-300">
+                May mắn <strong className="text-emerald-300">{Math.round(stats.luck)}</strong>
+              </span>
+              {stats.endOfRoundInterestRate > 0 && (
+                <>
+                  <span className="text-slate-600">·</span>
+                  <span
+                    className="text-teal-300"
+                    title={`Lãi suất cuối hiệp trên Xu giữ lại (tối đa ${formatMoney(stats.endOfRoundInterestCap)} Φ)`}
+                  >
+                    Lãi <strong>{Math.round(stats.endOfRoundInterestRate * 100)}%</strong>
+                  </span>
+                </>
+              )}
+              {deadlineConfig.deadline >= 10 && (
+                <>
+                  <span className="text-slate-600">·</span>
+                  <span
+                    className={`inline-flex items-center gap-0.5 font-bold ${
+                      stats.reverse666 ? 'text-emerald-300' : 'text-rose-400'
+                    }`}
+                    title="Tỉ lệ xuất hiện 6-6-6 tại 3 ô giữa (Hàng 2, Cột 2-4 · Mở khóa từ Kỳ hạn 10)"
+                  >
+                    <Flame className="h-3 w-3" />
+                    {stats.sixChancePercent.toFixed(1)}%
+                  </span>
+                </>
+              )}
+              {sixShieldActive && (
+                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 border border-sky-400/35">
+                  Khiên 6
+                </span>
+              )}
+              {stats.contrabandRoundOverdrive && (
+                <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 border border-cyan-400/40">
+                  Quá Tải ×1.4
+                </span>
+              )}
+              {stats.contrabandBossBreaker && (
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 border border-emerald-400/40">
+                  Phá Boss
+                </span>
+              )}
+              {stats.contrabandSilverBullets && (
+                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 border border-sky-400/40">
+                  Đạn Bạc
+                </span>
+              )}
+              {drySpinStreak > 0 &&
+                (stats.ambushBurstPerDry > 0 || stats.ambushLuckPerDry > 0) && (
+                  <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-200 border border-blue-400/35">
+                    Chờ ×{(1 + drySpinStreak * stats.ambushBurstPerDry).toFixed(2)}
+                  </span>
+                )}
+              {stats.canChooseBlessedSymbol && (
+                <span className="rounded bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-200 border border-fuchsia-400/35">
+                  ✦ {SYMBOLS[stats.blessedSymbol].shortName}
+                </span>
+              )}
+              {stats.doomsdayDiceTier > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-bold text-indigo-200 border border-indigo-400/40"
+                  title={`Xúc Xắc Tận Thế: Tung ${stats.doomsdayDiceCount}d6 (mặt tối thiểu ${stats.doomsdayMinFace}${stats.doomsdayExtraCells > 0 ? `, +${stats.doomsdayExtraCells} ô` : ''}) chuyển ô ngoài mẫu hình thành ${SYMBOLS[stats.doomsdayTopSymbol].name}`}
+                >
+                  <PixelDiceIcon className="h-3 w-3 shrink-0" />
+                  <span>
+                    {SYMBOLS[stats.doomsdayTopSymbol].shortName}
+                    {stats.doomsdayForceMaxRoll ? ' MAX 6' : ''}
+                  </span>
+                </span>
+              )}
+              {stats.spinTaxRate > 0 && (
+                <span className="text-rose-400 font-bold">
+                  -{Math.round(stats.spinTaxRate * 100)}%
+                </span>
+              )}
+              <span className="ml-1 rounded-md border border-amber-400/40 bg-amber-500/12 px-2 py-0.5 font-pixel text-xs text-amber-300">
+                {roundInProgress ? `${spinsLeft} SPINS` : 'IDLE'}
+              </span>
+            </div>
+          </div>
+
+          {/* ── Recessed 3x5 CRT Reel Cavity + Canvas Particle FX + Center Popups ── */}
+          <div
+            className={`relative mx-auto w-full flex-1 flex items-center justify-center ${
+              featuredDeityDef ? 'max-w-[546px] xl:max-w-[586px]' : 'max-w-[650px]'
+            }`}
+          >
+            <div className="crt-scanlines relative w-full rounded-xl border-2 border-cyan-500/40 bg-[#050910] p-2 sm:p-2.5 shadow-[inset_0_8px_28px_rgba(0,0,0,0.95),0_0_24px_rgba(34,211,238,0.12)]">
+              <div className="relative grid grid-cols-5 gap-1.5 sm:gap-2">
+                {grid.map((rowArr, r) =>
+                  rowArr.map((symId, col) => {
+                    const key = coordKey(r, col);
+                    const isLocked = lockedSet.has(key);
+                    const isColSpinning = isSpinning && col >= settledCols;
+                    const isJustSettled = isSpinning && col === settledCols - 1;
+                    const isHighlighted = highlightedCells.has(key);
+                    const isDoomsdayConverted =
+                      doomsdayConvertedSet.has(key) && !isLocked && !isColSpinning;
+                    const deityCellFx =
+                      !isLocked && !isColSpinning ? deityCellFxMap.get(key) : undefined;
+                    const deityBadgeAccent =
+                      !isLocked && !isColSpinning
+                        ? (deityCellFx?.accentHex ?? persistentDeityBadgeMap.get(key))
+                        : undefined;
+                    const isTransformCellActive =
+                      isTransforming && Boolean(deityCellFx || isDoomsdayConverted);
+                    const isMorphingCellNow =
+                      spinFxStage === 'morphed' &&
+                      Boolean(deityCellFx || isDoomsdayConverted);
+                    const isCenterSixZone = r === 1 && col >= 1 && col <= 3;
+                    const isSix = symId === 'six';
+                    const activeTransformAccent =
+                      deityCellFx?.accentHex ?? (isDoomsdayConverted ? '#818CF8' : undefined);
+
+                    return (
+                      <div
+                        key={`${r}-${col}`}
+                        className={`relative flex aspect-[1.12/1] min-h-[60px] sm:min-h-[74px] flex-col items-center justify-center overflow-hidden rounded-lg border-2 transition-[transform,border-color,background-color] duration-150 ${
+                          isLocked
+                            ? 'border-rose-800/80 bg-[#1B0E13]'
+                            : isSix && !isColSpinning
+                              ? is666Strike
+                                ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
+                                : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
+                                    isTransformCellActive ? 'ring-2 z-10' : ''
+                                  }`
+                              : isHighlighted
+                                ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
+                                : isTransformCellActive
+                                  ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
+                                  : isCenterSixZone && deadlineConfig.deadline >= 10
+                                    ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                    : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                        }`}
+                        style={
+                          isTransformCellActive && activeTransformAccent && !isHighlighted
+                            ? {
+                                borderColor: activeTransformAccent,
+                                boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                              }
+                            : undefined
+                        }
+                        title={
+                          isSix
+                            ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6!'
+                            : `${SYMBOLS[symId].name} · Giá trị: ${stats.symbolValues[symId]} Φ${
+                                deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động!)` : ''
+                              }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
+                        }
+                      >
+                        {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
+                        {isTransformCellActive && activeTransformAccent && (
+                          <>
+                            {/* Luminous anticipation radial charge aura */}
+                            <span
+                              key={`pre-glow-${deitySurgeSeq}-${activePreEffectIndex}-${spinFxStage}-${key}`}
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 rounded-md animate-deity-cell-glow"
+                              style={{
+                                background: `radial-gradient(circle, rgba(255,255,255,0.42) 0%, ${activeTransformAccent}88 38%, ${activeTransformAccent}2A 76%, transparent 100%)`,
+                              }}
+                            />
+
+                            {/* Expanding crisp bright impact shockwave ring on morph */}
+                            {spinFxStage === 'morphed' && (
+                              <span
+                                key={`deity-burst-${deitySurgeSeq}-${activePreEffectIndex}-${key}`}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-1 rounded-md border-2 animate-deity-cell-burst"
+                                style={{
+                                  borderColor: '#FFFFFF',
+                                  boxShadow: `0 0 18px ${activeTransformAccent}`,
+                                }}
+                              />
+                            )}
+
+                            {/* Bespoke Seraphiel: Glowing Pink-Gold Exploding Hearts! */}
+                            {spinFxStage === 'morphed' &&
+                              deityCellFx?.animationStyle === 'seraphiel_beam' && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                                >
+                                  <svg
+                                    viewBox="0 0 32 32"
+                                    className="h-9 w-9 animate-deity-heart-pop drop-shadow-[0_0_10px_rgba(244,114,182,0.95)]"
+                                  >
+                                    <path
+                                      d="M16 28C16 28 4 20.5 4 11.5C4 7.4 7.2 4.5 11 4.5C13.3 4.5 15.1 5.7 16 7.4C16.9 5.7 18.7 4.5 21 4.5C24.8 4.5 28 7.4 28 11.5C28 20.5 16 28 16 28Z"
+                                      fill="#F472B6"
+                                      stroke="#FEF08A"
+                                      strokeWidth="2"
+                                    />
+                                    <circle cx="11.5" cy="10.5" r="2" fill="#FFF1F2" />
+                                  </svg>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    className="absolute h-4 w-4 animate-deity-heart-l"
+                                  >
+                                    <path
+                                      d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
+                                      fill="#FEF08A"
+                                      stroke="#DB2777"
+                                      strokeWidth="1.5"
+                                    />
+                                  </svg>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    className="absolute h-4 w-4 animate-deity-heart-r"
+                                  >
+                                    <path
+                                      d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
+                                      fill="#FDA4AF"
+                                      stroke="#9D174D"
+                                      strokeWidth="1.5"
+                                    />
+                                  </svg>
+                                </div>
+                              )}
+
+                            {/* Bespoke Sylvanis: Blooming 4-Leaf Clover & Blossom Pop */}
+                            {spinFxStage === 'morphed' &&
+                              deityCellFx?.animationStyle === 'vine_sprout' && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                                >
+                                  <svg
+                                    viewBox="0 0 32 32"
+                                    className="h-8 w-8 animate-deity-petal-pop drop-shadow-[0_0_8px_rgba(74,222,128,0.95)]"
+                                  >
+                                    <circle cx="12" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
+                                    <circle cx="20" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
+                                    <circle cx="12" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
+                                    <circle cx="20" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
+                                    <circle cx="16" cy="16" r="3" fill="#F472B6" />
+                                  </svg>
+                                </div>
+                              )}
+
+                            {/* Bespoke Michaelis: Purifying Holy Cross Flare */}
+                            {spinFxStage === 'morphed' &&
+                              deityCellFx?.animationStyle === 'michaelis_purge' && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                                >
+                                  <svg
+                                    viewBox="0 0 32 32"
+                                    className="h-10 w-10 animate-deity-cross-flash drop-shadow-[0_0_12px_rgba(254,240,138,0.95)]"
+                                  >
+                                    <path
+                                      d="M14 2h4v12h12v4H18v12h-4V18H2v-4h12z"
+                                      fill="#FEF08A"
+                                      stroke="#38BDF8"
+                                      strokeWidth="1.5"
+                                    />
+                                  </svg>
+                                </div>
+                              )}
+
+                            {/* Bespoke Imperator-Ω: Imperial Crown Seal Drop */}
+                            {spinFxStage === 'morphed' &&
+                              deityCellFx?.animationStyle === 'imperator_crown' && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                                >
+                                  <svg
+                                    viewBox="0 0 32 24"
+                                    className="h-8 w-9 animate-deity-crown-drop drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]"
+                                  >
+                                    <path
+                                      d="M3 20L2 6l7 6 7-9 7 9 7-6-1 14z"
+                                      fill="#FBBF24"
+                                      stroke="#78350F"
+                                      strokeWidth="1.8"
+                                    />
+                                    <circle cx="16" cy="14" r="2.2" fill="#22D3EE" />
+                                  </svg>
+                                </div>
+                              )}
+                          </>
+                        )}
+
+                        {/* Subtle persistent indicator after transformation */}
+                        {deityBadgeAccent && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-0.5 left-1 rounded px-1 py-px font-pixel text-[7px] leading-none text-[#06090F] shadow-sm z-10"
+                            style={{ backgroundColor: deityBadgeAccent }}
+                          >
+                            ✦
+                          </span>
+                        )}
+
+                        {/* Subtle cyan reticle corners on highlighted match cells (Scoring phase) */}
+                        {isHighlighted && !isColSpinning && (
+                          <>
+                            <span className="pointer-events-none absolute top-0.5 left-0.5 h-2 w-2 border-t-2 border-l-2 border-cyan-200" />
+                            <span className="pointer-events-none absolute top-0.5 right-0.5 h-2 w-2 border-t-2 border-r-2 border-cyan-200" />
+                            <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-2 w-2 border-b-2 border-l-2 border-cyan-200" />
+                            <span className="pointer-events-none absolute bottom-0.5 right-0.5 h-2 w-2 border-b-2 border-r-2 border-cyan-200" />
+                          </>
+                        )}
+
+                        <div
+                          className={`flex items-center justify-center ${
+                            isColSpinning
+                              ? 'animate-reel-spin opacity-85'
+                              : isJustSettled
+                                ? 'animate-reel-drop'
+                                : isMorphingCellNow
+                                  ? 'animate-cell-morph'
+                                  : ''
+                          }`}
+                        >
+                          <SymbolSvg
+                            symbolId={symId}
+                            className={`h-11 w-11 sm:h-13 sm:w-13 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
+                              isLocked ? 'opacity-25 grayscale' : ''
+                            }`}
+                          />
+                        </div>
+
+                        {isCenterSixZone &&
+                          deadlineConfig.deadline >= 10 &&
+                          !isLocked &&
+                          !isSix &&
+                          !isColSpinning && (
+                            <span className="pointer-events-none absolute top-1 left-1.5 font-pixel text-[8px] text-rose-400/55">
+                              6
+                            </span>
+                          )}
+
+                        {stats.canChooseBlessedSymbol &&
+                          symId === stats.blessedSymbol &&
+                          !isLocked &&
+                          !isColSpinning && (
+                            <span
+                              className="pointer-events-none absolute top-0.5 right-1.5 text-[11px] font-bold text-fuchsia-400 drop-shadow-[0_0_6px_rgba(244,63,158,0.8)]"
+                              aria-hidden="true"
+                            >
+                              ✦
+                            </span>
+                          )}
+
+                        {isDoomsdayConverted && (
+                          <span
+                            className="pointer-events-none absolute bottom-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-indigo-500/30 border border-indigo-300/50 px-1 py-px text-[8px] font-pixel text-indigo-100"
+                            aria-hidden="true"
+                          >
+                            D6
+                          </span>
+                        )}
+
+                        {!isLocked && !isSix && !isColSpinning && (
+                          <span className="pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold text-amber-200/80">
+                            {stats.symbolValues[symId]}
+                          </span>
+                        )}
+
+                        {isLocked && (
+                          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/60">
+                            <Lock className="h-5 w-5 text-rose-400" />
+                            <span className="mt-0.5 text-[10px] font-bold text-rose-300">
+                              Khóa
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }),
+                )}
+
+                {/* Pre-Scoring Board-Level Deity FX Overlays (render cleanly BEFORE scoring highlights!) */}
+                {isTransforming &&
+                  (activeDeityEffects.length > 0 || isDoomsdayActiveNow) && (
+                    <div
+                      key={`deity-board-fx-${deitySurgeSeq}-${activePreEffectIndex}-${spinFxStage === 'pre_glow' ? 'pre' : 'morph'}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-lg"
+                    >
+                      {activeDeityEffects.map((eff, idx) => {
+                        if (eff.affectedCol !== undefined) {
+                          return (
+                            <div
+                              key={`col-beam-${eff.traitId}-${idx}`}
+                              className="absolute inset-y-0 animate-deity-beam rounded-md"
+                              style={{
+                                left: `${(eff.affectedCol / 5) * 100}%`,
+                                width: '20%',
+                                background: `linear-gradient(180deg, rgba(255,255,255,0.45) 0%, ${eff.accentHex}AA 25%, ${eff.accentHex}55 60%, ${eff.accentHex}99 100%)`,
+                                borderLeft: `2px solid #FFFFFF`,
+                                borderRight: `2px solid ${eff.accentHex}`,
+                                boxShadow: `0 0 26px ${eff.accentHex}`,
+                              }}
+                            />
+                          );
+                        }
+                        if (eff.animationStyle === 'nyx_slash' && eff.affectedRow !== undefined) {
+                          return (
+                            <div
+                              key={`nyx-slash-${idx}`}
+                              className="absolute inset-x-0 flex items-center animate-deity-katana"
+                              style={{
+                                top: `${(eff.affectedRow / 3) * 100}%`,
+                                height: '33.333%',
+                              }}
+                            >
+                              <div
+                                className="h-3 w-full rounded-full"
+                                style={{
+                                  background:
+                                    'linear-gradient(90deg, transparent 0%, #FDE047 18%, #FFFFFF 50%, #F43F5E 82%, transparent 100%)',
+                                  boxShadow: '0 0 28px #F43F5E, 0 0 12px #FFFFFF',
+                                }}
+                              />
+                            </div>
+                          );
+                        }
+                        if (eff.affectedRow !== undefined) {
+                          return (
+                            <div
+                              key={`row-slash-${eff.traitId}-${idx}`}
+                              className="absolute inset-x-0 animate-deity-laser rounded-md"
+                              style={{
+                                top: `${(eff.affectedRow / 3) * 100}%`,
+                                height: '33.333%',
+                                background: `linear-gradient(90deg, transparent 0%, ${eff.accentHex}99 25%, #FFFFFFAA 50%, ${eff.accentHex}99 75%, transparent 100%)`,
+                                borderTop: `2px solid #FFFFFF`,
+                                borderBottom: `2px solid ${eff.accentHex}`,
+                              }}
+                            />
+                          );
+                        }
+                        if (eff.animationStyle === 'euclid_mirror') {
+                          return (
+                            <div
+                              key={`mirror-laser-${idx}`}
+                              className="absolute inset-0 flex flex-col justify-around py-3 animate-deity-laser"
+                            >
+                              {[0, 1, 2].map((lineIdx) => (
+                                <div
+                                  key={lineIdx}
+                                  className="h-[4px] w-full"
+                                  style={{
+                                    background: `linear-gradient(90deg, ${eff.accentHex} 0%, #FFFFFF 50%, ${eff.accentHex} 100%)`,
+                                    boxShadow: `0 0 18px ${eff.accentHex}, 0 0 8px #FFFFFF`,
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          );
+                        }
+                        if (eff.animationStyle === 'seraphiel_beam') {
+                          return eff.affectedCells.map((cell, cIdx) => (
+                            <div
+                              key={`seraph-shaft-${idx}-${cIdx}`}
+                              className="absolute top-0 animate-deity-beam"
+                              style={{
+                                left: `${(cell.col / 5) * 100}%`,
+                                width: '20%',
+                                height: `${((cell.row + 1) / 3) * 100}%`,
+                                background:
+                                  'linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(254,240,138,0.62) 32%, rgba(244,114,182,0.45) 75%, transparent 100%)',
+                              }}
+                            />
+                          ));
+                        }
+                        return null;
+                      })}
+
+                      {/* Floating Rolled Cosmic D6 Tray during Doomsday / Azathoth beat */}
+                      {isDoomsdayActiveNow &&
+                        lastResult?.doomsdayDiceRolls &&
+                        lastResult.doomsdayDiceRolls.length > 0 && (
+                          <div className="absolute top-2 left-1/2 -translate-x-1/2 animate-dice-tray-pop flex items-center gap-2 rounded-lg border-2 border-indigo-200 bg-[#0B0920]/95 px-3 py-1 shadow-[0_0_32px_rgba(129,140,248,0.85)]">
+                            <PixelDiceIcon className="h-4 w-4 shrink-0" />
+                            <span className="font-pixel text-[11px] text-white">
+                              D6: [{lastResult.doomsdayDiceRolls.join(' + ')}] →{' '}
+                              {lastResult.doomsdayTargetSymbol
+                                ? SYMBOLS[lastResult.doomsdayTargetSymbol].shortName
+                                : ''}
+                            </span>
+                          </div>
+                        )}
+                    </div>
+                  )}
+
+                {/* 60fps Canvas 2D Pixel Particles (Bespoke Deity Hearts/Leaves/Ingots + Scoring Coins) */}
+                <SpinFxCanvas burst={fxBurst} />
+              </div>
+            </div>
+          </div>
+
+          {/* ── Bottom-Left Pixel Pattern VFX Corner + Live Formula Bar ── */}
+          <div
+            className={`mt-2.5 min-h-[54px] flex flex-col justify-center rounded-lg px-3 py-1.5 border ${
+              is666Strike
+                ? lastResult?.reversed666
+                  ? 'border-emerald-400/60 bg-emerald-950/45'
+                  : 'border-rose-500/70 bg-rose-950/55'
+                : activeMatch
+                  ? activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
+                    ? 'border-amber-400/70 bg-amber-950/30'
+                    : 'border-cyan-400/60 bg-[#081523]'
+                  : 'border-cyan-500/20 bg-[#060B13]'
+            }`}
+          >
+            {isSpinning ? (
+              <div className="flex items-center justify-between text-xs text-slate-300">
+                <span>Đang vận hành trục 3×5...</span>
+                <span className="font-mono-num text-cyan-300 font-bold">
+                  {settledCols}/5 trục đã dừng
+                </span>
+              </div>
+            ) : isTransforming && lastResult ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="font-display font-bold text-amber-200 shrink-0">
+                    {activeDeityEffects.length > 0
+                      ? activeDeityEffects[0].powerName
+                      : 'Xúc Xắc Tận Thế'}
+                  </span>
+                  <span className="text-slate-200 truncate">
+                    {activeDeityEffects.length > 0
+                      ? activeDeityEffects[0].summary
+                      : lastResult.doomsdayDiceRolls &&
+                          lastResult.doomsdayTargetSymbol
+                        ? `Tung [${lastResult.doomsdayDiceRolls.join('+')}] → đổi ${
+                            lastResult.doomsdayConvertedCells?.length ?? 0
+                          } ô thành ${SYMBOLS[lastResult.doomsdayTargetSymbol].shortName}!`
+                        : 'Đang biến đổi các ô trên bảng...'}
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-cyan-300 shrink-0">
+                  BIẾN ĐỔI Ô...
+                </span>
+              </div>
+            ) : is666Strike ? (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <MiniPatternMatrix
+                    cells={summaryPatternCells}
+                    tone={lastResult?.reversed666 ? 'cyan' : 'crimson'}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Flame
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          lastResult?.reversed666 ? 'text-emerald-300' : 'text-rose-400'
+                        }`}
+                      />
+                      <span className="font-pixel text-[11px] tracking-wider text-rose-300">
+                        {lastResult?.reversed666 ? 'PURIFIED 666!' : '6 - 6 - 6'}
+                      </span>
+                    </div>
+                    <div
+                      className={`text-[11px] font-bold truncate ${
+                        lastResult?.reversed666 ? 'text-emerald-300' : 'text-rose-200'
+                      }`}
+                    >
+                      {lastResult?.reversed666
+                        ? `ĐẢO NGƯỢC 6-6-6! +${formatMoney(
+                            Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
+                          )} Φ`
+                        : lastResult &&
+                            (lastResult.sixLossPercent === 0 ||
+                              (lastResult.sixSixSixCoinDelta ?? 0) === 0)
+                          ? 'Xuất hiện 6-6-6 (Không mất Xu trong hiệp này)'
+                          : `Mất ${formatMoney(
+                              Math.abs(lastResult?.sixSixSixCoinDelta ?? 0),
+                            )} Φ (${Math.round(
+                              (lastResult?.sixLossPercent ?? 1) * 100,
+                            )}% tiền hiệp)`}
+                    </div>
+                  </div>
+                </div>
+                {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (
+                  <span className="font-mono-num font-bold text-emerald-300 shrink-0">
+                    +{lastResult.sixBonusTickets} Ticket
+                  </span>
+                )}
+              </div>
+            ) : activeMatch ? (
+              <div
+                key={`corner-vfx-${highlightedMatchIndex}-${activeMatch.patternId}`}
+                className="flex flex-wrap items-center justify-between gap-2.5 animate-payout-punch"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {/* Pixel Pattern Indicator Anchored at Bottom-Left Below Board */}
+                  <MiniPatternMatrix
+                    cells={activeMatch.cells}
+                    tone={
+                      activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
+                        ? 'jackpot'
+                        : 'cyan'
+                    }
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`font-pixel text-[11px] tracking-wider ${
+                          activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
+                            ? 'text-amber-300'
+                            : 'text-cyan-300'
+                        }`}
+                      >
+                        {activeMatch.jackpotRankLabel ||
+                          (activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
+                            ? 'JACKPOT!'
+                            : activeMatch.patternCode)}
+                      </span>
+                      {highlightedMatchIndex > 0 && !activeMatch.isJackpotBonus && (
+                        <span className="rounded bg-fuchsia-500/25 border border-fuchsia-400/50 px-1.5 py-0.5 font-pixel text-[9px] text-fuchsia-200">
+                          AGAIN!
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-amber-100 truncate">
+                        {activeMatch.patternName}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        ({SYMBOLS[activeMatch.symbolId].shortName})
+                      </span>
+                    </div>
+                    {!activeMatch.isJackpotBonus && (
+                      <div className="font-mono-num text-[11px] text-cyan-200/85 truncate">
+                        {activeMatch.symbolValue} × {activeMatch.symbolMult} ×{' '}
+                        {activeMatch.patternValue} × {activeMatch.patternMult}
+                        {stats.finalPayoutMultiplier > 1.001 &&
+                          ` × ${stats.finalPayoutMultiplier.toFixed(2)}`}
+                        {lastResult &&
+                          lastResult.ambushBurstMultiplier > 1.001 &&
+                          ` × ${lastResult.ambushBurstMultiplier.toFixed(2)}`}
+                        {lastResult?.fortuneMultiplier !== undefined &&
+                          ` × ${lastResult.fortuneMultiplier.toFixed(2)} (Mệnh)`}
+                        {activeMatch.patternId === 'jackpot' &&
+                          stats.doomsdayJackpotBonus > 0 &&
+                          ` × ${(1 + stats.doomsdayJackpotBonus).toFixed(2)} (Tận Thế JP)`}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <span className="font-pixel text-sm text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.45)] shrink-0">
+                  +{formatMoney(activeMatch.payout)} Φ
+                </span>
+              </div>
+            ) : isScoringOrSettled &&
+              lastResult &&
+              (lastResult.matches.length > 0 || lastResult.sixBonusPayout > 0) ? (
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {summaryPatternCells.length > 0 && (
+                    <MiniPatternMatrix
+                      cells={summaryPatternCells}
+                      tone={lastResult.jackpotTriggered ? 'jackpot' : 'amber'}
+                      size="md"
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-200 min-w-0">
+                    <span className="font-semibold text-cyan-300">
+                      {lastResult.matches.length > 0
+                        ? `Trúng ${lastResult.matches.length} mẫu:`
+                        : 'Thưởng Số 6:'}
+                    </span>
+                    <span className="text-slate-300 truncate">
+                      {lastResult.matches
+                        .slice(0, 4)
+                        .map((m) => m.patternName)
+                        .join(' · ')}
+                      {lastResult.matches.length > 4
+                        ? ` +${lastResult.matches.length - 4}`
+                        : ''}
+                      {lastResult.sixBonusPayout > 0 &&
+                        ` · +${formatMoney(lastResult.sixBonusPayout)} Φ từ ${lastResult.sixCount} Số 6`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 font-mono-num text-xs sm:text-sm shrink-0">
+                  <span className="font-bold text-emerald-300">
+                    +{formatMoney(lastResult.netPayout)} Φ
+                  </span>
+                  {lastResult.fortuneMultiplier !== undefined && (
+                    <span
+                      className={`text-xs font-bold ${
+                        lastResult.fortuneMultiplier >= 1
+                          ? 'text-fuchsia-300'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {lastResult.fortuneMultiplier >= 1 ? 'Định Mệnh CRIT' : 'Định Mệnh Xịt'} ×
+                      {lastResult.fortuneMultiplier.toFixed(2)}
+                    </span>
+                  )}
+                  {lastResult.taxDeducted > 0 && (
+                    <span className="text-xs text-rose-400">
+                      (-{formatMoney(lastResult.taxDeducted)} thuế)
+                    </span>
+                  )}
+                  {lastResult.ambushBurstMultiplier > 1 && (
+                    <span className="text-xs font-bold text-blue-300">
+                      Phục Kích ×{lastResult.ambushBurstMultiplier.toFixed(2)}!
+                    </span>
+                  )}
+                  {lastResult.tributePointsGained > 0 && (
+                    <span className="text-xs text-amber-300">
+                      +{lastResult.tributePointsGained} PL
+                    </span>
+                  )}
+                  {lastResult.blackCoinsGained > 0 && (
+                    <span className="text-xs text-orange-300">
+                      +{lastResult.blackCoinsGained} HHĐ
+                    </span>
+                  )}
+                  {lastResult.doomsdayDiceRolls && lastResult.doomsdayDiceRolls.length > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-300">
+                      <PixelDiceIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        [{lastResult.doomsdayDiceRolls.join('+')}] →{' '}
+                        {lastResult.doomsdayConvertedCells?.length ?? 0} ô{' '}
+                        {lastResult.doomsdayTargetSymbol
+                          ? SYMBOLS[lastResult.doomsdayTargetSymbol].shortName
+                          : ''}
+                      </span>
+                    </span>
+                  )}
+                  {lastResult.bonusTickets > 0 && (
+                    <span className="text-xs font-bold text-emerald-300">
+                      +{lastResult.bonusTickets}T
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : recentToast ? (
+              <div className="text-xs text-amber-300">{recentToast}</div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>
+                  Gạt cần bên phải hoặc bấm <strong className="text-cyan-300">[3]</strong> /{' '}
+                  <strong className="text-amber-300">[7]</strong> để bắt đầu
+                </span>
+                {isScoringOrSettled && lastResult && lastResult.matches.length === 0 && (
+                  <span className="text-slate-300">
+                    {lastResult.ambushFreeSpinRefunded
+                      ? 'Trượt · Chờ Thời hoàn +1 lượt quay!'
+                      : lastResult.sixCount > 0
+                        ? `Xuất hiện ${lastResult.sixCount} Số 6 ở giữa`
+                        : 'Không trúng mẫu hình nào'}
+                    {lastResult.tributePointsGained > 0 &&
+                      ` · +${lastResult.tributePointsGained} PL`}
+                    {lastResult.doomsdayDiceRolls &&
+                      lastResult.doomsdayDiceRolls.length > 0 &&
+                      ` · Xúc Xắc [${lastResult.doomsdayDiceRolls.join('+')}] đổi ${lastResult.doomsdayConvertedCells?.length ?? 0} ô ${
+                        lastResult.doomsdayTargetSymbol
+                          ? SYMBOLS[lastResult.doomsdayTargetSymbol].shortName
+                          : ''
+                      }`}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Compact Active Deity Trigger Strip */}
+            {activeDeityEffects.length > 0 && (
+              <div className="mt-1 pt-1 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
+                {activeDeityEffects.slice(0, 3).map((eff, i) => (
+                  <span key={`${eff.traitId}-${i}`} className="inline-flex items-center gap-1 min-w-0">
+                    <Sparkles
+                      className="h-3 w-3 shrink-0"
+                      style={{ color: eff.accentHex }}
+                    />
+                    <strong style={{ color: eff.accentHex }} className="shrink-0">
+                      {eff.deityName}:
+                    </strong>
+                    <span className="text-slate-200 truncate">{eff.summary}</span>
+                  </span>
+                ))}
+                {activeDeityEffects.length > 3 && (
+                  <span className="text-[10px] font-mono-num text-amber-300">
+                    +{activeDeityEffects.length - 3} Thần khác
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ── 3D SLOPED FRONT CONTROL DECK (RED + [3] + [7] + SPIN/PAYOFF) ── */}
+          <div className="slot-3d-deck mt-3 rounded-xl px-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Physical 3D Red Dome Button with Floating Hologram Above */}
+              <HologramAnchor
+                placement="top"
+                tone="crimson"
+                widthClass="w-72"
+                content={redButtonHologram}
+              >
+                <button
+                  type="button"
+                  onClick={onPressRedButton}
+                  disabled={!redButtonEnabled}
+                  style={{ '--key-edge': redButtonEnabled ? '#7F1D1D' : '#1E293B' } as React.CSSProperties}
+                  className={`arcade-key-3d group flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left whitespace-nowrap shrink-0 ${
+                    redButtonEnabled
+                      ? 'border-rose-300/70 bg-gradient-to-b from-rose-500 via-red-600 to-rose-700 text-white shadow-[0_0_20px_rgba(244,63,94,0.45)] hover:brightness-110 cursor-pointer'
+                      : 'border-slate-700 bg-[#121A26] text-slate-500 cursor-not-allowed'
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border-2 ${
+                      redButtonEnabled
+                        ? 'border-rose-200/80 bg-rose-400/25 shadow-[inset_0_2px_6px_rgba(255,255,255,0.4)]'
+                        : 'border-slate-700 bg-black/30'
+                    }`}
+                  >
+                    <Zap className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="font-display text-xs font-bold uppercase tracking-wide leading-tight">
+                      Nút Đỏ (R)
+                    </div>
+                    <div className="font-mono-num text-[10px] opacity-85">
+                      {stats.redButtonSealed
+                        ? 'Phong ấn'
+                        : redButtonTotalCount === 0
+                          ? '0 Bùa'
+                          : redButtonUsedThisRound
+                            ? 'Đã dùng'
+                            : `${redButtonReadyCount}/${redButtonTotalCount} sẵn`}
+                    </div>
+                  </div>
+                </button>
+              </HologramAnchor>
+
+              {/* Physical 3D [3] and [7] Pack Buttons + Primary Spin/Debt Controls */}
+              <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5">
+                {/* Physical [3] Button — always mounted on the 3D deck with floating hologram above */}
+                <HologramAnchor
+                  placement="top"
+                  tone="cyan"
+                  widthClass="w-68"
+                  content={pack3Hologram}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canStartPack && !isOutOfRounds && canAfford3) {
+                        onStartRound(3);
+                      }
+                    }}
+                    disabled={!canStartPack || isOutOfRounds || !canAfford3}
+                    style={{
+                      '--key-edge':
+                        canStartPack && !isOutOfRounds && canAfford3
+                          ? '#0E7490'
+                          : '#172030',
+                    } as React.CSSProperties}
+                    className={`arcade-key-3d flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-all ${
+                      canStartPack && !isOutOfRounds && canAfford3
+                        ? `border-cyan-300/85 bg-gradient-to-b from-cyan-500/30 via-[#0E293A] to-[#081A28] text-cyan-100 shadow-[0_0_18px_rgba(34,211,238,0.28)] hover:border-cyan-200 hover:bg-cyan-500/35 cursor-pointer ${
+                            nudgePackButtons ? 'ring-2 ring-cyan-300 scale-[1.04]' : ''
+                          }`
+                        : 'border-slate-700/70 bg-[#0E1522] text-slate-500 opacity-60 cursor-not-allowed'
+                    }`}
+                  >
+                    <span className="font-pixel text-2xl leading-none text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]">
+                      3
+                    </span>
+                    <div className="text-left leading-tight">
+                      <div className="font-mono-num text-[11px] font-bold text-emerald-300">
+                        +2T
+                      </div>
+                      <div className="font-mono-num text-[10px] text-amber-200/90">
+                        {formatMoney(deadlineConfig.cost3Spins)} Φ
+                      </div>
+                    </div>
+                  </button>
+                </HologramAnchor>
+
+                {/* Physical [7] Button — always mounted on the 3D deck with floating hologram above */}
+                <HologramAnchor
+                  placement="top"
+                  tone="amber"
+                  widthClass="w-68"
+                  content={pack7Hologram}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canStartPack && !isOutOfRounds && canAfford7) {
+                        onStartRound(7);
+                      }
+                    }}
+                    disabled={!canStartPack || isOutOfRounds || !canAfford7}
+                    style={{
+                      '--key-edge':
+                        canStartPack && !isOutOfRounds && canAfford7
+                          ? '#92400E'
+                          : '#172030',
+                    } as React.CSSProperties}
+                    className={`arcade-key-3d flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-all ${
+                      canStartPack && !isOutOfRounds && canAfford7
+                        ? `border-amber-300/85 bg-gradient-to-b from-amber-500/30 via-[#2C200D] to-[#1A1308] text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.26)] hover:border-amber-200 hover:bg-amber-500/35 cursor-pointer ${
+                            nudgePackButtons ? 'ring-2 ring-amber-300 scale-[1.04]' : ''
+                          }`
+                        : 'border-slate-700/70 bg-[#0E1522] text-slate-500 opacity-60 cursor-not-allowed'
+                    }`}
+                  >
+                    <span className="font-pixel text-2xl leading-none text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]">
+                      7
+                    </span>
+                    <div className="text-left leading-tight">
+                      <div className="font-mono-num text-[11px] font-bold text-emerald-300">
+                        +1T
+                      </div>
+                      <div className="font-mono-num text-[10px] text-amber-200/90">
+                        {formatMoney(deadlineConfig.cost7Spins)} Φ
+                      </div>
+                    </div>
+                  </button>
+                </HologramAnchor>
+
+                {/* Primary Context Action Key (QUAY / TRẢ NỢ / TÍN DỤNG / PHÁ SẢN) */}
+                {roundInProgress ? (
+                  <button
+                    type="button"
+                    onClick={onSpin}
+                    disabled={!canSpinNow}
+                    style={{ '--key-edge': canSpinNow ? '#9D174D' : '#1E293B' } as React.CSSProperties}
+                    className={`arcade-key-3d min-w-[168px] rounded-xl border-2 px-5 py-2.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${
+                      canSpinNow
+                        ? 'border-fuchsia-300/85 bg-gradient-to-b from-[#F43F9E] via-[#DB2777] to-[#9D174D] text-white shadow-[0_0_24px_rgba(244,63,158,0.45)] hover:brightness-110 cursor-pointer'
+                        : 'border-slate-700 bg-[#151E2C] text-slate-500 cursor-not-allowed'
+                    }`}
+                  >
+                    {isSpinning
+                      ? 'Đang quay...'
+                      : isWaitingScore
+                        ? 'Chờ tính điểm...'
+                        : `QUAY (${spinsLeft}) · Space`}
+                  </button>
+                ) : isOutOfRounds ? (
+                  canPayDebt ? (
+                    <button
+                      type="button"
+                      onClick={onPayDebt}
+                      disabled={isSpinBusy}
+                      style={{ '--key-edge': '#065F46' } as React.CSSProperties}
+                      className="arcade-key-3d rounded-xl border-2 border-emerald-300 bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-display font-bold text-[#04140D] shadow-[0_0_22px_rgba(52,211,153,0.45)] hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Nộp Nợ (+{earlyPayoffTickets}T)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onGiveUpAfterRound3}
+                      disabled={isSpinBusy}
+                      style={{ '--key-edge': '#7F1D1D' } as React.CSSProperties}
+                      className="arcade-key-3d rounded-xl border-2 border-rose-400/75 bg-gradient-to-b from-rose-700 to-rose-900 px-4 py-2.5 text-xs font-bold text-rose-100 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Xác Nhận Phá Sản
+                    </button>
+                  )
+                ) : needsEmergencyCredit ? (
+                  <HologramAnchor
+                    placement="top"
+                    tone="amber"
+                    widthClass="w-60"
+                    content={
+                      <div className="space-y-1 text-xs">
+                        <div className="font-display font-bold text-amber-200">
+                          Tín Dụng Khẩn Cấp (+12% Nợ)
+                        </div>
+                        <p className="text-[11px] text-slate-300">
+                          Không đủ Xu trả phí gói [3]? Vay nóng 0 Φ để nhận 3 lượt quay (0 Ticket), nhưng Nợ kỳ hạn này tăng thêm +12%.
+                        </p>
+                      </div>
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onStartRound(3, true)}
+                      disabled={isSpinBusy}
+                      style={{ '--key-edge': '#78350F' } as React.CSSProperties}
+                      className="arcade-key-3d rounded-xl border-2 border-amber-400/80 bg-gradient-to-b from-amber-600 to-amber-800 px-3.5 py-2 text-xs font-bold text-amber-50 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Tín Dụng (0 Φ)
+                    </button>
+                  </HologramAnchor>
+                ) : null}
+              </div>
+            </div>
+
+            {isOutOfRounds && !canPayDebt && (
+              <div className="mt-2 text-center text-[11px] text-rose-300">
+                Hết 3 hiệp! Thiếu <strong className="font-mono-num">{formatMoney(deadlineConfig.debt - coins)} Φ</strong> — bán Bùa bên phải hoặc xác nhận phá sản.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── RIGHT-SIDE 3D SCULPTED MECHANICAL LEVER ASSEMBLY ── */}
+        <div
+          className={`hidden sm:flex absolute right-0 z-20 flex-col items-center select-none transition-all duration-300 ${
+            featuredDeityDef
+              ? 'top-[75%] -translate-y-1/2 scale-[0.88] origin-left'
+              : 'top-1/2 -translate-y-1/2'
+          }`}
+        >
+          <HologramAnchor
+            placement="left"
+            tone={canSpinNow ? 'magenta' : 'cyan'}
+            widthClass="w-56"
+            content={leverHologram}
+          >
+            <button
+              type="button"
+              aria-label="Gạt cần quay máy 3D"
+              onPointerDown={handleLeverPointerDown}
+              onPointerMove={handleLeverPointerMove}
+              onPointerUp={handleLeverPointerUp}
+              onPointerCancel={() => {
+                draggingLeverRef.current = false;
+                setIsDraggingLever(false);
+                setLeverPull(0);
+              }}
+              className={`relative flex h-64 w-14 items-center justify-center focus:outline-none ${
+                canSpinNow
+                  ? 'cursor-grab active:cursor-grabbing'
+                  : isSpinBusy
+                    ? 'cursor-not-allowed'
+                    : 'cursor-pointer'
+              }`}
+            >
+              {/* Bolted Cyber-Steel Cabinet Mounting Bracket */}
+              <div
+                aria-hidden="true"
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-32 w-6 rounded-r-xl border-y-2 border-r-2 border-cyan-400/50 bg-gradient-to-b from-[#2E3F58] via-[#131D2C] to-[#080D16] shadow-[6px_4px_16px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.2)]"
+              >
+                {/* Upper & Lower Machined Bolts */}
+                <span className="absolute top-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-slate-300/75 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
+                <span className="absolute bottom-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-slate-300/75 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
+                {/* Vertical Recessed Lever Travel Slot */}
+                <div className="absolute right-1.5 top-5 bottom-5 w-1.5 rounded-full bg-[#04070C] border border-slate-700/80 shadow-[inset_0_2px_4px_rgba(0,0,0,1)]" />
+                {/* Status Neon Indicator Strip */}
+                <span
+                  className={`absolute left-1.5 top-1/2 -translate-y-1/2 h-8 w-1 rounded-full transition-colors ${
+                    canSpinNow
+                      ? 'bg-[#F43F9E] shadow-[0_0_8px_#F43F9E]'
+                      : roundInProgress
+                        ? 'bg-cyan-400 shadow-[0_0_6px_#22D3EE]'
+                        : 'bg-slate-600'
+                  }`}
+                />
+              </div>
+
+              {/* Cylindrical Pivot Drum & Collar */}
+              <div
+                aria-hidden="true"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 h-11 w-6 rounded-r-full border border-slate-300/40 bg-gradient-to-b from-slate-300 via-slate-600 to-slate-900 shadow-[4px_4px_10px_rgba(0,0,0,0.85)]"
+              >
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-2.5 rounded-full bg-gradient-to-b from-cyan-200/80 to-slate-800 border border-slate-400/50" />
+              </div>
+
+              {/* Connected Rotating Steel Shaft + Glossy 3D Grip Orb (locked together on the same pivot!) */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-[24px] top-1/2 origin-bottom ${
+                  isDraggingLever ? 'transition-none' : 'transition-transform duration-150'
+                }`}
+                style={{
+                  width: '12px',
+                  height: '98px',
+                  marginTop: '-98px',
+                  willChange: 'transform',
+                  transform: `rotate(${leverAngleDeg}deg)`,
+                }}
+              >
+                {/* Machined Steel Shaft with Specular Chrome Highlight */}
+                <div
+                  className="mx-auto h-full w-3 rounded-full border-x border-slate-900/80 shadow-[2px_4px_10px_rgba(0,0,0,0.8)]"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, #475569 0%, #E2E8F0 34%, #94A3B8 68%, #1E293B 100%)',
+                  }}
+                />
+
+                {/* Metallic Collar Ring Under the Orb */}
+                <div
+                  className="absolute left-1/2 -top-1 -translate-x-1/2 h-3.5 w-5 rounded-sm border border-slate-300/60 shadow-md"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, #334155 0%, #CBD5E1 40%, #475569 100%)',
+                  }}
+                />
+
+                {/* Sculpted Glossy 3D Arcade Sphere Grip (clean orb — no stamped text) */}
+                <div
+                  className={`absolute left-1/2 -top-10 -translate-x-1/2 h-11 w-11 rounded-full border-2 transition-all duration-150 ${
+                    canSpinNow
+                      ? 'border-fuchsia-200/90 shadow-[0_0_24px_rgba(244,63,158,0.85),0_8px_14px_rgba(0,0,0,0.75)]'
+                      : 'border-cyan-300/65 shadow-[0_0_14px_rgba(34,211,238,0.35),0_8px_14px_rgba(0,0,0,0.75)]'
+                  }`}
+                  style={{
+                    transform: `rotate(${-leverAngleDeg}deg)`,
+                    background: canSpinNow
+                      ? 'radial-gradient(circle at 32% 28%, #FDF2F8 0%, #F472B6 24%, #DB2777 62%, #500724 100%)'
+                      : 'radial-gradient(circle at 32% 28%, #ECFEFF 0%, #38BDF8 26%, #1E293B 70%, #090D16 100%)',
+                  }}
+                >
+                  {/* Specular glass reflection crescent */}
+                  <span className="absolute top-1.5 left-2 h-2.5 w-4 -rotate-25 rounded-full bg-white/70 blur-[0.5px]" />
+                  {/* Subtle equatorial neon seam */}
+                  <span
+                    className={`absolute inset-x-1.5 top-1/2 -translate-y-1/2 h-[2px] rounded-full opacity-55 ${
+                      canSpinNow ? 'bg-fuchsia-200' : 'bg-cyan-300/60'
+                    }`}
+                  />
+                </div>
+              </div>
+            </button>
+          </HologramAnchor>
+        </div>
+      </div>
+    </div>
+  );
+};

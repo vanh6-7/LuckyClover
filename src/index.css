@@ -1,0 +1,866 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Chakra Petch', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-pixel: 'Silkscreen', 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: #070B11;
+    color: #E6EEF6;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cyberpunk subterranean vault backdrop with subtle CRT grid & neon glow */
+.felt-surface {
+  background-color: #070B11;
+  background-image:
+    radial-gradient(ellipse 72% 55% at 50% 34%, rgba(14, 78, 92, 0.28), transparent 70%),
+    radial-gradient(circle at 12% 86%, rgba(236, 72, 153, 0.08), transparent 44%),
+    radial-gradient(circle at 88% 16%, rgba(251, 191, 36, 0.07), transparent 42%),
+    linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Gritty retro pixel-dithered CRT board inspired by CloverPit + Cyberpunk */
+.crt-dither-board {
+  background-color: #10191D;
+  background-image:
+    radial-gradient(rgba(34, 211, 238, 0.07) 1px, transparent 0),
+    radial-gradient(rgba(245, 158, 11, 0.05) 1px, transparent 0),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  background-size: 6px 6px, 8px 8px, 100% 3px;
+  background-position: 0 0, 3px 3px, 0 0;
+}
+
+/* Subtle CRT scanline overlay for reel screen & holograms */
+.crt-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.24) 0px,
+    rgba(0, 0, 0, 0.24) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* 3D Slot Cabinet perspective stage */
+.slot-3d-stage {
+  perspective: 1200px;
+}
+
+.slot-3d-cabinet {
+  transform: rotateX(2.5deg);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 24px 54px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(34, 211, 238, 0.28),
+    0 0 36px rgba(34, 211, 238, 0.12),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.72);
+}
+
+.slot-3d-deck {
+  transform: perspective(680px) rotateX(12deg);
+  transform-origin: top center;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(34, 211, 238, 0.35),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.65);
+}
+
+/* Tactile 3D Arcade Keycap Buttons */
+.arcade-key-3d {
+  box-shadow:
+    0 6px 0 var(--key-edge, #0A3A44),
+    0 10px 18px rgba(0, 0, 0, 0.65),
+    inset 0 2px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease;
+}
+
+.arcade-key-3d:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.arcade-key-3d:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 var(--key-edge, #0A3A44),
+    0 4px 10px rgba(0, 0, 0, 0.55),
+    inset 0 2px 2px rgba(255, 255, 255, 0.25);
+}
+
+/* Floating Cyberpunk Hologram projection surface */
+.hologram-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(6, 28, 38, 0.94) 0%,
+    rgba(8, 17, 29, 0.96) 58%,
+    rgba(18, 11, 30, 0.95) 100%
+  );
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.52),
+    0 0 24px rgba(34, 211, 238, 0.28),
+    0 16px 38px rgba(0, 0, 0, 0.78),
+    inset 0 0 22px rgba(34, 211, 238, 0.12);
+  animation: holoAppear 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hologram-panel-crimson {
+  background: linear-gradient(
+    165deg,
+    rgba(42, 10, 20, 0.95) 0%,
+    rgba(19, 8, 16, 0.97) 65%,
+    rgba(30, 10, 28, 0.95) 100%
+  );
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.6),
+    0 0 24px rgba(244, 63, 94, 0.3),
+    0 16px 38px rgba(0, 0, 0, 0.78),
+    inset 0 0 22px rgba(244, 63, 94, 0.14);
+  animation: holoAppear 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hologram-panel-amber {
+  background: linear-gradient(
+    165deg,
+    rgba(35, 24, 8, 0.95) 0%,
+    rgba(18, 15, 11, 0.97) 62%,
+    rgba(28, 14, 18, 0.95) 100%
+  );
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px rgba(251, 191, 36, 0.55),
+    0 0 24px rgba(251, 191, 36, 0.26),
+    0 16px 38px rgba(0, 0, 0, 0.78),
+    inset 0 0 22px rgba(251, 191, 36, 0.12);
+  animation: holoAppear 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hologram-scanline-sweep {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.12) 48%,
+    rgba(236, 72, 153, 0.1) 52%,
+    transparent 100%
+  );
+  animation: holoSweep 2.6s linear infinite;
+}
+
+/* Pixel-art CloverPit-style text stroke for explosive payouts */
+.pixel-payout-stroke {
+  text-shadow:
+    -2px -2px 0 #1A0618,
+    2px -2px 0 #1A0618,
+    -2px 2px 0 #1A0618,
+    2px 2px 0 #1A0618,
+    0 4px 0 #3B0726,
+    0 0 22px rgba(244, 63, 158, 0.85);
+}
+
+.pixel-jackpot-stroke {
+  text-shadow:
+    -2px -2px 0 #2A081C,
+    2px -2px 0 #2A081C,
+    -2px 2px 0 #2A081C,
+    2px 2px 0 #2A081C,
+    0 4px 0 #581C87,
+    0 0 26px rgba(250, 204, 21, 0.95);
+}
+
+/* Animations */
+@keyframes holoAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes holoSweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(220%);
+  }
+}
+
+@keyframes reelDrop {
+  0% {
+    transform: translateY(-34%) scale(0.92);
+    opacity: 0.4;
+  }
+  60% {
+    transform: translateY(8%) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes reelBlurSpin {
+  0% {
+    transform: translate3d(0, -34%, 0) scaleY(1.06);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(0, 34%, 0) scaleY(0.95);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(0, -34%, 0) scaleY(1.06);
+    opacity: 0.62;
+  }
+}
+
+@keyframes winPop {
+  0% {
+    transform: scale(0.88);
+  }
+  45% {
+    transform: scale(1.11);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes payoutPunch {
+  0% {
+    transform: scale(0.55) translateY(10px);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.14) translateY(-4px);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.98) translateY(-2px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes glyphFlash {
+  0% {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+}
+
+@keyframes shakeSubtle {
+  0%, 100% {
+    transform: rotateX(2.5deg) translate3d(0, 0, 0);
+  }
+  20% {
+    transform: rotateX(2.5deg) translate3d(-5px, -2px, 0);
+  }
+  40% {
+    transform: rotateX(2.5deg) translate3d(5px, 2px, 0);
+  }
+  60% {
+    transform: rotateX(2.5deg) translate3d(-3px, 1px, 0);
+  }
+  80% {
+    transform: rotateX(2.5deg) translate3d(3px, -1px, 0);
+  }
+}
+
+@keyframes traitCardActivate {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  10% {
+    transform: translateY(-7px) scale(1.055);
+  }
+  20% {
+    transform: translateY(-3px) scale(1.03) rotate(1deg);
+  }
+  30% {
+    transform: translateY(-5px) scale(1.04) rotate(-1deg);
+  }
+  42% {
+    transform: translateY(-2px) scale(1.025) rotate(0.9deg);
+  }
+  54% {
+    transform: translateY(-4px) scale(1.03) rotate(-0.8deg);
+  }
+  68% {
+    transform: translateY(-2px) scale(1.02) rotate(0.5deg);
+  }
+  82% {
+    transform: translateY(-1px) scale(1.01) rotate(-0.3deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes traitIconJumpGlow {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  7% {
+    transform: translateY(2px) scale(0.92) rotate(0deg);
+  }
+  18% {
+    transform: translateY(-17px) scale(1.44) rotate(-8deg);
+  }
+  27% {
+    transform: translateY(-13px) scale(1.34) rotate(11deg);
+  }
+  36% {
+    transform: translateY(-15px) scale(1.36) rotate(-11deg);
+  }
+  45% {
+    transform: translateY(-11px) scale(1.3) rotate(10deg);
+  }
+  54% {
+    transform: translateY(-14px) scale(1.3) rotate(-9deg);
+  }
+  63% {
+    transform: translateY(-10px) scale(1.25) rotate(8deg);
+  }
+  72% {
+    transform: translateY(-11px) scale(1.22) rotate(-6deg);
+  }
+  81% {
+    transform: translateY(-7px) scale(1.15) rotate(5deg);
+  }
+  90% {
+    transform: translateY(2px) scale(0.97) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes traitBannerSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.86);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+.animate-reel-drop {
+  animation: reelDrop 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-reel-spin {
+  animation: reelBlurSpin 80ms linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-win-pop {
+  animation: winPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-payout-punch {
+  animation: payoutPunch 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-glyph-flash {
+  animation: glyphFlash 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-machine-shake {
+  animation: shakeSubtle 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-trait-card-activate {
+  animation: traitCardActivate 2200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.animate-trait-icon-jump {
+  animation: traitIconJumpGlow 2200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.animate-trait-banner {
+  animation: traitBannerSlide 2400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Custom cyber scrollbars */
+.vault-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.vault-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vault-scroll::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.26);
+  border-radius: 3px;
+}
+
+.vault-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reel-spin,
+  .hologram-scanline-sweep {
+    animation: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 60FPS GPU-COMPOSITED SIDE-EMBRACING DEITY HAND ANIMATIONS (transform & opacity)
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Dramatic emergence sliding in from left & right shadows to embrace the cabinet */
+@keyframes deityHandEmergeL {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115px, 24px, 0) scale(0.78) rotate(-14deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(12px, -4px, 0) scale(1.06) rotate(4deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(-3px, 2px, 0) scale(0.99) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes deityHandEmergeR {
+  0% {
+    opacity: 0;
+    transform: translate3d(115px, 24px, 0) scale(0.78) rotate(14deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(-12px, -4px, 0) scale(1.06) rotate(-4deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(3px, 2px, 0) scale(0.99) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+/* 1. Serene Float (Sylvanis, Euclidon, Thoth-AI) */
+@keyframes deityIdleFloatL {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg) scale(1); }
+  50% { transform: translate3d(5px, -11px, 0) rotate(3.5deg) scale(1.025); }
+}
+@keyframes deityIdleFloatR {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(3deg) scale(1); }
+  50% { transform: translate3d(-5px, -11px, 0) rotate(-3.5deg) scale(1.025); }
+}
+
+/* 2. Heavy Sovereign Grip (Midas, Plutus, Nyx, Caishen, Imperator) */
+@keyframes deityIdleGripL {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3.5deg) scale(1); }
+  40% { transform: translate3d(7px, 4px, 0) rotate(2.5deg) scale(1.04); }
+  72% { transform: translate3d(-2px, -8px, 0) rotate(-5deg) scale(0.985); }
+}
+@keyframes deityIdleGripR {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(3.5deg) scale(1); }
+  40% { transform: translate3d(-7px, 4px, 0) rotate(-2.5deg) scale(1.04); }
+  72% { transform: translate3d(2px, -8px, 0) rotate(5deg) scale(0.985); }
+}
+
+/* 3. Steampunk Clockwork Micro-Ticks (Chronos-Prime) */
+@keyframes deityIdleClockworkL {
+  0%, 20% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+  25%, 45% { transform: translate3d(4px, -7px, 0) rotate(1.5deg); }
+  50%, 70% { transform: translate3d(7px, 3px, 0) rotate(4.5deg); }
+  75%, 94% { transform: translate3d(-2px, -4px, 0) rotate(-2.5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+}
+@keyframes deityIdleClockworkR {
+  0%, 20% { transform: translate3d(0, 0, 0) rotate(4deg); }
+  25%, 45% { transform: translate3d(-4px, -7px, 0) rotate(-1.5deg); }
+  50%, 70% { transform: translate3d(-7px, 3px, 0) rotate(-4.5deg); }
+  75%, 94% { transform: translate3d(2px, -4px, 0) rotate(2.5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(4deg); }
+}
+
+/* 4. Cosmic Eldritch Sway (Tyche, Hermes, Kraken, Azathoth) */
+@keyframes deityIdleEldritchL {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg) scale(1); }
+  25% { transform: translate3d(8px, -9px, 0) rotate(4deg) scale(1.03); }
+  50% { transform: translate3d(3px, 6px, 0) rotate(-1deg) scale(1.015); }
+  75% { transform: translate3d(-4px, -6px, 0) rotate(-6deg) scale(0.99); }
+}
+@keyframes deityIdleEldritchR {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(4deg) scale(1); }
+  25% { transform: translate3d(-8px, -9px, 0) rotate(-4deg) scale(1.03); }
+  50% { transform: translate3d(-3px, 6px, 0) rotate(1deg) scale(1.015); }
+  75% { transform: translate3d(4px, -6px, 0) rotate(6deg) scale(0.99); }
+}
+
+/* 5. Infernal Flame Clench (Baal-Vex, Abaddon-666, Lucifer-IX) */
+@keyframes deityIdleFlameL {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4.5deg) scale(1); }
+  35% { transform: translate3d(9px, -7px, 0) rotate(3deg) scale(1.05); }
+  68% { transform: translate3d(-2px, 5px, 0) rotate(-6deg) scale(0.985); }
+}
+@keyframes deityIdleFlameR {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(4.5deg) scale(1); }
+  35% { transform: translate3d(-9px, -7px, 0) rotate(-3deg) scale(1.05); }
+  68% { transform: translate3d(2px, 5px, 0) rotate(6deg) scale(0.985); }
+}
+
+/* 6. Harmonic Conductor Wave (Orpheus, Seraphiel, Michaelis) */
+@keyframes deityIdleHarmonicL {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3.5deg) scale(1); }
+  33% { transform: translate3d(7px, -12px, 0) rotate(4.5deg) scale(1.03); }
+  66% { transform: translate3d(2px, 5px, 0) rotate(-4.5deg) scale(1.01); }
+}
+@keyframes deityIdleHarmonicR {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(3.5deg) scale(1); }
+  33% { transform: translate3d(-7px, -12px, 0) rotate(-4.5deg) scale(1.03); }
+  66% { transform: translate3d(-2px, 5px, 0) rotate(4.5deg) scale(1.01); }
+}
+
+/* Articulated Individual Finger Grip/Tap Flexing (gives hands real living motion!) */
+@keyframes deityFingerFlex {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  35% { transform: rotate(7.5deg) translate3d(3px, 1.5px, 0); }
+  68% { transform: rotate(-4deg) translate3d(-1.5px, -1px, 0); }
+}
+
+@keyframes deityThumbFlex {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  45% { transform: rotate(-8deg) translate3d(2px, 3px, 0); }
+  80% { transform: rotate(3.5deg) translate3d(-1px, -1px, 0); }
+}
+
+/* Living Ornament Micro-Animations (gears, wings, flames, halos, pulsing runes) */
+@keyframes deityOrnamentSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes deityOrnamentFlutter {
+  0%, 100% { transform: rotate(-4deg) scale(1); opacity: 0.92; }
+  50% { transform: rotate(6deg) scale(1.06); opacity: 1; }
+}
+
+@keyframes deityAuraBreathe {
+  0%, 100% { opacity: 0.36; transform: scale(0.95); }
+  50% { opacity: 0.72; transform: scale(1.08); }
+}
+
+/* Active Spin Deity Surge (both massive hands clench tightly inward on the machine!) */
+@keyframes deityHandSurgeL {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  28% { transform: translate3d(16px, 2px, 0) scale(1.11) rotate(6deg); }
+  64% { transform: translate3d(-4px, -6px, 0) scale(1.03) rotate(-3deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+}
+@keyframes deityHandSurgeR {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  28% { transform: translate3d(-16px, 2px, 0) scale(1.11) rotate(-6deg); }
+  64% { transform: translate3d(4px, -6px, 0) scale(1.03) rotate(3deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+}
+
+/* Slot Machine Board-Level Deity FX Animations */
+@keyframes deityBeamDrop {
+  0% { opacity: 0; transform: scaleY(0.15) translate3d(0, -30%, 0); }
+  22% { opacity: 1; transform: scaleY(1.03) translate3d(0, 0, 0); }
+  75% { opacity: 0.85; transform: scaleY(1) translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: scaleY(1) translate3d(0, 0, 0); }
+}
+
+@keyframes deityLaserSweep {
+  0% { opacity: 0; transform: scaleX(0.1) translate3d(-35%, 0, 0); }
+  22% { opacity: 1; transform: scaleX(1.03) translate3d(0, 0, 0); }
+  75% { opacity: 0.85; transform: scaleX(1) translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: scaleX(1) translate3d(0, 0, 0); }
+}
+
+@keyframes deityCellBurst {
+  0% { opacity: 0; transform: scale(0.5); }
+  28% { opacity: 1; transform: scale(1.2); }
+  70% { opacity: 0.72; transform: scale(1.36); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes deityAwakenBanner {
+  0% { opacity: 0; transform: translate3d(0, -24px, 0) scale(0.84); }
+  12% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.04); }
+  20% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  84% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.95); }
+}
+
+.deity-hand-emerge-l {
+  animation: deityHandEmergeL 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.deity-hand-emerge-r {
+  animation: deityHandEmergeR 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.deity-hand-idle-float-l { animation: deityIdleFloatL 3.2s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-float-r { animation: deityIdleFloatR 3.2s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-grip-l { animation: deityIdleGripL 2.8s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-grip-r { animation: deityIdleGripR 2.8s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-clockwork-l { animation: deityIdleClockworkL 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; }
+.deity-hand-idle-clockwork-r { animation: deityIdleClockworkR 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform; }
+.deity-hand-idle-eldritch-l { animation: deityIdleEldritchL 3.4s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-eldritch-r { animation: deityIdleEldritchR 3.4s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-flame-l { animation: deityIdleFlameL 2.1s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-flame-r { animation: deityIdleFlameR 2.1s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-harmonic-l { animation: deityIdleHarmonicL 2.9s ease-in-out infinite; will-change: transform; }
+.deity-hand-idle-harmonic-r { animation: deityIdleHarmonicR 2.9s ease-in-out infinite; will-change: transform; }
+
+.deity-finger-anim {
+  animation: deityFingerFlex 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+.deity-thumb-anim {
+  animation: deityThumbFlex 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+.deity-ornament-spin {
+  animation: deityOrnamentSpin 9s linear infinite;
+  will-change: transform;
+}
+.deity-ornament-spin-rev {
+  animation: deityOrnamentSpin 12s linear infinite reverse;
+  will-change: transform;
+}
+.deity-ornament-flutter {
+  animation: deityOrnamentFlutter 2.3s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.deity-aura-breathe {
+  animation: deityAuraBreathe 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.deity-hand-surge-l { animation: deityHandSurgeL 480ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform; }
+.deity-hand-surge-r { animation: deityHandSurgeR 480ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform; }
+.animate-deity-beam { animation: deityBeamDrop 780ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity; }
+.animate-deity-laser { animation: deityLaserSweep 760ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity; }
+.animate-deity-cell-burst { animation: deityCellBurst 720ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity; }
+.animate-deity-awaken { animation: deityAwakenBanner 3400ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity; }
+
+/* Pre-Scoring Symbol Morph Pop (flip & pop cleanly when cell transforms before scoring!) */
+@keyframes cellSymbolMorph {
+  0% { transform: scale(0.42) rotate(-14deg); opacity: 0.35; filter: brightness(1.65); }
+  45% { transform: scale(1.32) rotate(5deg); opacity: 1; filter: brightness(1.35); }
+  76% { transform: scale(0.95) rotate(-2deg); opacity: 1; filter: brightness(1.12); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+}
+
+/* Bright Anticipation Charge Glow inside a cell right before morph */
+@keyframes deityCellPreGlow {
+  0% { opacity: 0.2; transform: scale(0.76); filter: brightness(1.2); }
+  45% { opacity: 1; transform: scale(1.1); filter: brightness(1.55); }
+  100% { opacity: 0.78; transform: scale(1.02); filter: brightness(1.25); }
+}
+
+/* Seraphiel Heart Explosion inside transformed cells (60fps bright float + scale + fade) */
+@keyframes deityHeartPop {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.35) rotate(-8deg); }
+  22% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.34) rotate(5deg); }
+  62% { opacity: 1; transform: translate3d(0, -20px, 0) scale(1.15) rotate(-3deg); }
+  100% { opacity: 0; transform: translate3d(0, -38px, 0) scale(0.78) rotate(6deg); }
+}
+
+@keyframes deityHeartOrbitL {
+  0% { opacity: 0; transform: translate3d(4px, 6px, 0) scale(0.3); }
+  26% { opacity: 1; transform: translate3d(-14px, -12px, 0) scale(1.22); }
+  100% { opacity: 0; transform: translate3d(-26px, -36px, 0) scale(0.7); }
+}
+
+@keyframes deityHeartOrbitR {
+  0% { opacity: 0; transform: translate3d(-4px, 6px, 0) scale(0.3); }
+  26% { opacity: 1; transform: translate3d(14px, -12px, 0) scale(1.22); }
+  100% { opacity: 0; transform: translate3d(26px, -36px, 0) scale(0.7); }
+}
+
+/* Sylvanis Blooming Petal / Clover Pop */
+@keyframes deityPetalPop {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.3) rotate(-35deg); }
+  30% { opacity: 1; transform: translate3d(0, -9px, 0) scale(1.32) rotate(12deg); }
+  100% { opacity: 0; transform: translate3d(0, -26px, 0) scale(0.88) rotate(35deg); }
+}
+
+/* Nyx Katana Diagonal Slash Streak */
+@keyframes deityKatanaSlash {
+  0% { opacity: 0; transform: translate3d(-55%, 0, 0) scaleX(0.25) rotate(-3deg); }
+  28% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1.08) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(42%, 0, 0) scaleX(0.45) rotate(2deg); }
+}
+
+/* Michaelis Radiant Cross Flare */
+@keyframes deityCrossFlash {
+  0% { opacity: 0; transform: scale(0.35) rotate(-25deg); }
+  32% { opacity: 1; transform: scale(1.36) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.68) rotate(18deg); }
+}
+
+/* Imperator-Ω Crown Seal Drop */
+@keyframes deityCrownDrop {
+  0% { opacity: 0; transform: translate3d(0, -22px, 0) scale(0.55); }
+  32% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.3); }
+  68% { opacity: 1; transform: translate3d(0, -8px, 0) scale(1.08); }
+  100% { opacity: 0; transform: translate3d(0, -22px, 0) scale(0.9); }
+}
+
+/* Doomsday Dice / Azathoth Floating Dice Readout */
+@keyframes diceTrayPop {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.8); }
+  20% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.08); }
+  80% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.95); }
+}
+
+/* Radiant Jackpot Aura pulsing around the entire Slot Machine cabinet */
+@keyframes jackpotAuraPulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.995);
+    filter: brightness(1.08);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.022);
+    filter: brightness(1.35);
+  }
+}
+
+.animate-cell-morph {
+  animation: cellSymbolMorph 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-cell-glow {
+  animation: deityCellPreGlow 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-heart-pop {
+  animation: deityHeartPop 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-heart-l {
+  animation: deityHeartOrbitL 740ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-heart-r {
+  animation: deityHeartOrbitR 740ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-petal-pop {
+  animation: deityPetalPop 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-katana {
+  animation: deityKatanaSlash 660ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-cross-flash {
+  animation: deityCrossFlash 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-deity-crown-drop {
+  animation: deityCrownDrop 740ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-dice-tray-pop {
+  animation: diceTrayPop 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.animate-jackpot-aura {
+  animation: jackpotAuraPulse 950ms ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes bossPixelFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-boss-pixel-float {
+  animation: bossPixelFloat 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+

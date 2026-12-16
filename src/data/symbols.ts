@@ -1,0 +1,77 @@
+import { CoreSymbolId, SymbolDef } from '../types/game';
+
+export const SYMBOLS: Record<CoreSymbolId, SymbolDef> = {
+  lemon: {
+    id: 'lemon',
+    name: 'Chanh Vàng',
+    shortName: 'Chanh',
+    baseValue: 2,
+    baseWeight: 22,
+    accentHex: '#EAB308',
+    category: 'fruit',
+  },
+  cherry: {
+    id: 'cherry',
+    name: 'Anh Đào',
+    shortName: 'Anh Đào',
+    baseValue: 2,
+    baseWeight: 22,
+    accentHex: '#E11D48',
+    category: 'fruit',
+  },
+  clover: {
+    id: 'clover',
+    name: 'Cỏ 4 Lá',
+    shortName: 'Cỏ 4 Lá',
+    baseValue: 3,
+    baseWeight: 16,
+    accentHex: '#16A34A',
+    category: 'fruit',
+  },
+  bell: {
+    id: 'bell',
+    name: 'Chuông Vàng',
+    shortName: 'Chuông',
+    baseValue: 4,
+    baseWeight: 14,
+    accentHex: '#D97706',
+    category: 'treasure',
+  },
+  diamond: {
+    id: 'diamond',
+    name: 'Kim Cương',
+    shortName: 'K.Cương',
+    baseValue: 6,
+    baseWeight: 11,
+    accentHex: '#0EA5E9',
+    category: 'treasure',
+  },
+  chest: {
+    id: 'chest',
+    name: 'Rương Báu',
+    shortName: 'Rương',
+    baseValue: 8,
+    baseWeight: 10,
+    accentHex: '#B45309',
+    category: 'treasure',
+  },
+  seven: {
+    id: 'seven',
+    name: 'Số 7 Đỏ',
+    shortName: 'Số 7',
+    baseValue: 10,
+    baseWeight: 5,
+    accentHex: '#DC2626',
+    category: 'treasure',
+  },
+};
+
+export const SYMBOL_LIST: SymbolDef[] = [
+  SYMBOLS.lemon,
+  SYMBOLS.cherry,
+  SYMBOLS.clover,
+  SYMBOLS.bell,
+  SYMBOLS.diamond,
+  SYMBOLS.chest,
+  SYMBOLS.seven,
+];
