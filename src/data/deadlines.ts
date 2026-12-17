@@ -1,6 +1,5 @@
 import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game';
 
-// Cấp 16 giờ đây cực kỳ khó đạt được. Từ Cấp 12 trở đi, lượng XP và giá tiền tăng theo cấp số nhân khủng khiếp.
 export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 30, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
   { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 75, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
@@ -22,12 +21,6 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
 
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
 
-/**
- * 50 Unique Bosses spanning Deadlines 3 through 52!
- * Deadlines 1 & 2 are setup deadlines (no Boss).
- * Symbol 6 & 6-6-6 curse unlock at Deadline 10 (alongside Boss #8 Kẻ Thì Thầm Số 6)!
- * Clearing Boss #50 (Deadline 52) achieves Victory and unlocks Endless Mode (53+).
- */
 export const BOSS_LIST: BossDef[] = [
   // ACT I: HẦM NGOẠI VI (Boss 1-6 · Deadlines 3-8)
   {
@@ -717,9 +710,12 @@ export const BOSS_LIST: BossDef[] = [
   },
 ];
 
-export const TOTAL_BOSSES = 50; // Hardcode
-export const FINAL_CAMPAIGN_DEADLINE = 52; // Hardcode
-export const BOSS_BY_DEADLINE: Record<number, BossDef> = {};
+export const TOTAL_BOSSES = BOSS_LIST.length;
+export const FINAL_CAMPAIGN_DEADLINE = BOSS_LIST[BOSS_LIST.length - 1].deadline;
+
+export const BOSS_BY_DEADLINE: Record<number, BossDef> = Object.fromEntries(
+  BOSS_LIST.map((b) => [b.deadline, b])
+);
 
 const AUGMENT_DEADLINES = new Set([2, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48]);
 
@@ -738,36 +734,36 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 const DEBT_TABLE: number[] = [
   100,            // D1  (Setup)
   220,           // D2  (Setup -> Aug #1)
-  550,           // D3  (Boss 1)
+  500,           // D3  (Boss 1)
   1100,          // D4  (Boss 2)
-  3500,          // D5  (Boss 3 -> Aug #2)
-  15000,         // D6  (Boss 4)
-  45000,         // D7  (Boss 5)
-  125000,        // D8  (Boss 6 -> Aug #3)
-  550000,        // D9  (Boss 7)
-  1800000,       // D10 (Boss 8 - 666 Unlock)
-  4500000,       // D11 (Boss 9)
-  11000000,      // D12 (Boss 10 -> Aug #4)
-  28000000,      // D13 (Boss 11)
-  65000000,      // D14 (Boss 12)
-  150000000,     // D15 (Boss 13)
-  380000000,     // D16 (Boss 14 -> Aug #5)
-  850000000,     // D17 (Boss 15)
-  2000000000,    // D18 (Boss 16)
-  4800000000,    // D19 (Boss 17)
-  11000000000,   // D20 (Boss 18 -> Aug #6)
-  25000000000,   // D21 (Boss 19)
-  62000000000,   // D22 (Boss 20)
-  150000000000,  // D23 (Boss 21)
-  380000000000,  // D24 (Boss 22 -> Aug #7)
-  950000000000,  // D25 (Boss 23)
-  2400000000000, // D26 (Boss 24)
-  6000000000000, // D27 (Boss 25)
-  15000000000000, // D28 (Boss 26 -> Aug #8)
-  38000000000000, // D29 (Boss 27)
-  95000000000000, // D30 (Boss 28)
-  240000000000000, // D31 (Boss 29)
-  600000000000000, // D32 (Boss 30)
+  2800,          // D5  (Boss 3 -> Aug #2)
+  7500,          // D6  (Boss 4)
+  18000,         // D7  (Boss 5)
+  45000,         // D8  (Boss 6 -> Aug #3) - Giảm nhiệt so với 125k cũ
+  110000,        // D9  
+  280000,        // D10 (666 Unlock)
+  700000,        // D11 
+  1800000,       // D12 (Aug #4)
+  4500000,       // D13 
+  11000000,      // D14 
+  26000000,      // D15 
+  65000000,      // D16 (Aug #5)
+  150000000,     // D17 
+  350000000,     // D18 
+  800000000,     // D19 
+  1800000000,    // D20 (Aug #6) - Chạm mốc Tỷ
+  4000000000,    // D21 
+  9000000000,    // D22 
+  20000000000,   // D23 
+  45000000000,   // D24 (Aug #7)
+  100000000000,  // D25 
+  220000000000,  // D26 
+  500000000000,  // D27 
+  1200000000000, // D28 (Aug #8) - Nghìn Tỷ
+  3000000000000, // D29 
+  7500000000000, // D30 
+  20000000000000, // D31 
+  55000000000000, // D32 (Boss 30)
 ];
 
 /**
@@ -888,6 +884,6 @@ export function getEarlyPayoffTicketReward(
   if (roundsUsed <= 0) return 0;
   const remainingRounds = Math.max(0, 3 - roundsUsed);
   if (remainingRounds <= 0) return 0;
-  const base = remainingRounds >= 2 ? 7 : 3;
+  const base = remainingRounds >= 2 ? 6 : 2; // Giảm nhẹ base ticket trả sớm để tạo áp lực
   return base + extraBonus;
 }
