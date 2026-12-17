@@ -331,7 +331,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
           <div className="mt-4 w-full rounded-xl border border-rose-500/35 bg-[#1C0B14]/90 p-4 text-left space-y-2.5 text-xs text-slate-200">
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Tỉ lệ xuất hiện:</span>
-              <span>Bắt đầu từ <strong>2.0%</strong> ở Kỳ hạn 10 và tăng thêm <strong>+0.4%</strong> mỗi kỳ hạn tiếp theo.</span>
+              <span>Bắt đầu từ <strong>2.0%</strong> ở Kỳ hạn 10 và tăng thêm <strong>+0.45%</strong> mỗi kỳ hạn tiếp theo.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Lời nguyền 6-6-6:</span>

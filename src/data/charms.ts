@@ -102,7 +102,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 45,
     requiredTier: 2,
     category: 'tactical',
-    description: 'Vũ khí 1 Hiệp: Kích hoạt hỏa lực nhân ×1.35 tổng tiền thưởng cho Hiệp hiện tại/kế tiếp!',
+    description: 'Vũ khí 1 Hiệp: Kích hoạt hỏa lực nhân ×1.40 tổng tiền thưởng cho Hiệp hiện tại/kế tiếp!',
   },
   {
     id: 'bm_boss_breaker',
@@ -128,7 +128,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 2,
     category: 'smuggled',
     maxPurchases: 5,
-    description: 'Hàng lậu vĩnh viễn: +0.6× Ký hiệu, +0.6× Pattern & +4 May Mắn · Đổi lại chịu thêm +3.0% Thuế lượt quay (tối đa 5 lần).',
+    description: 'Hàng lậu vĩnh viễn: +0.8× Ký hiệu, +0.9× Pattern & +6 May Mắn · Đổi lại chịu thêm +2.5% Thuế lượt quay (tối đa 5 lần).',
   },
   {
     id: 'bm_iron_anchor',
@@ -147,7 +147,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     category: 'smuggled',
     maxPurchases: 1,
     charmGrantId: 'contraband_cannon',
-    description: 'Mua trực tiếp Bùa Huyền Thoại Độc Quyền (chiếm 1 ô): +2.8× Ký hiệu, +2.2× Pattern, +15 May Mắn & +4 HHĐ/Pattern lớn!',
+    description: 'Mua trực tiếp Bùa Huyền Thoại Độc Quyền (chiếm 1 ô): +2.5× Ký hiệu, +1.8× Pattern, +12 May Mắn & +3 HHĐ/Pattern lớn!',
   },
   {
     id: 'bm_admiral_pact',
@@ -156,7 +156,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 6,
     category: 'smuggled',
     maxPurchases: 2,
-    description: 'Trang Bị Cấm: +1 Ô Bùa vĩnh viễn & +22% tổng thưởng cuối · Đổi lại tăng +2.5% tỉ lệ Số 6 (KH10+, tối đa 2 lần)!',
+    description: 'Trang Bị Cấm: +1 Ô Bùa vĩnh viễn & +25% tổng thưởng cuối · Đổi lại tăng +2.0% tỉ lệ Số 6 (KH10+, tối đa 2 lần)!',
   },
 ];
 
@@ -1026,7 +1026,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['archfiend', 'hex666'],
-    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành +120% tiền hiệp & +1 Ticket! Cộng +2% tỉ lệ Số 6 (KH10+), +2.5× Ký hiệu & +1.5× Pattern.',
+    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành +180% tiền hiệp & +1 Ticket! Cộng +2% tỉ lệ Số 6 (KH10+), +2.5× Ký hiệu & +1.5× Pattern.',
     iconKey: 'lucifer',
   },
   {

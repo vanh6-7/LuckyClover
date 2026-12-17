@@ -30,11 +30,11 @@ export interface TributeCashoutPreview {
   extraNote: string;
 }
 
-const TRIBUTE_COIN_PCTS = [0.09, 0.12, 0.16, 0.21, 0.26, 0.32, 0.4, 0.5];
-const TRIBUTE_BASE_TICKETS = [1, 2, 2, 3, 4, 5, 6, 8];
+const TRIBUTE_COIN_PCTS = [0.06, 0.09, 0.12, 0.15, 0.2, 0.24, 0.28, 0.35];
+const TRIBUTE_BASE_TICKETS = [1, 2, 2, 3, 3, 4, 5, 7];
 const TRIBUTE_XP_REWARDS = [2, 3, 5, 8, 11, 15, 20, 26];
-const TRIBUTE_PERM_SYM = [0, 0, 0.08, 0.12, 0.16, 0.22, 0.28, 0.36];
-const TRIBUTE_PERM_PAT = [0, 0, 0, 0.1, 0.14, 0.18, 0.22, 0.3];
+const TRIBUTE_PERM_SYM = [0, 0, 0.05, 0.08, 0.12, 0.18, 0.24, 0.32];
+const TRIBUTE_PERM_PAT = [0, 0, 0, 0.06, 0.1, 0.14, 0.18, 0.26];
 
 export function getHighestUnlockedTributeIndex(tributePoints: number): number {
   let idx = -1;
