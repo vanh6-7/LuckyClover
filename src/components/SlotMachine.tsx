@@ -485,6 +485,43 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   }
   prevHighlightKeyRef.current = currentHighlightKey;
 
+  // ── Zero-delay Settled Total Merge Flash (triggers on the EXACT frame all winning cells light up & "Chờ tính điểm..." ends) ──
+  const settledFlashSeqRef = useRef(0);
+  const lastFlashedResultRef = useRef<SpinResult | null>(null);
+  const [clearedFlashSeq, setClearedFlashSeq] = useState(0);
+
+  if (
+    !isSpinning &&
+    spinFxStage === 'settled' &&
+    lastResult &&
+    lastFlashedResultRef.current !== lastResult
+  ) {
+    lastFlashedResultRef.current = lastResult;
+    const spinNetDelta =
+      (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0);
+    if (
+      spinNetDelta > 0 ||
+      (lastResult.matches.length > 0 && !lastResult.triggered666)
+    ) {
+      settledFlashSeqRef.current += 1;
+    }
+  }
+  const currentSettledFlashSeq = settledFlashSeqRef.current;
+
+  useEffect(() => {
+    if (currentSettledFlashSeq === 0) return;
+    const timerId = window.setTimeout(() => {
+      setClearedFlashSeq(currentSettledFlashSeq);
+    }, 650);
+    return () => window.clearTimeout(timerId);
+  }, [currentSettledFlashSeq]);
+
+  const ledgerFlash =
+    !isSpinning &&
+    !isTransforming &&
+    spinFxStage === 'settled' &&
+    currentSettledFlashSeq > clearedFlashSeq;
+
   const allDeityEffects = useMemo(
     () => (!isSpinning && lastResult?.deityEffects ? lastResult.deityEffects : []),
     [isSpinning, lastResult],
@@ -578,8 +615,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         activeMatch?.patternId === 'jackpot',
     );
 
-  // Synced Vault Carryover preview (matches App.tsx early payoff +30% / +15% bonus)
-  const earlyVaultBonus = roundsUsed === 1 ? 0.3 : roundsUsed === 2 ? 0.15 : 0;
+  // Synced Vault Carryover preview (matches App.tsx early payoff +12% / +8% bonus)
+  const earlyVaultBonus = roundsUsed === 1 ? 0.12 : roundsUsed === 2 ? 0.08 : 0;
   const effectiveVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
 
   // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
@@ -697,86 +734,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     }
   };
 
-  // ── Target Center LED Payout Ticker State & Synchronization ──
-  const [ledgerDisplayStage, setLedgerDisplayStage] = useState<
-    'idle' | 'spinning' | 'scoring' | 'spin_gain' | 'merged_round'
-  >('idle');
-  const [ledgerFlash, setLedgerFlash] = useState<boolean>(false);
-  const mergeTimerRef = useRef<number | null>(null);
-  const flashTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (mergeTimerRef.current) {
-      window.clearTimeout(mergeTimerRef.current);
-      mergeTimerRef.current = null;
-    }
-    if (flashTimerRef.current) {
-      window.clearTimeout(flashTimerRef.current);
-      flashTimerRef.current = null;
-    }
-
-    if (isSpinning) {
-      setLedgerDisplayStage('spinning');
-      setLedgerFlash(false);
-      return;
-    }
-
-    if (isTransforming) {
-      setLedgerDisplayStage('spinning');
-      setLedgerFlash(false);
-      return;
-    }
-
-    if (spinFxStage === 'scoring') {
-      setLedgerDisplayStage('scoring');
-      setLedgerFlash(false);
-      return;
-    }
-
-    if (spinFxStage === 'settled' && lastResult) {
-      const spinNetDelta =
-        (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0);
-
-      if (spinNetDelta !== 0 || lastResult.matches.length > 0) {
-        setLedgerDisplayStage('spin_gain');
-        setLedgerFlash(false);
-
-        // Hold 1 beat on this spin's gain, then merge cleanly into round total with golden flash
-        const beatMs = fastMode ? 360 : 720;
-        mergeTimerRef.current = window.setTimeout(() => {
-          setLedgerDisplayStage('merged_round');
-          setLedgerFlash(true);
-
-          flashTimerRef.current = window.setTimeout(() => {
-            setLedgerFlash(false);
-          }, 600);
-        }, beatMs);
-      } else {
-        setLedgerDisplayStage('spin_gain');
-        const beatMs = fastMode ? 240 : 480;
-        mergeTimerRef.current = window.setTimeout(() => {
-          setLedgerDisplayStage('merged_round');
-        }, beatMs);
-      }
-      return;
-    }
-
-    if (!roundInProgress) {
-      setLedgerDisplayStage('idle');
-      setLedgerFlash(false);
-    }
-
-    return () => {
-      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
-      if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
-    };
-  }, [isSpinning, isTransforming, spinFxStage, lastResult, roundInProgress, fastMode]);
-
+  // ── Target Center LED Payout Ticker (merges directly into roundEarnedCoins at the exact 'settled' beat!) ──
   const { targetLedger, displayLabel, displaySubtext } = useMemo(() => {
-    const spinNetDelta = lastResult
-      ? (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0)
-      : 0;
-
     if (isSpinning) {
       return {
         targetLedger: startingRoundCoinsRef.current,
@@ -809,27 +768,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       };
     }
 
-    if (ledgerDisplayStage === 'spin_gain' && lastResult) {
-      return {
-        targetLedger: spinNetDelta,
-        displayLabel:
-          spinNetDelta > 0
-            ? 'LƯỢT NÀY'
-            : spinNetDelta < 0
-              ? 'PHẠT 6-6-6'
-              : 'KHÔNG TRÚNG',
-        displaySubtext:
-          spinNetDelta > 0
-            ? `+${formatMoney(spinNetDelta)} Φ`
-            : spinNetDelta < 0
-              ? `-${formatMoney(Math.abs(spinNetDelta))} Φ`
-              : '+0 Φ',
-      };
-    }
-
+    // Exact 'settled' beat (all winning symbols glow together & "Chờ tính điểm..." ends) -> immediately display total!
     return {
       targetLedger: roundEarnedCoins,
-      displayLabel: roundInProgress ? 'TÍCH LŨY HIỆP' : 'SẴN SÀNG',
+      displayLabel:
+        is666Strike && !lastResult?.reversed666
+          ? 'PHẠT 6-6-6'
+          : roundInProgress
+            ? 'TÍCH LŨY HIỆP'
+            : roundEarnedCoins > 0 && ledgerFlash
+              ? 'TỔNG HIỆP'
+              : 'SẴN SÀNG',
       displaySubtext: `Hiệp: +${formatMoney(roundEarnedCoins)} Φ`,
     };
   }, [
@@ -841,7 +790,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     lastResult,
     roundEarnedCoins,
     roundInProgress,
-    ledgerDisplayStage,
+    is666Strike,
+    ledgerFlash,
   ]);
 
   // ── Canvas Particle Burst Synchronization (staged: Transform steps FIRST, then Scoring!) ──
@@ -1241,8 +1191,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   const isDebtBarPenalty =
     is666Strike &&
     !lastResult?.reversed666 &&
-    (lastResult?.sixSixSixCoinDelta ?? 0) < 0 &&
-    ledgerDisplayStage !== 'merged_round';
+    (lastResult?.sixSixSixCoinDelta ?? 0) < 0;
 
   return (
     <div className={`flex h-full flex-col justify-between ${featuredDeityDef ? 'gap-1.5' : 'gap-2.5'}`}>
@@ -1651,14 +1600,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           {/* Cabinet Top Neon Accent Bevel & Digital LED Payout Marquee */}
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-cyan-400/30 bg-[#050912] px-3 sm:px-4 py-2 sm:py-2.5 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
             <div className="flex items-center gap-3">
-              {/* Enhanced prominent Coin Counter Box */}
+              {/* Enhanced prominent Coin Counter Box — illuminates & merges total at exact final beat */}
               <div
                 className={`relative flex items-center gap-2 rounded-xl border-2 px-3.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-300 ${
                   ledgerFlash
-                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-win-pop ring-2 ring-amber-300/70'
+                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-ledger-flash ring-2 ring-amber-300/75'
                     : is666Strike && !lastResult?.reversed666
                       ? 'border-rose-500/80 bg-rose-950/60 shadow-[0_0_22px_rgba(244,63,94,0.7)]'
-                      : activeMatch || ledgerDisplayStage === 'spin_gain'
+                      : activeMatch
                         ? 'border-amber-400/80 bg-[#161208] shadow-[0_0_20px_rgba(251,191,36,0.5)]'
                         : 'border-cyan-400/45 bg-[#09111E] shadow-[inset_0_2px_8px_rgba(0,0,0,0.85),0_0_14px_rgba(34,211,238,0.22)]'
                 }`}
@@ -1673,17 +1622,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   target={targetLedger}
                   fastMode={fastMode}
                   resetToZeroKey={scoringResetKeyRef.current}
-                  is666Error={
-                    is666Strike &&
-                    !lastResult?.reversed666 &&
-                    ledgerDisplayStage !== 'merged_round'
-                  }
+                  is666Error={false}
                   className={`font-pixel text-xl sm:text-2xl lg:text-3xl tracking-wider select-none ${
-                    is666Strike &&
-                    !lastResult?.reversed666 &&
-                    ledgerDisplayStage !== 'merged_round'
+                    is666Strike && !lastResult?.reversed666
                       ? 'text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]'
-                      : activeMatch || ledgerDisplayStage === 'spin_gain' || ledgerFlash
+                      : activeMatch || ledgerFlash
                         ? 'text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]'
                         : 'text-cyan-300 drop-shadow-[0_0_14px_rgba(34,211,238,0.65)]'
                   }`}
@@ -1697,9 +1640,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   className={`font-mono-num font-bold uppercase tracking-wider transition-colors duration-200 ${
                     ledgerFlash
                       ? 'text-amber-200'
-                      : ledgerDisplayStage === 'spin_gain'
+                      : activeMatch
                         ? 'text-amber-300'
-                        : 'text-cyan-300/90'
+                        : is666Strike && !lastResult?.reversed666
+                          ? 'text-rose-400'
+                          : 'text-cyan-300/90'
                   }`}
                 >
                   {displayLabel}
@@ -1708,7 +1653,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   className={`font-mono-num font-semibold transition-colors duration-200 ${
                     ledgerFlash
                       ? 'text-white'
-                      : ledgerDisplayStage === 'spin_gain'
+                      : activeMatch
                         ? 'text-amber-100'
                         : 'text-slate-300'
                   }`}
