@@ -754,7 +754,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       </div>
       {stats.redButtonSealed ? (
         <p className="text-[11px] text-rose-300 font-semibold">
-          Boss đang phong ấn Nút Đỏ trong toàn bộ Kỳ Hạn này!
+          Boss đang phong ấn Nút Đỏ trong toàn bộ Kỳ Hạn này.
         </p>
       ) : redButtonDetails.length === 0 ? (
         <p className="text-[11px] text-slate-300">
@@ -811,7 +811,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
             ? 'Trục quay đang vận hành...'
             : isWaitingScore
               ? 'Đang chờ tính điểm...'
-              : 'Chọn nút [3] hoặc [7] bên dưới để nạp lượt, sau đó gạt cần để quay!'}
+              : 'Chọn nút [3] hoặc [7] bên dưới để nạp lượt, sau đó gạt cần để quay.'}
       </p>
     </div>
   );
@@ -925,7 +925,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       {nextBoss.mechanicSummary}
                     </p>
                     <p className="text-[10px] text-amber-300/85 border-t border-amber-400/15 pt-1">
-                      Mẹo: Có thể bán bùa bị khắc chế (hoàn ~72% Ticket) để xoay bài trước khi gặp Boss này!
+                      Mẹo: Có thể bán bùa bị khắc chế (hoàn ~72% Ticket) để xoay bài trước khi gặp Boss này.
                     </p>
                   </div>
                 }
@@ -1035,7 +1035,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           {needsAtLeastOneRound && (
             <span
               className="rounded-lg border border-amber-400/40 bg-amber-950/50 px-3 py-1.5 text-[11px] font-semibold text-amber-200 whitespace-nowrap shrink-0"
-              title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ!"
+              title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ."
             >
               Quay ít nhất 1 hiệp để trả nợ
             </span>
@@ -1438,9 +1438,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         }
                         title={
                           isSix
-                            ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6!'
+                            ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6.'
                             : `${SYMBOLS[symId].name} · Giá trị: ${stats.symbolValues[symId]} Φ${
-                                deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động!)` : ''
+                                deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động)` : ''
                               }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
                         }
                       >
@@ -1827,7 +1827,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                           lastResult.doomsdayTargetSymbol
                         ? `Tung [${lastResult.doomsdayDiceRolls.join('+')}] → đổi ${
                             lastResult.doomsdayConvertedCells?.length ?? 0
-                          } ô thành ${SYMBOLS[lastResult.doomsdayTargetSymbol].shortName}!`
+                          } ô thành ${SYMBOLS[lastResult.doomsdayTargetSymbol].shortName}.`
                         : 'Đang biến đổi các ô trên bảng...'}
                   </span>
                 </div>
@@ -1851,7 +1851,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         }`}
                       />
                       <span className="font-pixel text-[11px] tracking-wider text-rose-300">
-                        {lastResult?.reversed666 ? 'PURIFIED 666!' : '6 - 6 - 6'}
+                        {lastResult?.reversed666 ? 'PURIFIED 666' : '6 - 6 - 6'}
                       </span>
                     </div>
                     <div
@@ -1860,7 +1860,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       }`}
                     >
                       {lastResult?.reversed666
-                        ? `ĐẢO NGƯỢC 6-6-6! +${formatMoney(
+                        ? `ĐẢO NGƯỢC 6-6-6 · +${formatMoney(
                             Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
                           )} Φ`
                         : lastResult &&
@@ -1908,12 +1908,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       >
                         {activeMatch.jackpotRankLabel ||
                           (activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
-                            ? 'JACKPOT!'
+                            ? 'JACKPOT'
                             : activeMatch.patternCode)}
                       </span>
                       {highlightedMatchIndex > 0 && !activeMatch.isJackpotBonus && (
                         <span className="rounded bg-fuchsia-500/25 border border-fuchsia-400/50 px-1.5 py-0.5 font-pixel text-[9px] text-fuchsia-200">
-                          AGAIN!
+                          AGAIN
                         </span>
                       )}
                       <span className="text-xs font-bold text-amber-100 truncate">
@@ -2000,7 +2000,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   )}
                   {lastResult.ambushBurstMultiplier > 1 && (
                     <span className="text-xs font-bold text-blue-300">
-                      Phục Kích ×{lastResult.ambushBurstMultiplier.toFixed(2)}!
+                      Phục Kích ×{lastResult.ambushBurstMultiplier.toFixed(2)}
                     </span>
                   )}
                   {lastResult.tributePointsGained > 0 && (
@@ -2043,7 +2043,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 {isScoringOrSettled && lastResult && lastResult.matches.length === 0 && (
                   <span className="text-slate-300">
                     {lastResult.ambushFreeSpinRefunded
-                      ? 'Trượt · Chờ Thời hoàn +1 lượt quay!'
+                      ? 'Trượt · Chờ Thời hoàn +1 lượt quay.'
                       : lastResult.sixCount > 0
                         ? `Xuất hiện ${lastResult.sixCount} Số 6 ở giữa`
                         : 'Không trúng mẫu hình nào'}
@@ -2293,7 +2293,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
             {isOutOfRounds && !canPayDebt && (
               <div className="mt-2 text-center text-[11px] text-rose-300">
-                Hết 3 hiệp! Thiếu <strong className="font-mono-num">{formatMoney(deadlineConfig.debt - coins)} Φ</strong> — bán Bùa bên phải hoặc xác nhận phá sản.
+                Hết 3 hiệp. Thiếu <strong className="font-mono-num">{formatMoney(deadlineConfig.debt - coins)} Φ</strong> — bán Bùa bên phải hoặc xác nhận phá sản.
               </div>
             )}
           </div>

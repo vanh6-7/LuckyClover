@@ -500,12 +500,12 @@ export default function App() {
         audioEngine.playLevelUp();
         showToast(
           level < 6 && curLv >= 6
-            ? 'Đạt Cấp 6! Chính thức mở khóa tỉ lệ xuất hiện Bùa Huyền Thoại (1%)!'
+            ? 'Đạt Cấp 6 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Huyền Thoại (1%).'
             : level < 4 && curLv >= 4
-              ? 'Đạt Cấp 4! Chính thức mở khóa tỉ lệ xuất hiện Bùa Sử Thi (12%)!'
+              ? 'Đạt Cấp 4 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Sử Thi (12%).'
               : level < 2 && curLv >= 2
-                ? 'Đạt Cấp 2! Chính thức mở khóa tỉ lệ xuất hiện Bùa Rất Hiếm (10%)!'
-                : `Lên Cấp ${curLv}/${MAX_LEVEL}! Mở thêm ô Bùa & tăng tỉ lệ Bùa hiếm.`
+                ? 'Đạt Cấp 2 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Rất Hiếm (10%).'
+                : `Lên Cấp ${curLv}/${MAX_LEVEL} · Mở thêm ô Bùa & tăng tỉ lệ Bùa hiếm.`
         );
       }
       return curLv;
@@ -578,7 +578,7 @@ export default function App() {
     setDeityAwakenBanner(null);
     setEncyclopediaTab(null);
     setRecentToast(
-      `Chào mừng đến Hầm Cỏ Bốn Lá! Từ Kỳ hạn 3 bắt đầu ${TOTAL_BOSSES} Boss & từ Kỳ hạn 10 mở khóa Số 6 (2.0%).`
+      `Chào mừng đến Hầm Cỏ Bốn Lá. Từ Kỳ hạn 3 bắt đầu ${TOTAL_BOSSES} Boss & từ Kỳ hạn 10 mở khóa Số 6 (2.0%).`
     );
     setPhase('PLAYING');
     audioEngine.ensureBgmPlaying();
@@ -664,7 +664,7 @@ export default function App() {
       showToast(
         emergency
           ? `Quay Tín Dụng khẩn cấp: ${totalRoundSpins} lượt (0 Ticket · +12% Nợ kỳ hạn này).`
-          : `Bắt đầu Hiệp ${roundsUsed + 1}/3: ${totalRoundSpins} lượt quay · +${ticketGrant} Ticket!`
+          : `Bắt đầu Hiệp ${roundsUsed + 1}/3: ${totalRoundSpins} lượt quay · +${ticketGrant} Ticket.`
       );
     },
     [
@@ -926,7 +926,7 @@ export default function App() {
           if (result.sixBonusTickets > 0) {
             setTickets((t) => t + result.sixBonusTickets);
           }
-          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6! Nhận ngay +${formatMoney(reversalGain)}$ & +${result.sixBonusTickets} Ticket!`;
+          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6 · Nhận ngay +${formatMoney(reversalGain)}$ & +${result.sixBonusTickets} Ticket.`;
         } else {
           const wipeAmount = Math.round(
             updatedRoundEarned * result.sixLossPercent
@@ -936,8 +936,8 @@ export default function App() {
           updatedRoundEarned = Math.max(0, updatedRoundEarned - wipeAmount);
           sixSixSixToast =
             wipeAmount > 0
-              ? `6-6-6! Mất ${formatMoney(wipeAmount)}$ vừa quay trong hiệp này — bạn vẫn được quay tiếp!`
-              : '6-6-6 xuất hiện nhưng lá chắn đã bảo vệ toàn bộ tiền hiệp này!';
+              ? `6-6-6. Mất ${formatMoney(wipeAmount)}$ vừa quay trong hiệp này — bạn vẫn được quay tiếp.`
+              : '6-6-6 xuất hiện nhưng lá chắn đã bảo vệ toàn bộ tiền hiệp này.';
         }
       }
 
@@ -1035,9 +1035,9 @@ export default function App() {
             audioEngine.playDrySpin();
           }
           if (result.deityFreeSpinRefunded) {
-            showToast('Chronos-Prime: Tua Ngược hoàn +1 lượt quay & +0.5× Pattern Mult!');
+            showToast('Chronos-Prime: Tua Ngược hoàn +1 lượt quay & +0.5× Pattern Mult.');
           } else if (result.ambushFreeSpinRefunded) {
-            showToast('Phụ trợ Phục Kích: Quay trượt nhưng được hoàn lại +1 lượt quay!');
+            showToast('Phụ trợ Phục Kích: Quay trượt nhưng được hoàn lại +1 lượt quay.');
           }
           return;
         }
@@ -1181,12 +1181,12 @@ export default function App() {
           setCoins((c) => c + interest);
           showToast(
             `Hết Hiệp ${currentRoundNumber}: Nhận +${formatMoney(interest)}$ lãi suất${
-              endBlackTokens > 0 ? ` & +${endBlackTokens} Huy Hiệu Đen!` : '!'
+              endBlackTokens > 0 ? ` & +${endBlackTokens} Huy Hiệu Đen.` : '.'
             }`
           );
         } else if (endBlackTokens > 0) {
           showToast(
-            `Hết Hiệp ${currentRoundNumber}: Thu về +${endBlackTokens} Huy Hiệu Đen!`
+            `Hết Hiệp ${currentRoundNumber}: Thu về +${endBlackTokens} Huy Hiệu Đen.`
           );
         }
       }
@@ -1331,7 +1331,7 @@ export default function App() {
 
     setRedButtonUsedThisRound(true);
     audioEngine.playRedButton();
-    showToast(`Kích hoạt Nút Đỏ: ${activatedNames.join(', ')}!`);
+    showToast(`Kích hoạt Nút Đỏ: ${activatedNames.join(', ')}.`);
   }, [
     isSpinBusy,
     roundInProgress,
@@ -1466,14 +1466,14 @@ export default function App() {
         setPendingNextDeadline(nextDeadlineNum);
         setPhase('AUGMENT_PICK');
         showToast(
-          `Vượt Kỳ Hạn ${deadline}! +${ticketReward + bossTickets} Ticket${contrabandNote} · Chọn Lõi Công Nghệ!`
+          `Vượt Kỳ Hạn ${deadline} · +${ticketReward + bossTickets} Ticket${contrabandNote} · Chọn Lõi Công Nghệ.`
         );
         return;
       }
     }
 
     showToast(
-      `Vượt Kỳ Hạn ${deadline}! +${ticketReward + bossTickets} Ticket${
+      `Vượt Kỳ Hạn ${deadline} · +${ticketReward + bossTickets} Ticket${
         wasEarly ? ' (Trả sớm)' : ''
       } · +${xpGain} XP${contrabandNote}${vaultNote}.`
     );
@@ -1563,7 +1563,7 @@ export default function App() {
 
       const nextLevel = bonusXp > 0 ? addXpWithLevelUp(bonusXp) : level;
       const nextD = pendingNextDeadline ?? deadline + 1;
-      showToast(`Đã kích hoạt Lõi Công Nghệ: ${aug.name}!`);
+      showToast(`Đã kích hoạt Lõi Công Nghệ: ${aug.name}.`);
       enterDeadline(nextD, nextOwnedCharms, nextLevel);
     },
     [
@@ -1615,7 +1615,7 @@ export default function App() {
         );
         if (def.id === 'clover_voucher') {
           setTickets((t) => t + 4);
-          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +4 Ticket!');
+          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +4 Ticket.');
         } else if (def.id === 'car_battery') {
           setOwnedCharms((prev) =>
             prev.map((oc) => {
@@ -1626,24 +1626,24 @@ export default function App() {
               return maxE > 0 ? { ...oc, energy: maxE } : oc;
             })
           );
-          showToast('Dùng Ắc Quy Xe Hơi: Nạp đầy 100% năng lượng Nút Đỏ!');
+          showToast('Dùng Ắc Quy Xe Hơi: Nạp đầy 100% năng lượng Nút Đỏ.');
         } else if (def.id === 'xp_tome') {
           addXpWithLevelUp(8);
-          showToast('Đọc Sách Tri Thức Cổ: Nhận ngay +8 XP!');
+          showToast('Đọc Sách Tri Thức Cổ: Nhận ngay +8 XP.');
         } else if (def.id === 'holy_water') {
           setRoundBuffs((prev) => ({
             ...prev,
             blockAllSixesThisRound: true,
             roundLuckBonus: prev.roundLuckBonus + 16,
           }));
-          showToast('Dùng Lọ Nước Thánh: Chặn 100% Số 6 trong hiệp & +16 May Mắn!');
+          showToast('Dùng Lọ Nước Thánh: Chặn 100% Số 6 trong hiệp & +16 May Mắn.');
         }
         audioEngine.playCharmBuy(def.rarity);
         return;
       }
 
       if (ownedCharms.length >= maxSlots) {
-        showToast('Kệ Bùa đã đầy! Hãy mua XP lên cấp hoặc bán bớt Bùa.');
+        showToast('Kệ Bùa đã đầy. Hãy mua XP lên cấp hoặc bán bớt Bùa.');
         return;
       }
 
@@ -1660,7 +1660,7 @@ export default function App() {
       };
       setOwnedCharms((prev) => [...prev, newCharm]);
       audioEngine.playCharmBuy(def.rarity);
-      showToast(`Đã trang bị ${def.name}!`);
+      showToast(`Đã trang bị ${def.name}.`);
     },
     [
       isSpinBusy,
@@ -1721,11 +1721,11 @@ export default function App() {
   const handleCashoutTribute = useCallback(() => {
     if (isSpinBusy) return;
     if (stats.tributeTier < 1) {
-      showToast('Cần kích hoạt mốc (2) Tộc Hòm Phúc Lộc trở lên mới có thể Đập Hòm!');
+      showToast('Cần kích hoạt mốc (2) Tộc Hòm Phúc Lộc trở lên mới có thể Đập Hòm.');
       return;
     }
     if (tributeClaimedThisDeadline) {
-      showToast('Bạn đã Đập Hòm Phúc Lộc trong Kỳ hạn này rồi! Qua Kỳ hạn sau để tiếp tục.');
+      showToast('Bạn đã Đập Hòm Phúc Lộc trong Kỳ hạn này rồi. Qua Kỳ hạn sau để tiếp tục.');
       return;
     }
 
@@ -1777,11 +1777,11 @@ export default function App() {
             stacks: 0,
           },
         ]);
-        extraCharmMsg = ` · Tặng Bùa: ${picked.name}!`;
+        extraCharmMsg = ` · Tặng Bùa: ${picked.name}.`;
       } else {
         const fallbackTickets = preview.grantsFreeRarity === 'legendary' ? 5 : 3;
         setTickets((t) => t + fallbackTickets);
-        extraCharmMsg = ` · Kệ đầy nên đổi thành +${fallbackTickets} Ticket!`;
+        extraCharmMsg = ` · Kệ đầy nên đổi thành +${fallbackTickets} Ticket.`;
       }
     }
 
@@ -1808,7 +1808,7 @@ export default function App() {
     (itemId: string) => {
       if (isSpinBusy) return;
       if (stats.contrabandTier < 1) {
-        showToast('Cần kích hoạt mốc (2) Tộc Ngoại Binh trở lên mới có thể mua tại Chợ Đen!');
+        showToast('Cần kích hoạt mốc (2) Tộc Ngoại Binh trở lên mới có thể mua tại Chợ Đen.');
         return;
       }
       const item = BLACK_MARKET_ITEMS.find((i) => i.id === itemId);
@@ -1841,7 +1841,7 @@ export default function App() {
       if (item.charmGrantId) {
         if (ownedCharms.some((c) => c.charmId === item.charmGrantId)) return;
         if (ownedCharms.length >= maxSlots) {
-          showToast('Kệ Bùa đã đầy! Hãy mở thêm ô trước khi mua Bùa Cấm.');
+          showToast('Kệ Bùa đã đầy. Hãy mở thêm ô trước khi mua Bùa Cấm.');
           return;
         }
       }
@@ -1915,8 +1915,8 @@ export default function App() {
       );
       showToast(
         item.category === 'tactical'
-          ? `Vũ Khí Ngoại Binh đã nạp: ${item.name}!`
-          : `Hàng Lậu Chợ Đen: Đã mua ${item.name}!`
+          ? `Vũ Khí Ngoại Binh đã nạp: ${item.name}.`
+          : `Hàng Lậu Chợ Đen: Đã mua ${item.name}.`
       );
     },
     [
@@ -1942,7 +1942,7 @@ export default function App() {
       setBlessedSymbol(sym);
       audioEngine.playBuy();
       showToast(
-        `Ban Phước đã chọn: ${SYMBOLS[sym].name} (+tỉ lệ xuất hiện & giá trị gốc)!`
+        `Ban Phước đã chọn: ${SYMBOLS[sym].name} (+tỉ lệ xuất hiện & giá trị gốc).`
       );
     },
     [isSpinBusy, showToast]
@@ -2056,7 +2056,7 @@ export default function App() {
     }, 2500);
   }, [phase, stats.activeTraits, blessedSymbol]);
 
-  // Detect Deity Awakening when any Trait's Ultra-Hard Quest is fulfilled (MAX 1 Deity per run!)
+  // Detect Deity Awakening when any Trait's Ultra-Hard Quest is fulfilled (MAX 1 Deity per run)
   useEffect(() => {
     if (phase === 'TITLE_MENU' || unlockedDeities.length >= 1) return;
 
@@ -2088,7 +2088,7 @@ export default function App() {
     scheduleTimer(() => setShakeMachine(false), 380);
     audioEngine.playDeityAwaken();
     showToast(
-      `THẦN GIÁNG LÂM! ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (+2 mốc & ${chosenDef.powerName})!`
+      `THẦN GIÁNG LÂM. ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (+2 mốc & ${chosenDef.powerName}).`
     );
 
     if (deityBannerTimerRef.current !== null) {
@@ -2252,7 +2252,7 @@ export default function App() {
                   Vé Ticket ({tickets}T)
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Đơn vị duy nhất để mua Bùa trong Cửa Hàng. Nhận thêm từ gói [3] (+2T), gói [7] (+1T) và trả nợ sớm!
+                  Đơn vị duy nhất để mua Bùa trong Cửa Hàng. Nhận thêm từ gói [3] (+2T), gói [7] (+1T) và trả nợ sớm.
                 </p>
               </div>
             }
@@ -2553,7 +2553,7 @@ export default function App() {
           onContinue={() => {
             setPhase('PLAYING');
             showToast(
-              `Đối đầu Boss #${activeBoss.index}: ${activeBoss.name}!`
+              `Đối đầu Boss #${activeBoss.index}: ${activeBoss.name}.`
             );
           }}
         />

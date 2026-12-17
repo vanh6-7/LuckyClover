@@ -256,10 +256,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                           · <strong>Tỉ lệ khởi điểm & leo thang:</strong> Kỳ hạn 1–9 là <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 chính thức mở khóa ở <strong className="font-mono-num text-[#FB7185]">2.0%</strong>, tăng thêm <strong className="font-mono-num">+0.45%</strong> mỗi kỳ hạn, và có thể bị Boss hoặc Bùa Huyết Ấn tăng thêm.
                         </li>
                         <li>
-                          · <strong>Khi tạo thành 6-6-6:</strong> Nếu cả 3 ô giữa cùng hiển thị Số 6, bạn sẽ <strong>mất toàn bộ số tiền vừa quay được trong hiệp hiện tại</strong> (không mất tiền đã có trước hiệp đó), nhưng <strong>vẫn tiếp tục quay các lượt còn lại</strong> của hiệp!
+                          · <strong>Khi tạo thành 6-6-6:</strong> Nếu cả 3 ô giữa cùng hiển thị Số 6, bạn sẽ <strong>mất toàn bộ số tiền vừa quay được trong hiệp hiện tại</strong> (không mất tiền đã có trước hiệp đó), nhưng <strong>vẫn tiếp tục quay các lượt còn lại</strong> của hiệp.
                         </li>
                         <li>
-                          · <strong>Khắc chế & Khai thác:</strong> Dùng <em>Chuỗi Hạt Trừ Tà</em>, <em>Bùa Hộ Mệnh Số 6</em>, <em>Lọ Nước Thánh</em> hoặc Tộc Độc Nhất <em>Thánh Tẩy</em> để chặn Số 6; hoặc xây đội hình <strong>Huyết Ấn 666 (mốc 6)</strong> / <strong>Mặt Nạ Tam Lục</strong> / Lõi <strong>Phản Chuyển Định Mệnh 666</strong> để đảo ngược 6-6-6 thành mưa tiền & Ticket!
+                          · <strong>Khắc chế & Khai thác:</strong> Dùng <em>Chuỗi Hạt Trừ Tà</em>, <em>Bùa Hộ Mệnh Số 6</em>, <em>Lọ Nước Thánh</em> hoặc Tộc Độc Nhất <em>Thánh Tẩy</em> để chặn Số 6; hoặc xây đội hình <strong>Huyết Ấn 666 (mốc 6)</strong> / <strong>Mặt Nạ Tam Lục</strong> / Lõi <strong>Phản Chuyển Định Mệnh 666</strong> để đảo ngược 6-6-6 thành mưa tiền & Ticket.
                         </li>
                       </ul>
                     </div>
@@ -337,7 +337,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   <div className="rounded-lg border border-white/8 bg-[#091219] p-3.5 space-y-1">
                     <div className="font-bold text-fuchsia-300">1. Gieo Ô & Gieo Cụm Pattern</div>
                     <p className="text-[11px] text-[#9EB2BC]">
-                      Trọng số tác động ở cả <strong>2 bước</strong>: xác định từng ô ngẫu nhiên trên 15 ô <strong>VÀ</strong> quyết định xem khi <em>May Mắn</em> gieo cụm Pattern sẽ ưu tiên ghép bằng ký hiệu nào. Dồn trọng số giúp bạn dễ nổ bộ giá trị cao (như Số 7, Rương hoặc Cỏ 4 Lá) liên hoàn!
+                      Trọng số tác động ở cả <strong>2 bước</strong>: xác định từng ô ngẫu nhiên trên 15 ô <strong>VÀ</strong> quyết định xem khi <em>May Mắn</em> gieo cụm Pattern sẽ ưu tiên ghép bằng ký hiệu nào. Dồn trọng số giúp bạn dễ nổ bộ giá trị cao (như Số 7, Rương hoặc Cỏ 4 Lá) liên hoàn.
                     </p>
                   </div>
 
@@ -364,10 +364,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     Kỳ Hạn, Trần Két Dự Trữ &amp; Trả Nợ Sớm (Tối đa 6 Ticket cơ bản)
                   </h4>
                   <p>
-                    Mỗi Kỳ hạn gồm <strong>3 Hiệp</strong> và <strong>bắt buộc quay tối thiểu 1 Hiệp</strong> trước khi được trả nợ. Đầu mỗi hiệp, bạn bỏ Xu mua gói <strong>3 lượt quay (+2 Ticket)</strong> hoặc <strong>7 lượt quay (+1 Ticket)</strong>. Nếu hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> nhưng Nợ kỳ hạn sẽ tăng thêm <strong>+12%</strong> mỗi lần vay!
+                    Mỗi Kỳ hạn gồm <strong>3 Hiệp</strong> và <strong>bắt buộc quay tối thiểu 1 Hiệp</strong> trước khi được trả nợ. Đầu mỗi hiệp, bạn bỏ Xu mua gói <strong>3 lượt quay (+2 Ticket)</strong> hoặc <strong>7 lượt quay (+1 Ticket)</strong>. Nếu hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> nhưng Nợ kỳ hạn sẽ tăng thêm <strong>+12%</strong> mỗi lần vay.
                   </p>
                   <p>
-                    Cuối mỗi hiệp nhận sẵn <strong>1.5% Lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi trả nợ để qua kỳ mới, phần Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi (Tộc <strong>Thương Buôn</strong> nới trần từ <strong>25% lên tới 180%</strong> Nợ kế!). Trả nợ sớm nhận thưởng Ticket:
+                    Cuối mỗi hiệp nhận sẵn <strong>1.5% Lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi trả nợ để qua kỳ mới, phần Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi (Tộc <strong>Thương Buôn</strong> nới trần từ <strong>25% lên tới 180%</strong> Nợ kế). Trả nợ sớm nhận thưởng Ticket:
                   </p>
                   <div className="grid grid-cols-3 gap-2 pt-1 font-mono-num text-[11px] text-center">
                     <div className="rounded-lg bg-[#0D1613] p-2">
@@ -396,7 +396,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     · <strong>Cửa hàng 5 ô & 5 bậc Bùa:</strong> Phí mua XP tăng mượt tỉ lệ thuận với đường cong Nợ. Bùa <strong>Rất Hiếm</strong> mở từ <strong>Cấp 2 (10%)</strong>, <strong>Sử Thi</strong> mở từ <strong>Cấp 4 (12%)</strong>, còn <strong>Huyền Thoại</strong> xuất hiện từ <strong>Cấp 6 (1%)</strong> lên tới <strong>20% ở Cấp {MAX_LEVEL}</strong> (tối đa <strong>17 ô Bùa cơ bản</strong> để đủ sức sưu tập trọn bộ mọi Tộc/Hệ).
                   </p>
                   <p>
-                    · <strong>Bán Bùa Xoay Bài (Pivot):</strong> Bán bùa trên kệ hoàn trả tới <strong>~72% Ticket</strong> để kịp thời đổi đội hình khắc chế Boss kế tiếp!
+                    · <strong>Bán Bùa Xoay Bài (Pivot):</strong> Bán bùa trên kệ hoàn trả tới <strong>~72% Ticket</strong> để kịp thời đổi đội hình khắc chế Boss kế tiếp.
                   </p>
                   <p>
                     · <strong>Lõi Công Nghệ theo bậc Kỳ hạn:</strong> <strong>Kỳ hạn 2, 5, 8</strong> mở <strong>Lõi Bạc</strong> · <strong>Kỳ hạn 12, 16, 20</strong> mở <strong>Lõi Vàng</strong> · <strong>Kỳ hạn 24, 28, 32, 36, 40, 44, 48</strong> & Vô Tận mở <strong>Lõi Kim Cương</strong>.
@@ -818,7 +818,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       {TRIBUTE_TIERS.length} Mốc Hòm Phúc Lộc (Tham Lam · Đánh Chậm)
                     </h4>
                     <p className="mt-0.5 text-[11px] text-[#9EB0A6]">
-                      <strong>Khác hẳn Ngoại Binh:</strong> Kéo dài sang <strong>Hiệp 2 (+35% điểm)</strong> &amp; <strong>Hiệp 3 (+80% điểm)</strong>, nhịn đập hòm qua nhiều Kỳ hạn để tích <strong>Chuỗi (tối đa 5)</strong> &amp; bật <strong>Hào Quang Tích Trữ</strong>, rồi <strong>Đập Toàn Phần</strong> (xả sạch điểm về 0) vào đúng rương cao nhất đã mở!
+                      <strong>Khác hẳn Ngoại Binh:</strong> Kéo dài sang <strong>Hiệp 2 (+35% điểm)</strong> &amp; <strong>Hiệp 3 (+80% điểm)</strong>, nhịn đập hòm qua nhiều Kỳ hạn để tích <strong>Chuỗi (tối đa 5)</strong> &amp; bật <strong>Hào Quang Tích Trữ</strong>, rồi <strong>Đập Toàn Phần</strong> (xả sạch điểm về 0) vào đúng rương cao nhất đã mở.
                     </p>
                   </div>
                   <div className="space-y-2 text-xs">
@@ -843,7 +843,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       {BLACK_MARKET_ITEMS.length} Vật Phẩm Kho Ngoại Binh (Tốc Chiến · Săn Boss)
                     </h4>
                     <p className="mt-0.5 text-[11px] text-[#ADA39A]">
-                      <strong>Đối lập hoàn toàn Hòm Phúc Lộc:</strong> Đánh nhanh trả nợ sớm &amp; diệt Boss để gom <strong>Huy Hiệu Đen (HHĐ)</strong>. Tiêu HHĐ liên tục để nạp <strong>3 Vũ Khí Phá Boss</strong> tức thì (×1.40 Hiệp, Phá Xích/Thuế Boss, Đạn Bạc săn Số 6) hoặc mua <strong>4 Hàng Lậu Vĩnh Viễn</strong> chấp nhận đánh đổi Thuế/Số 6!
+                      <strong>Đối lập hoàn toàn Hòm Phúc Lộc:</strong> Đánh nhanh trả nợ sớm &amp; diệt Boss để gom <strong>Huy Hiệu Đen (HHĐ)</strong>. Tiêu HHĐ liên tục để nạp <strong>3 Vũ Khí Phá Boss</strong> tức thì (×1.40 Hiệp, Phá Xích/Thuế Boss, Đạn Bạc săn Số 6) hoặc mua <strong>4 Hàng Lậu Vĩnh Viễn</strong> chấp nhận đánh đổi Thuế/Số 6.
                     </p>
                   </div>
                   <div className="space-y-2 text-xs">
@@ -883,7 +883,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <span>Cơ Chế Giáng Lâm · Tối Đa 1 Vị Thần / Ván ({DEITY_LIST.length} Vị Thần Tộc / Hệ)</span>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-300">
-                    Mỗi Tộc/Hệ có một vị <strong className="text-amber-200">Thần Đại Diện</strong> chỉ xuất hiện khi hoàn thành <strong>Nhiệm Vụ Cực Khó</strong>. <strong className="text-cyan-300">Mỗi ván chỉ triệu hồi được tối đa 1 Thần duy nhất</strong> (vị thần đầu tiên hoàn thành nhiệm vụ sẽ giáng lâm), cộng thẳng <strong className="text-emerald-300">+2 mốc Tộc</strong>, bám lấy máy quay và kích hoạt quyền năng!
+                    Mỗi Tộc/Hệ có một vị <strong className="text-amber-200">Thần Đại Diện</strong> chỉ xuất hiện khi hoàn thành <strong>Nhiệm Vụ Cực Khó</strong>. <strong className="text-cyan-300">Mỗi ván chỉ triệu hồi được tối đa 1 Thần duy nhất</strong> (vị thần đầu tiên hoàn thành nhiệm vụ sẽ giáng lâm), cộng thẳng <strong className="text-emerald-300">+2 mốc Tộc</strong>, bám lấy máy quay và kích hoạt quyền năng.
                   </p>
                 </div>
 
@@ -1183,7 +1183,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 </div>
 
                 <span className="text-xs text-[#94A39B]">
-                  Đánh bại Boss {TOTAL_BOSSES} tại Kỳ hạn {FINAL_CAMPAIGN_DEADLINE} để Chiến Thắng toàn chiến dịch!
+                  Đánh bại Boss {TOTAL_BOSSES} tại Kỳ hạn {FINAL_CAMPAIGN_DEADLINE} để Chiến Thắng toàn chiến dịch.
                 </span>
               </div>
 

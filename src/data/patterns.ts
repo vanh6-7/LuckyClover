@@ -209,7 +209,7 @@ export const PATTERNS: Record<PatternId, PatternDef> = {
     id: 'jackpot',
     name: 'JACKPOT',
     code: 'JACKPOT',
-    description: 'Toàn bộ 15 ô đồng nhất 1 ký hiệu! Kích hoạt pha Jackpot leo thang.',
+    description: 'Toàn bộ 15 ô đồng nhất 1 ký hiệu. Kích hoạt pha Jackpot leo thang.',
     baseValue: 26.0,
     tier: 'jackpot',
     previewCells: ALL_15_CELLS,

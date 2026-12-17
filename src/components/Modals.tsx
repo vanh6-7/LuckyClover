@@ -224,11 +224,11 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
         </div>
 
         <h2 className="mt-4 font-display text-2xl font-bold text-white">
-          {victory ? `Chinh Phục Toàn Bộ ${TOTAL_BOSSES} Boss!` : 'Vỡ Nợ Kỳ Hạn'}
+          {victory ? `Chinh Phục Toàn Bộ ${TOTAL_BOSSES} Boss` : 'Vỡ Nợ Kỳ Hạn'}
         </h2>
         <p className="mt-1.5 text-xs text-slate-400">
           {victory
-            ? `Bạn đã đánh bại Đế Vương Hố Sâu Vĩnh Hằng tại Kỳ hạn ${FINAL_CAMPAIGN_DEADLINE} và làm chủ Hầm Cỏ Bốn Lá!`
+            ? `Bạn đã đánh bại Đế Vương Hố Sâu Vĩnh Hằng tại Kỳ hạn ${FINAL_CAMPAIGN_DEADLINE} và làm chủ Hầm Cỏ Bốn Lá.`
             : `Bạn không đủ Xu để thanh toán khoản nợ tại Kỳ hạn ${deadlineReached}.`}
         </p>
 
@@ -320,11 +320,11 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
           </div>
 
           <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-white tracking-wide">
-            KÝ HIỆU SỐ 6 ĐÃ XUẤT HIỆN!
+            KÝ HIỆU SỐ 6 ĐÃ XUẤT HIỆN
           </h2>
 
           <p className="mt-2 text-xs sm:text-sm text-rose-200/90 leading-relaxed font-sans">
-            Kể từ <strong>Kỳ Hạn 10</strong> trở đi, hầm ngầm chính thức giải phóng lời nguyền <strong>Số 6 Đỏ</strong> tại 3 ô trung tâm của máy quay!
+            Kể từ <strong>Kỳ Hạn 10</strong> trở đi, hầm ngầm chính thức giải phóng lời nguyền <strong>Số 6 Đỏ</strong> tại 3 ô trung tâm của máy quay.
           </p>
 
           {/* Details list */}
@@ -335,7 +335,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Lời nguyền 6-6-6:</span>
-              <span>Nếu cả 3 ô trung tâm đều rơi vào Số 6, bạn sẽ bị <strong>phạt mất trắng toàn bộ tiền tích lũy</strong> của cả hiệp!</span>
+              <span>Nếu cả 3 ô trung tâm đều rơi vào Số 6, bạn sẽ bị <strong>phạt mất trắng toàn bộ tiền tích lũy</strong> của cả hiệp.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-emerald-400 shrink-0">✦ Cách khắc chế:</span>

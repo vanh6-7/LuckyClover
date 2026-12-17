@@ -116,7 +116,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                         {nextCount}
                       </span>
                       {willUnlockTier && (
-                        <span className="ml-1 text-amber-300">★ KÍCH MỐC!</span>
+                        <span className="ml-1 text-amber-300">★ KÍCH MỐC</span>
                       )}
                     </>
                   )}
@@ -152,7 +152,7 @@ export const RightRail: React.FC<RightRailProps> = ({
             <div className="flex h-full min-h-[96px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 text-center">
               <p className="text-xs font-medium text-slate-300">Kệ Bùa đang trống</p>
               <p className="mt-1 text-[11px] text-slate-500">
-                Mua Bùa ở Cửa Hàng 5 ô bên dưới để kích Tộc Hệ!
+                Mua Bùa ở Cửa Hàng 5 ô bên dưới để kích Tộc Hệ.
               </p>
             </div>
           ) : (

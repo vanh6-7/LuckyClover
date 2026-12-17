@@ -195,7 +195,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
             <span className="font-mono-num text-amber-300">Phím F: +4 XP</span>
           </>
         ) : (
-          <span className="text-amber-300 font-semibold">Đã đạt Cấp tối đa {MAX_LEVEL}/{MAX_LEVEL}!</span>
+          <span className="text-amber-300 font-semibold">Đã đạt Cấp tối đa {MAX_LEVEL}/{MAX_LEVEL}</span>
         )}
       </div>
     </div>
@@ -374,7 +374,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     Hòm Phúc Lộc ({tributePoints} điểm · Chuỗi {Math.min(5, tributeStreak)}/5)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Lối chơi <strong>Tham lam – Đánh chậm</strong>: kéo sang Hiệp 2 (+35%) &amp; Hiệp 3 (+80%) để cày điểm, giữ hòm nuôi Chuỗi &amp; Hào Quang, rồi <strong>Đập Toàn Phần</strong>!
+                    Lối chơi <strong>Tham lam – Đánh chậm</strong>: kéo sang Hiệp 2 (+35%) &amp; Hiệp 3 (+80%) để cày điểm, giữ hòm nuôi Chuỗi &amp; Hào Quang, rồi <strong>Đập Toàn Phần</strong>.
                   </p>
                   <div className="font-mono-num text-[11px] text-amber-300">
                     Hào Quang: +{stats.tributeHoardSymBonus.toFixed(2)}× KH · +{stats.tributeHoardPatBonus.toFixed(2)}× Pat
@@ -419,7 +419,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     ) : tributeClaimedThisDeadline ? (
                       'Đã Đập'
                     ) : canClaimTribute ? (
-                      'Đập Hòm!'
+                      'Đập Hòm'
                     ) : (
                       'Xem Hòm'
                     )}
@@ -448,7 +448,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     Kho Ngoại Binh ({blackCoins} HHĐ)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Lối chơi <strong>Tốc chiến – Săn Boss</strong>: trả sớm &amp; hạ Boss gom HHĐ, nạp <strong>Vũ Khí Phá Boss</strong> tức thì hoặc mua Hàng Lậu rủi ro cao!
+                    Lối chơi <strong>Tốc chiến – Săn Boss</strong>: trả sớm &amp; hạ Boss gom HHĐ, nạp <strong>Vũ Khí Phá Boss</strong> tức thì hoặc mua Hàng Lậu rủi ro cao.
                   </p>
                   {(stats.contrabandRoundOverdrive ||
                     stats.contrabandBossBreaker ||
@@ -565,7 +565,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                 Chưa có Tộc / Hệ nào trên kệ
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                Mua Bùa ở Cửa Hàng bên phải. Rê chuột vào từng Tộc để xem Hologram chi tiết!
+                Mua Bùa ở Cửa Hàng bên phải. Rê chuột vào từng Tộc để xem Hologram chi tiết.
               </p>
               <button
                 type="button"

@@ -2379,7 +2379,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Mọc ${sprouted.length} ô Cỏ 4 Lá${sylvanisFruitBoostTriggered ? ' · +1 giá trị Trái Cây!' : ''}`,
+        summary: `Mọc ${sprouted.length} ô Cỏ 4 Lá${sylvanisFruitBoostTriggered ? ' · +1 giá trị Trái Cây' : ''}`,
         affectedCells: sprouted,
       });
     }
@@ -2403,7 +2403,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Dát vàng Cột ${col + 1} thành ${SYMBOLS[topTreasureSym].shortName}!`,
+        summary: `Dát vàng Cột ${col + 1} thành ${SYMBOLS[topTreasureSym].shortName}`,
         affectedCells: gildedCells,
         affectedCol: col,
       });
@@ -2429,7 +2429,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: 'Phản chiếu laser Cột 1 → Cột 5 · ×1.55 Mẫu ≥4 ô!',
+        summary: 'Phản chiếu laser Cột 1 → Cột 5 · ×1.55 Mẫu ≥4 ô',
         affectedCells: mirroredCells,
       });
     }
@@ -2461,7 +2461,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Thăng hoa ${cells.length} ô thành ${SYMBOLS[topTreasureSym].shortName}!`,
+        summary: `Thăng hoa ${cells.length} ô thành ${SYMBOLS[topTreasureSym].shortName}`,
         affectedCells: cells,
       });
     }
@@ -2514,7 +2514,7 @@ export function evaluateSpin(
           powerName: d.powerName,
           accentHex: d.accentHex,
           animationStyle: d.animationStyle,
-          summary: `Giả kim Hàng ${bestRow + 1} thành 4 ô ${SYMBOLS[bestSym].shortName}!`,
+          summary: `Giả kim Hàng ${bestRow + 1} thành 4 ô ${SYMBOLS[bestSym].shortName}`,
           affectedCells: changed,
           affectedRow: bestRow,
         });
@@ -2538,7 +2538,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Trảm Ảnh Hàng Giữa thành ${SYMBOLS[topTreasureSym].shortName} (Chuỗi ${drySpinStreak})!`,
+        summary: `Trảm Ảnh Hàng Giữa thành ${SYMBOLS[topTreasureSym].shortName} (Chuỗi ${drySpinStreak})`,
         affectedCells: slashed,
         affectedRow: 1,
       });
@@ -2569,7 +2569,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Đại bác bắn ${blasted.length} ô thành ${SYMBOLS[topTreasureSym].shortName}!`,
+        summary: `Đại bác bắn ${blasted.length} ô thành ${SYMBOLS[topTreasureSym].shortName}`,
         affectedCells: blasted,
       });
     }
@@ -2603,7 +2603,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Thánh Quang hóa ${beamed.length} ô thành ${SYMBOLS[stats.blessedSymbol].shortName} (×1.75)!`,
+        summary: `Thánh Quang hóa ${beamed.length} ô thành ${SYMBOLS[stats.blessedSymbol].shortName} (×1.75)`,
         affectedCells: beamed,
       });
     }
@@ -2638,7 +2638,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Chiếu Chỉ đặt ${SYMBOLS[bestSym].shortName} tại Ô Tâm!`,
+      summary: `Chiếu Chỉ đặt ${SYMBOLS[bestSym].shortName} tại Ô Tâm`,
       affectedCells: [{ row: 1, col: 2 }],
     });
   }
@@ -2655,7 +2655,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Thánh Hỏa hóa ${sixesBlockedCount} Số 6 thành Số 7 Đỏ!`,
+      summary: `Thánh Hỏa hóa ${sixesBlockedCount} Số 6 thành Số 7 Đỏ`,
       affectedCells: purgedCells,
     });
   }
@@ -2774,7 +2774,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Tung ${rolls.length}d6 [${rolls.join('+')}] → đổi ${converted.length} ô ${SYMBOLS[targetSym].shortName}!`,
+        summary: `Tung ${rolls.length}d6 [${rolls.join('+')}] → đổi ${converted.length} ô ${SYMBOLS[targetSym].shortName}`,
         affectedCells: converted,
       });
     }
@@ -2919,7 +2919,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Vang Âm ×1.60 cho ${matches.length - 1} mẫu phụ!`,
+      summary: `Vang Âm ×1.60 cho ${matches.length - 1} mẫu phụ`,
       affectedCells: matches[1].cells,
     });
   }
@@ -3003,7 +3003,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Lục Ấn ×${mult.toFixed(2)} từ ${sixCount} Số 6!`,
+      summary: `Lục Ấn ×${mult.toFixed(2)} từ ${sixCount} Số 6`,
       affectedCells: [
         { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 },
       ],
@@ -3019,7 +3019,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: 'Ngai Vàng Lửa Ngục ×1.60 thưởng!',
+      summary: 'Ngai Vàng Lửa Ngục ×1.60 thưởng',
       affectedCells: [
         { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 },
       ],
@@ -3039,7 +3039,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: 'Đốt 100% thuế thành lửa huyết tế ×1.35!',
+      summary: 'Đốt 100% thuế thành lửa huyết tế ×1.35',
       affectedCells: matches[0].cells,
     });
   }
@@ -3059,7 +3059,7 @@ export function evaluateSpin(
         powerName: d.powerName,
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
-        summary: `Cổ Tức Thần Tài +${formatMoney(deityDividendCoins)} Φ!`,
+        summary: `Cổ Tức Thần Tài +${formatMoney(deityDividendCoins)} Φ`,
         affectedCells: [],
         bonusCoins: deityDividendCoins,
       });
@@ -3079,7 +3079,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Đồng Xu CRIT ×${(fortuneRoll ?? 1).toFixed(2)}${extraT > 0 ? ' · +1T!' : '!'}`,
+      summary: `Đồng Xu CRIT ×${(fortuneRoll ?? 1).toFixed(2)}${extraT > 0 ? ' · +1T' : ''}`,
       affectedCells: matches[0].cells,
       bonusTickets: extraT,
     });
@@ -3118,7 +3118,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: 'Tua Ngược Thời Không: +1 lượt quay & +0.5× Pattern!',
+      summary: 'Tua Ngược Thời Không: +1 lượt quay & +0.5× Pattern',
       affectedCells: [],
       freeSpinRefunded: true,
     });
@@ -3153,7 +3153,7 @@ export function evaluateSpin(
       powerName: d.powerName,
       accentHex: d.accentHex,
       animationStyle: d.animationStyle,
-      summary: `Mưa Kim Nguyên Bảo: +${tributePointsGained} điểm Phúc Lộc!`,
+      summary: `Mưa Kim Nguyên Bảo: +${tributePointsGained} điểm Phúc Lộc`,
       affectedCells: chestCells,
     });
   }

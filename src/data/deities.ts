@@ -183,7 +183,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 8,
     questUnit: 'chuỗi nổ',
     powerName: 'Trảm Ảnh Xuyên Màn Đêm',
-    powerSummary: '+2 mốc Phục Kích · Nhân đôi (×2) toàn bộ sức nổ Phục Kích, giữ lại 75% chuỗi sau khi nổ, và khi chuỗi ≥ 3 sẽ đóng đinh toàn bộ Hàng Giữa thành 1 ký hiệu quý đồng nhất!',
+    powerSummary: '+2 mốc Phục Kích · Nhân đôi (×2) toàn bộ sức nổ Phục Kích, giữ lại 75% chuỗi sau khi nổ, và khi chuỗi ≥ 3 sẽ đóng đinh toàn bộ Hàng Giữa thành 1 ký hiệu quý đồng nhất',
     animationStyle: 'nyx_slash',
   },
   harmony: {
@@ -198,7 +198,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 9,
     questUnit: 'Tộc kích hoạt',
     powerName: 'Vang Âm Giao Hưởng',
-    powerSummary: '+2 mốc Hợp Lưu · Mỗi Tộc/Hệ đang kích hoạt cộng thêm +22% tổng thưởng cuối, và mọi lượt trúng ≥ 2 Mẫu Hình kích hoạt Vang Âm nhân ×1.60 toàn bộ mẫu hình phụ!',
+    powerSummary: '+2 mốc Hợp Lưu · Mỗi Tộc/Hệ đang kích hoạt cộng thêm +22% tổng thưởng cuối, và mọi lượt trúng ≥ 2 Mẫu Hình kích hoạt Vang Âm nhân ×1.60 toàn bộ mẫu hình phụ',
     animationStyle: 'orpheus_encore',
   },
   tribute: {
@@ -243,7 +243,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 110,
     questUnit: 'mẫu Ban Phước',
     powerName: 'Cột Thánh Quang Giáng Thế',
-    powerSummary: '+2 mốc Ban Phước · Mỗi lượt chiếu Thánh Quang biến 3 ô ngẫu nhiên thành Ký Hiệu Ban Phước, +8 Giá trị gốc cho ký hiệu đó và nhân ×1.75 mọi Mẫu Hình của nó!',
+    powerSummary: '+2 mốc Ban Phước · Mỗi lượt chiếu Thánh Quang biến 3 ô ngẫu nhiên thành Ký Hiệu Ban Phước, +8 Giá trị gốc cho ký hiệu đó và nhân ×1.75 mọi Mẫu Hình của nó',
     animationStyle: 'seraphiel_beam',
   },
   doomsday_dice: {
@@ -258,7 +258,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 320,
     questUnit: 'ô chuyển hóa',
     powerName: 'Xúc Xắc Hỗn Mang Tối Thượng',
-    powerSummary: '+2 mốc Xúc Xắc Tận Thế · Cộng thêm +1 viên D6 (lên tới 3 viên!), khóa mặt tối thiểu ≥ 4 và mọi cú JACKPOT được nhân thêm ×2.50 thưởng + 1 Ticket!',
+    powerSummary: '+2 mốc Xúc Xắc Tận Thế · Cộng thêm +1 viên D6 (lên tới 3 viên), khóa mặt tối thiểu ≥ 4 và mọi cú JACKPOT được nhân thêm ×2.50 thưởng + 1 Ticket',
     animationStyle: 'azathoth_dice',
   },
   exorcist: {
@@ -273,7 +273,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 35,
     questUnit: 'Số 6 bị tẩy',
     powerName: 'Thánh Hỏa Hóa Thất',
-    powerSummary: '+2 mốc Thánh Tẩy · Chặn 100% mọi ô Số 6, biến mọi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.60× Ký hiệu vĩnh viễn/ô và ×1.50 thưởng cuối!',
+    powerSummary: '+2 mốc Thánh Tẩy · Chặn 100% mọi ô Số 6, biến mọi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.60× Ký hiệu vĩnh viễn/ô và ×1.50 thưởng cuối',
     animationStyle: 'michaelis_purge',
   },
   archfiend: {
@@ -288,7 +288,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 5,
     questUnit: 'lần đảo 6-6-6',
     powerName: 'Ngai Vàng Lửa Ngục',
-    powerSummary: '+2 mốc Chúa Tể Lục Ấn · Cộng +5% tỉ lệ 6-6-6, mỗi cú Đảo Ngược 6-6-6 thưởng +350% tiền hiệp & +2 Ticket, và nhân ×1.60 mọi lượt có xuất hiện Số 6!',
+    powerSummary: '+2 mốc Chúa Tể Lục Ấn · Cộng +5% tỉ lệ 6-6-6, mỗi cú Đảo Ngược 6-6-6 thưởng +350% tiền hiệp & +2 Ticket, và nhân ×1.60 mọi lượt có xuất hiện Số 6',
     animationStyle: 'lucifer_inferno',
   },
   sovereign: {
@@ -303,7 +303,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 8,
     questUnit: 'Kỳ hạn vượt',
     powerName: 'Chiếu Chỉ Tối Thượng',
-    powerSummary: '+2 mốc Đế Vương · Cộng +1 mốc cho MỌI Tộc/Hệ đa mốc đang có, biến ô tâm (Hàng 2, Cột 3) thành ký hiệu khớp bảng tốt nhất mỗi lượt và ×1.75 tổng thưởng cuối!',
+    powerSummary: '+2 mốc Đế Vương · Cộng +1 mốc cho MỌI Tộc/Hệ đa mốc đang có, biến ô tâm (Hàng 2, Cột 3) thành ký hiệu khớp bảng tốt nhất mỗi lượt và ×1.75 tổng thưởng cuối',
     animationStyle: 'imperator_crown',
   },
 };

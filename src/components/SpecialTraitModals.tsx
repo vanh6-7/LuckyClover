@@ -143,7 +143,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
                 Hòm Phúc Lộc — Lối Chơi Tham Lam &amp; Đập Hòm Toàn Phần
               </h2>
               <p className="text-xs text-slate-400">
-                Kéo dài sang <strong>Hiệp 2 (+35%)</strong> &amp; <strong>Hiệp 3 (+80%)</strong> để cày Điểm Phúc Lộc, giữ hòm nuôi <strong>Chuỗi &amp; Hào Quang</strong>, rồi Đập Toàn Phần!
+                Kéo dài sang <strong>Hiệp 2 (+35%)</strong> &amp; <strong>Hiệp 3 (+80%)</strong> để cày Điểm Phúc Lộc, giữ hòm nuôi <strong>Chuỗi &amp; Hào Quang</strong>, rồi Đập Toàn Phần.
               </p>
             </div>
           </div>
@@ -223,12 +223,12 @@ export const TributeModal: React.FC<TributeModalProps> = ({
                 <span className="text-amber-200">{allInPreview.extraNote}</span>
               </div>
               <div className="text-[11px] text-rose-300/90">
-                Lưu ý Đập Toàn Phần: Tiêu thụ toàn bộ {tributePoints} điểm về 0 và đặt lại Chuỗi về 0!
+                Lưu ý Đập Toàn Phần: Tiêu thụ toàn bộ {tributePoints} điểm về 0 và đặt lại Chuỗi về 0.
               </div>
             </div>
           ) : (
             <div className="text-xs text-slate-300">
-              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mở khóa Hòm Đồng. Hãy tiếp tục quay (đặc biệt Hiệp 2–3) để tích điểm &amp; nuôi Hào Quang!
+              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mở khóa Hòm Đồng. Hãy tiếp tục quay (đặc biệt Hiệp 2–3) để tích điểm &amp; nuôi Hào Quang.
             </div>
           )}
 
@@ -512,7 +512,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
                 Kho Ngoại Binh — Tốc Chiến Săn Boss &amp; Chợ Đen
               </h2>
               <p className="text-xs text-slate-400">
-                Trả nợ sớm &amp; hạ Boss để gom <strong>Huy Hiệu Đen (HHĐ)</strong>. Mua <strong>Vũ Khí Phá Boss</strong> tức thì hoặc đánh đổi Thuế/Số 6 lấy <strong>Hàng Lậu Vĩnh Viễn</strong>!
+                Trả nợ sớm &amp; hạ Boss để gom <strong>Huy Hiệu Đen (HHĐ)</strong>. Mua <strong>Vũ Khí Phá Boss</strong> tức thì hoặc đánh đổi Thuế/Số 6 lấy <strong>Hàng Lậu Vĩnh Viễn</strong>.
               </p>
             </div>
           </div>
