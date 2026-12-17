@@ -1,3 +1,24 @@
+
+Tôi đã sửa lại trực tiếp từ chính file `SlotMachine.tsx` mới nhất bạn vừa gửi (giữ nguyên toàn bộ giao diện lớn, hiệu ứng `ledgerDisplayStage` và style của bạn), đồng thời xử lý triệt để toàn bộ vấn đề đồng bộ và các lỗi visual ẩn sau:
+
+### Các lỗi visual & đồng bộ đã fix:
+1. **Đồng bộ 60fps tuyệt đối cho Thanh Tiến Trình Trả Nợ (`AnimatedDebtBar`):**
+   - Trước đây thanh tiến trình dùng thẳng `coins` nên nhảy cái vèo lên kết quả cuối ngay lúc trục 5 dừng, đồng thời dùng CSS `transition-all` trên `width` làm tròn số nguyên nên bị khựng.
+   - Giờ đây tôi tách riêng `AnimatedDebtBar` chạy chung 1 vòng lặp `requestAnimationFrame` (ease-out 60fps) điều khiển đồng thời **số Xu**, **số %**, **độ dài thanh tiến trình** (chính xác tới `0.01%`) và một vệt sáng trượt ở đầu thanh + nhịp nảy nhẹ bằng Web Animations API mỗi lần ăn điểm.
+   - Có 3 lần trúng mỗi lần 6 đồng → thanh tiến trình, số Xu và % sẽ trượt mượt đúng **3 nhịp liên tiếp (+6 → +6 → +6)** song song từng mili-giây với âm thanh, ô sáng và bảng LED ở giữa.
+   - Có tính năng tự scale tỉ lệ theo thuế/nhân Boss để thanh tiến trình **không bao giờ bị vượt quá rồi giật lùi lại** khi kết thúc lượt.
+   - Chuyển sang Kỳ hạn mới sẽ tự động snap sạch sẽ, không bị giật thanh ngược từ kỳ cũ sang kỳ mới.
+2. **Fix lỗi LED ở giữa đếm lùi khi sang lượt quay thứ 2:**
+   - Trong file cũ, nếu trước đó Hiệp đã tích `35 Φ` và lượt sau trúng `6 Φ`, `AnimatedLedger` sẽ chạy ngược từ `35 → 6`. Nay đã bổ sung `resetToZeroKey` để mỗi khi vào pha `scoring` của lượt mới, LED luôn chạy tiến lên mượt mà `0 → 6 → 12 → 18`, dừng 1 nhịp rồi gộp lên `53 Φ`.
+   - Fix lỗi `currentRef` khởi tạo bằng `0` khiến số bị nháy về 0 khi mới mount.
+3. **Fix class `animate-ledger-flash` bị thiếu trong CSS:**
+   - File `index.css` không định nghĩa `animate-ledger-flash` nên hộp LED không nảy lên khi gộp tiền. Đã thay bằng `animate-win-pop` có sẵn để có cú nảy vàng rõ ràng.
+4. **Fix lỗi `prevRoundCoins` bị lệch khi dính 6-6-6 trừ tiền** bằng cách neo bằng `startingRoundCoinsRef` chụp lúc bắt đầu quay.
+5. **Fix lỗi `leverPull` có thể kẹt cần gạt** nếu timeout bị hủy sớm & đồng bộ lại **Tooltip Trần Két** của nút `Trả Nợ` để hiển thị đúng phần thưởng `+30% / +15%` khi trả nợ sớm.
+
+Bạn copy toàn bộ code bên dưới và dán đè vào `src/components/SlotMachine.tsx`:
+
+```tsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { SYMBOLS, SYMBOL_LIST } from '../data/symbols';
 import { PATTERN_DISPLAY_LIST } from '../data/patterns';
@@ -25,7 +46,7 @@ import {
   FxBurstIntensity,
   FxBurstLayer,
 } from './SpinFxCanvas';
-import { Zap, ShieldAlert, Lock, FastForward, Sparkles, Flame, Grid3X3, Eye, Compass, Crown } from 'lucide-react';
+import { Zap, Lock, FastForward, Sparkles, Flame, Grid3X3, Eye, Crown } from 'lucide-react';
 
 export interface RedButtonCharmDetail {
   uid: string;
@@ -84,16 +105,26 @@ const AnimatedLedger: React.FC<{
   target: number;
   fastMode: boolean;
   is666Error: boolean;
+  resetToZeroKey?: number;
   className: string;
-}> = ({ target, fastMode, is666Error, className }) => {
+}> = ({ target, fastMode, is666Error, resetToZeroKey = 0, className }) => {
   const spanRef = useRef<HTMLSpanElement>(null);
-  const currentRef = useRef(0);
+  const currentRef = useRef(target);
+  const lastResetKeyRef = useRef(resetToZeroKey);
 
   useEffect(() => {
     if (is666Error) {
+      currentRef.current = 0;
       if (spanRef.current) spanRef.current.textContent = '666';
       return;
     }
+
+    // Reset baseline to 0 cleanly when entering a fresh spin's scoring phase so counter always rolls UP
+    if (resetToZeroKey !== lastResetKeyRef.current) {
+      lastResetKeyRef.current = resetToZeroKey;
+      currentRef.current = 0;
+    }
+
     const startVal = currentRef.current;
     const endVal = target;
     if (startVal === endVal) {
@@ -115,16 +146,232 @@ const AnimatedLedger: React.FC<{
       }
       if (t < 1) {
         rafId = window.requestAnimationFrame(step);
+      } else {
+        currentRef.current = endVal;
+        if (spanRef.current) {
+          spanRef.current.textContent = formatMoney(endVal);
+        }
       }
     };
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [target, fastMode, is666Error]);
+  }, [target, fastMode, is666Error, resetToZeroKey]);
 
   return (
     <span ref={spanRef} className={className}>
-      {is666Error ? '666' : formatMoney(target)}
+      {is666Error ? '666' : formatMoney(currentRef.current)}
     </span>
+  );
+};
+
+/**
+ * 60fps Unified Debt Progress Bar — drives coin number, percentage, bar width (0.01% precision),
+ * color shift at 100%, and leading-edge glint in ONE single RAF loop with zero stutter or layout fight.
+ */
+const AnimatedDebtBar: React.FC<{
+  targetCoins: number;
+  debt: number;
+  deadline: number;
+  fastMode: boolean;
+  isPenalty: boolean;
+  emergencyCreditUses: number;
+  pulseSeq: number;
+}> = ({
+  targetCoins,
+  debt,
+  deadline,
+  fastMode,
+  isPenalty,
+  emergencyCreditUses,
+  pulseSeq,
+}) => {
+  const readoutWrapRef = useRef<HTMLSpanElement>(null);
+  const coinsTextRef = useRef<HTMLSpanElement>(null);
+  const pctTextRef = useRef<HTMLSpanElement>(null);
+  const barFillRef = useRef<HTMLDivElement>(null);
+  const glintRef = useRef<HTMLSpanElement>(null);
+
+  const initialPct = debt > 0 ? Math.min(100, Math.max(0, (targetCoins / debt) * 100)) : 0;
+  const curCoinsRef = useRef(targetCoins);
+  const curPctRef = useRef(initialPct);
+  const prevDeadlineRef = useRef(deadline);
+  const lastPulseSeqRef = useRef(pulseSeq);
+
+  const paint = (cVal: number, pctVal: number, penalty: boolean) => {
+    const clampedPct = Math.min(100, Math.max(0, pctVal));
+    const roundedPct = Math.min(100, Math.round(clampedPct));
+
+    if (coinsTextRef.current) {
+      coinsTextRef.current.textContent = formatMoney(Math.round(cVal));
+    }
+    if (pctTextRef.current) {
+      pctTextRef.current.textContent = `(${roundedPct}%)`;
+    }
+    if (readoutWrapRef.current) {
+      readoutWrapRef.current.style.color = penalty
+        ? '#FB7185'
+        : clampedPct >= 100
+          ? '#6EE7B7'
+          : '#67E8F9';
+    }
+    if (barFillRef.current) {
+      barFillRef.current.style.width = `${clampedPct.toFixed(2)}%`;
+      if (penalty) {
+        barFillRef.current.style.background =
+          'linear-gradient(90deg, #9F1239, #F43F5E, #FDA4AF)';
+        barFillRef.current.style.boxShadow = '0 0 16px rgba(244,63,94,0.8)';
+      } else if (clampedPct >= 100) {
+        barFillRef.current.style.background =
+          'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)';
+        barFillRef.current.style.boxShadow = '0 0 16px rgba(52,211,153,0.75)';
+      } else {
+        barFillRef.current.style.background =
+          'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)';
+        barFillRef.current.style.boxShadow = '0 0 12px rgba(34,211,238,0.5)';
+      }
+    }
+    if (glintRef.current) {
+      glintRef.current.style.opacity = clampedPct > 0.8 && clampedPct < 100 ? '1' : '0';
+    }
+  };
+
+  useEffect(() => {
+    const targetPct = debt > 0 ? Math.min(100, Math.max(0, (targetCoins / debt) * 100)) : 0;
+
+    // Snap immediately when entering a new deadline so bar doesn't awkwardly tween across debt scales
+    if (prevDeadlineRef.current !== deadline) {
+      prevDeadlineRef.current = deadline;
+      curCoinsRef.current = targetCoins;
+      curPctRef.current = targetPct;
+      paint(targetCoins, targetPct, isPenalty);
+      return;
+    }
+
+    // Crisp non-remounting pulse on each scoring beat (Web Animations API)
+    if (pulseSeq !== lastPulseSeqRef.current) {
+      lastPulseSeqRef.current = pulseSeq;
+      if (
+        pulseSeq > 0 &&
+        readoutWrapRef.current &&
+        typeof readoutWrapRef.current.animate === 'function'
+      ) {
+        readoutWrapRef.current.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.09)' },
+            { transform: 'scale(1)' },
+          ],
+          {
+            duration: fastMode ? 150 : 240,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          },
+        );
+      }
+    }
+
+    const startCoins = curCoinsRef.current;
+    const startPct = curPctRef.current;
+
+    if (
+      Math.abs(startCoins - targetCoins) < 0.01 &&
+      Math.abs(startPct - targetPct) < 0.005
+    ) {
+      curCoinsRef.current = targetCoins;
+      curPctRef.current = targetPct;
+      paint(targetCoins, targetPct, isPenalty);
+      return;
+    }
+
+    // Exact same duration & cubic ease-out curve as AnimatedLedger for 1:1 lockstep glide
+    const duration = fastMode ? 160 : 340;
+    const startTs = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const nextCoins = startCoins + (targetCoins - startCoins) * eased;
+      const nextPct = startPct + (targetPct - startPct) * eased;
+      curCoinsRef.current = nextCoins;
+      curPctRef.current = nextPct;
+      paint(nextCoins, nextPct, isPenalty);
+
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        curCoinsRef.current = targetCoins;
+        curPctRef.current = targetPct;
+        paint(targetCoins, targetPct, isPenalty);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetCoins, debt, deadline, fastMode, isPenalty, pulseSeq]);
+
+  return (
+    <div className="flex-1">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+        <span className="text-slate-300 font-medium flex items-center gap-2">
+          <span>Mục tiêu trả nợ:</span>
+          <strong className="font-mono-num text-sm sm:text-base font-bold text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
+            {formatMoney(debt)} Φ
+          </strong>
+          {emergencyCreditUses > 0 && (
+            <span
+              className="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-300"
+              title="Đã dùng Tín Dụng Khẩn Cấp (+12% Nợ mỗi lần vay)"
+            >
+              +{emergencyCreditUses * 12}% Vay nóng
+            </span>
+          )}
+        </span>
+        <span
+          ref={readoutWrapRef}
+          className="inline-block origin-right font-mono-num text-sm sm:text-base font-bold drop-shadow-[0_0_8px_rgba(34,211,238,0.3)] will-change-transform"
+          style={{
+            color: isPenalty
+              ? '#FB7185'
+              : curPctRef.current >= 100
+                ? '#6EE7B7'
+                : '#67E8F9',
+          }}
+        >
+          <span ref={coinsTextRef}>{formatMoney(Math.round(curCoinsRef.current))}</span>
+          {' / '}
+          {formatMoney(debt)} Φ{' '}
+          <span ref={pctTextRef}>({Math.min(100, Math.round(curPctRef.current))}%)</span>
+        </span>
+      </div>
+      <div className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#05080E] border border-cyan-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+        <div
+          ref={barFillRef}
+          className="relative h-full rounded-full will-change-[width]"
+          style={{
+            width: `${curPctRef.current.toFixed(2)}%`,
+            background: isPenalty
+              ? 'linear-gradient(90deg, #9F1239, #F43F5E, #FDA4AF)'
+              : curPctRef.current >= 100
+                ? 'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)'
+                : 'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)',
+            boxShadow: isPenalty
+              ? '0 0 16px rgba(244,63,94,0.8)'
+              : curPctRef.current >= 100
+                ? '0 0 16px rgba(52,211,153,0.75)'
+                : '0 0 12px rgba(34,211,238,0.5)',
+          }}
+        >
+          <span
+            ref={glintRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/90 blur-[1px] transition-opacity duration-150"
+            style={{
+              opacity: curPctRef.current > 0.8 && curPctRef.current < 100 ? 1 : 0,
+            }}
+          />
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -228,6 +475,37 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       spinFxStage === 'scoring');
   const isSpinBusy = isSpinning || isWaitingScore;
 
+  // Capture exact pre-spin coin & round balances synchronously while spinning (buttons are locked during spin)
+  const startingCoinsRef = useRef(coins);
+  const startingRoundCoinsRef = useRef(roundEarnedCoins);
+  if (isSpinning) {
+    startingCoinsRef.current = coins;
+    startingRoundCoinsRef.current = roundEarnedCoins;
+  }
+
+  // Track unique scoring session ID so Center LED resets cleanly to 0 before rolling UP on each new spin
+  const scoringResetKeyRef = useRef(0);
+  const prevFxStageRef = useRef<SpinFxStage>(spinFxStage);
+  if (spinFxStage === 'scoring' && prevFxStageRef.current !== 'scoring') {
+    scoringResetKeyRef.current += 1;
+  }
+  prevFxStageRef.current = spinFxStage;
+
+  // Track subtle step pulse counter for Top Debt Bar on each scoring beat
+  const debtPulseSeqRef = useRef(0);
+  const prevHighlightKeyRef = useRef<string>('idle');
+  const currentHighlightKey =
+    spinFxStage === 'scoring' && highlightedMatchIndex >= 0
+      ? `s-${scoringResetKeyRef.current}-${highlightedMatchIndex}`
+      : 'idle';
+  if (
+    currentHighlightKey !== 'idle' &&
+    currentHighlightKey !== prevHighlightKeyRef.current
+  ) {
+    debtPulseSeqRef.current += 1;
+  }
+  prevHighlightKeyRef.current = currentHighlightKey;
+
   const allDeityEffects = useMemo(
     () => (!isSpinning && lastResult?.deityEffects ? lastResult.deityEffects : []),
     [isSpinning, lastResult],
@@ -312,7 +590,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   const needsEmergencyCredit =
     !roundInProgress && roundsUsed < 3 && !canAfford3 && !canPayDebt;
   const canSpinNow = roundInProgress && !isSpinBusy && spinsLeft > 0;
-  const debtRatio = Math.min(100, Math.round((coins / deadlineConfig.debt) * 100));
   const is666Strike = isScoringOrSettled && Boolean(lastResult?.triggered666);
   const isJackpotAuraActive =
     isScoringOrSettled &&
@@ -321,6 +598,45 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         activeMatch?.isJackpotBonus ||
         activeMatch?.patternId === 'jackpot',
     );
+
+  // Synced Vault Carryover preview (matches App.tsx early payoff +30% / +15% bonus)
+  const earlyVaultBonus = roundsUsed === 1 ? 0.3 : roundsUsed === 2 ? 0.15 : 0;
+  const effectiveVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
+
+  // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
+  const visualTotalCoins = useMemo(() => {
+    if (isSpinning || isTransforming) {
+      return startingCoinsRef.current;
+    }
+
+    if (spinFxStage === 'scoring' && lastResult && lastResult.matches.length > 0) {
+      const upto = Math.min(
+        Math.max(0, highlightedMatchIndex),
+        lastResult.matches.length - 1,
+      );
+      let rawStepSum = 0;
+      let totalRawMatches = 0;
+      for (let i = 0; i < lastResult.matches.length; i++) {
+        const p = lastResult.matches[i].payout;
+        totalRawMatches += p;
+        if (i <= upto) {
+          rawStepSum += p;
+        }
+      }
+
+      // Exact +6, +6, +6 when no post-match tax/modifier alters netPayout;
+      // monotonically scaled when tax or boss mult applies so bar NEVER overshoots & snaps backward!
+      const effectiveStepGain =
+        totalRawMatches > 0 && lastResult.netPayout !== totalRawMatches
+          ? Math.round(rawStepSum * (lastResult.netPayout / totalRawMatches))
+          : rawStepSum;
+
+      return Math.max(0, startingCoinsRef.current + effectiveStepGain);
+    }
+
+    // Settled, 6-6-6 strike, or idle/shop/payoff -> show exact truth coins
+    return coins;
+  }, [isSpinning, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
 
   // ── 3D Mechanical Lever State (click OR drag down) ──
   const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
@@ -331,13 +647,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   const dragTriggeredRef = useRef(false);
   const prevSpinningRef = useRef(false);
 
-  // Sync lever animation when spin starts via Space / QUAY button
+  // Sync lever animation when spin starts via Space / QUAY button (never gets stuck pulled down)
   useEffect(() => {
     if (isSpinning && !prevSpinningRef.current && !draggingLeverRef.current) {
       setLeverPull(1);
       const t = window.setTimeout(() => setLeverPull(0), 280);
       prevSpinningRef.current = isSpinning;
       return () => window.clearTimeout(t);
+    }
+    if (!isSpinning && !draggingLeverRef.current) {
+      setLeverPull(0);
     }
     prevSpinningRef.current = isSpinning;
   }, [isSpinning]);
@@ -399,7 +718,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     }
   };
 
-  // ── Target Top LED Payout Ticker State & Synchronization ──
+  // ── Target Center LED Payout Ticker State & Synchronization ──
   const [ledgerDisplayStage, setLedgerDisplayStage] = useState<
     'idle' | 'spinning' | 'scoring' | 'spin_gain' | 'merged_round'
   >('idle');
@@ -439,13 +758,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       const spinNetDelta =
         (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0);
 
-      // If there were any earnings or match wins or 6-6-6 delta
       if (spinNetDelta !== 0 || lastResult.matches.length > 0) {
-        // Step 1: Immediately show this spin's earnings/losses on the ledger
         setLedgerDisplayStage('spin_gain');
         setLedgerFlash(false);
 
-        // Step 2: "đợi 1 nhịp rồi cộng với tổng số tiền nhận được trước đó trong hiệp và hiển thị ra luôn"
+        // Hold 1 beat on this spin's gain, then merge cleanly into round total with golden flash
         const beatMs = fastMode ? 360 : 720;
         mergeTimerRef.current = window.setTimeout(() => {
           setLedgerDisplayStage('merged_round');
@@ -456,7 +773,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           }, 600);
         }, beatMs);
       } else {
-        // Dry spin: briefly show 0, then settle on round total
         setLedgerDisplayStage('spin_gain');
         const beatMs = fastMode ? 240 : 480;
         mergeTimerRef.current = window.setTimeout(() => {
@@ -481,32 +797,31 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     const spinNetDelta = lastResult
       ? (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0)
       : 0;
-    const prevRoundCoins = Math.max(0, roundEarnedCoins - Math.max(0, spinNetDelta));
 
     if (isSpinning) {
       return {
-        targetLedger: roundEarnedCoins,
+        targetLedger: startingRoundCoinsRef.current,
         displayLabel: 'ĐANG QUAY',
-        displaySubtext: `Hiệp: +${formatMoney(roundEarnedCoins)} Φ`,
+        displaySubtext: `Hiệp: +${formatMoney(startingRoundCoinsRef.current)} Φ`,
       };
     }
 
     if (isTransforming && lastResult) {
       return {
-        targetLedger: prevRoundCoins,
+        targetLedger: startingRoundCoinsRef.current,
         displayLabel: 'BIẾN ĐỔI',
         displaySubtext: 'Đang biến đổi ô...',
       };
     }
 
-    if (spinFxStage === 'scoring' && activeMatch) {
+    if (spinFxStage === 'scoring' && activeMatch && lastResult) {
       let sum = 0;
       const upto = Math.min(
-        highlightedMatchIndex,
-        (lastResult?.matches.length ?? 1) - 1,
+        Math.max(0, highlightedMatchIndex),
+        lastResult.matches.length - 1,
       );
       for (let i = 0; i <= upto; i++) {
-        sum += lastResult?.matches[i]?.payout ?? 0;
+        sum += lastResult.matches[i]?.payout ?? 0;
       }
       return {
         targetLedger: sum,
@@ -944,6 +1259,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     !redButtonUsedThisRound &&
     !isSpinBusy;
 
+  const isDebtBarPenalty =
+    is666Strike &&
+    !lastResult?.reversed666 &&
+    (lastResult?.sixSixSixCoinDelta ?? 0) < 0 &&
+    ledgerDisplayStage !== 'merged_round';
+
   return (
     <div className={`flex h-full flex-col justify-between ${featuredDeityDef ? 'gap-1.5' : 'gap-2.5'}`}>
       {/* ── Top Cyber Debt & Boss Header Bar ── */}
@@ -1111,45 +1432,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           </div>
         </div>
 
-        {/* Debt Progress Bar */}
+        {/* 60fps Synchronized Debt Progress Bar (moves in exact lockstep per scoring hit!) */}
         <div className="mt-3 flex items-center gap-3.5">
-          <div className="flex-1">
-            <div className="mb-1.5 flex items-baseline justify-between text-xs sm:text-sm">
-              <span className="text-slate-300 font-medium flex items-center gap-2">
-                <span>Mục tiêu trả nợ:</span>
-                <strong className="font-mono-num text-sm sm:text-base font-bold text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
-                  {formatMoney(deadlineConfig.debt)} Φ
-                </strong>
-                {emergencyCreditUses > 0 && (
-                  <span
-                    className="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-300"
-                    title="Đã dùng Tín Dụng Khẩn Cấp (+12% Nợ mỗi lần vay)"
-                  >
-                    +{emergencyCreditUses * 12}% Vay nóng
-                  </span>
-                )}
-              </span>
-              <span className="font-mono-num text-sm sm:text-base font-bold text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]">
-                {formatMoney(coins)} / {formatMoney(deadlineConfig.debt)} Φ ({debtRatio}%)
-              </span>
-            </div>
-            <div className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#05080E] border border-cyan-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${debtRatio}%`,
-                  background:
-                    debtRatio >= 100
-                      ? 'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)'
-                      : 'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)',
-                  boxShadow:
-                    debtRatio >= 100
-                      ? '0 0 16px rgba(52,211,153,0.75)'
-                      : '0 0 12px rgba(34,211,238,0.5)',
-                }}
-              />
-            </div>
-          </div>
+          <AnimatedDebtBar
+            targetCoins={visualTotalCoins}
+            debt={deadlineConfig.debt}
+            deadline={deadlineConfig.deadline}
+            fastMode={fastMode}
+            isPenalty={isDebtBarPenalty}
+            emergencyCreditUses={emergencyCreditUses}
+            pulseSeq={debtPulseSeqRef.current}
+          />
 
           {needsAtLeastOneRound && (
             <span
@@ -1178,7 +1471,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   </div>
                   <div className="font-mono-num text-[11px] text-cyan-300">
                     Trần Két mang sang kỳ sau:{' '}
-                    <strong>{Math.round(stats.vaultCarryoverRatio * 100)}% Nợ kế</strong>
+                    <strong>{Math.round(effectiveVaultRatio * 100)}% Nợ kế</strong>
+                    {earlyVaultBonus > 0 && (
+                      <span className="text-amber-300">
+                        {' '}
+                        (+{Math.round(earlyVaultBonus * 100)}% sớm)
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono-num text-[11px] text-emerald-300 font-bold">
                     {earlyPayoffTickets > 0
@@ -1377,7 +1676,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <div
                 className={`relative flex items-center gap-2 rounded-xl border-2 px-3.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-300 ${
                   ledgerFlash
-                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-ledger-flash ring-2 ring-amber-300/70'
+                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-win-pop ring-2 ring-amber-300/70'
                     : is666Strike && !lastResult?.reversed666
                       ? 'border-rose-500/80 bg-rose-950/60 shadow-[0_0_22px_rgba(244,63,94,0.7)]'
                       : activeMatch || ledgerDisplayStage === 'spin_gain'
@@ -1394,6 +1693,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 <AnimatedLedger
                   target={targetLedger}
                   fastMode={fastMode}
+                  resetToZeroKey={scoringResetKeyRef.current}
                   is666Error={
                     is666Strike &&
                     !lastResult?.reversed666 &&
@@ -1459,7 +1759,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     className="text-teal-300"
                     title={`Lãi suất cuối hiệp trên Xu giữ lại (tối đa ${formatMoney(stats.endOfRoundInterestCap)} Φ)`}
                   >
-                    Lãi <strong>{Math.round(stats.endOfRoundInterestRate * 100)}%</strong>
+                    Lãi <strong>{(stats.endOfRoundInterestRate * 100).toFixed(1).replace(/\.0$/, '')}%</strong>
                   </span>
                 </>
               )}
@@ -1605,7 +1905,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
                         {isTransformCellActive && activeTransformAccent && (
                           <>
-                            {/* Luminous anticipation radial charge aura */}
                             <span
                               key={`pre-glow-${deitySurgeSeq}-${activePreEffectIndex}-${spinFxStage}-${key}`}
                               aria-hidden="true"
@@ -1615,7 +1914,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                               }}
                             />
 
-                            {/* Expanding crisp bright impact shockwave ring on morph */}
                             {spinFxStage === 'morphed' && (
                               <span
                                 key={`deity-burst-${deitySurgeSeq}-${activePreEffectIndex}-${key}`}
@@ -1628,7 +1926,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                               />
                             )}
 
-                            {/* Bespoke Seraphiel: Glowing Pink-Gold Exploding Hearts! */}
                             {spinFxStage === 'morphed' &&
                               deityCellFx?.animationStyle === 'seraphiel_beam' && (
                                 <div
@@ -1672,7 +1969,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                                 </div>
                               )}
 
-                            {/* Bespoke Sylvanis: Blooming 4-Leaf Clover & Blossom Pop */}
                             {spinFxStage === 'morphed' &&
                               deityCellFx?.animationStyle === 'vine_sprout' && (
                                 <div
@@ -1692,7 +1988,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                                 </div>
                               )}
 
-                            {/* Bespoke Michaelis: Purifying Holy Cross Flare */}
                             {spinFxStage === 'morphed' &&
                               deityCellFx?.animationStyle === 'michaelis_purge' && (
                                 <div
@@ -1713,7 +2008,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                                 </div>
                               )}
 
-                            {/* Bespoke Imperator-Ω: Imperial Crown Seal Drop */}
                             {spinFxStage === 'morphed' &&
                               deityCellFx?.animationStyle === 'imperator_crown' && (
                                 <div
@@ -1737,7 +2031,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                           </>
                         )}
 
-                        {/* Subtle persistent indicator after transformation */}
                         {deityBadgeAccent && (
                           <span
                             aria-hidden="true"
@@ -1748,7 +2041,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                           </span>
                         )}
 
-                        {/* Subtle cyan reticle corners on highlighted match cells (Scoring phase) */}
                         {isHighlighted && !isColSpinning && (
                           <>
                             <span className="pointer-events-none absolute top-0.5 left-0.5 h-2 w-2 border-t-2 border-l-2 border-cyan-200" />
@@ -1925,7 +2217,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         return null;
                       })}
 
-                      {/* Floating Rolled Cosmic D6 Tray during Doomsday / Azathoth beat */}
                       {isDoomsdayActiveNow &&
                         lastResult?.doomsdayDiceRolls &&
                         lastResult.doomsdayDiceRolls.length > 0 && (
@@ -2045,7 +2336,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 className="flex flex-wrap items-center justify-between gap-2.5 animate-payout-punch"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  {/* Pixel Pattern Indicator Anchored at Bottom-Left Below Board */}
                   <MiniPatternMatrix
                     cells={activeMatch.cells}
                     tone={
@@ -2495,12 +2785,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 aria-hidden="true"
                 className="absolute left-0 top-1/2 -translate-y-1/2 h-32 w-6 rounded-r-xl border-y-2 border-r-2 border-cyan-400/50 bg-gradient-to-b from-[#2E3F58] via-[#131D2C] to-[#080D16] shadow-[6px_4px_16px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.2)]"
               >
-                {/* Upper & Lower Machined Bolts */}
                 <span className="absolute top-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-slate-300/75 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
                 <span className="absolute bottom-2.5 left-1.5 h-1.5 w-1.5 rounded-full bg-slate-300/75 shadow-[0_1px_1px_rgba(0,0,0,0.9)]" />
-                {/* Vertical Recessed Lever Travel Slot */}
                 <div className="absolute right-1.5 top-5 bottom-5 w-1.5 rounded-full bg-[#04070C] border border-slate-700/80 shadow-[inset_0_2px_4px_rgba(0,0,0,1)]" />
-                {/* Status Neon Indicator Strip */}
                 <span
                   className={`absolute left-1.5 top-1/2 -translate-y-1/2 h-8 w-1 rounded-full transition-colors ${
                     canSpinNow
@@ -2520,7 +2807,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 <div className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-2.5 rounded-full bg-gradient-to-b from-cyan-200/80 to-slate-800 border border-slate-400/50" />
               </div>
 
-              {/* Connected Rotating Steel Shaft + Glossy 3D Grip Orb (locked together on the same pivot!) */}
+              {/* Connected Rotating Steel Shaft + Glossy 3D Grip Orb */}
               <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute left-[24px] top-1/2 origin-bottom ${
@@ -2534,7 +2821,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   transform: `rotate(${leverAngleDeg}deg)`,
                 }}
               >
-                {/* Machined Steel Shaft with Specular Chrome Highlight */}
                 <div
                   className="mx-auto h-full w-3 rounded-full border-x border-slate-900/80 shadow-[2px_4px_10px_rgba(0,0,0,0.8)]"
                   style={{
@@ -2543,7 +2829,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   }}
                 />
 
-                {/* Metallic Collar Ring Under the Orb */}
                 <div
                   className="absolute left-1/2 -top-1 -translate-x-1/2 h-3.5 w-5 rounded-sm border border-slate-300/60 shadow-md"
                   style={{
@@ -2552,7 +2837,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   }}
                 />
 
-                {/* Sculpted Glossy 3D Arcade Sphere Grip (clean orb — no stamped text) */}
                 <div
                   className={`absolute left-1/2 -top-10 -translate-x-1/2 h-11 w-11 rounded-full border-2 transition-all duration-150 ${
                     canSpinNow
@@ -2566,9 +2850,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       : 'radial-gradient(circle at 32% 28%, #ECFEFF 0%, #38BDF8 26%, #1E293B 70%, #090D16 100%)',
                   }}
                 >
-                  {/* Specular glass reflection crescent */}
                   <span className="absolute top-1.5 left-2 h-2.5 w-4 -rotate-25 rounded-full bg-white/70 blur-[0.5px]" />
-                  {/* Subtle equatorial neon seam */}
                   <span
                     className={`absolute inset-x-1.5 top-1/2 -translate-y-1/2 h-[2px] rounded-full opacity-55 ${
                       canSpinNow ? 'bg-fuchsia-200' : 'bg-cyan-300/60'
