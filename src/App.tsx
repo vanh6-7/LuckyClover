@@ -1363,12 +1363,18 @@ export default function App() {
     const bossIndexDefeated = deadlineConfig.boss?.index ?? 0;
 
     // Vault Carryover Cap prevents infinite coin snowball across deadlines (expanded by Tycoon)
+    // Vault Carryover Cap prevents infinite coin snowball across deadlines (expanded by Tycoon)
     const nextDeadlineNum = deadline + 1;
     const nextCfg = getDeadlineConfig(nextDeadlineNum);
     const remainingAfterDebt = Math.max(0, coins - deadlineConfig.debt);
+    
+    // ĐẶC QUYỀN TRẢ SỚM: Nới trần két cực mạnh để Snowball kinh tế
+    const earlyVaultBonus = roundsUsed === 1 ? 0.12 : (roundsUsed === 2 ? 0.08 : 0);
+    const finalVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
+
     const maxCarryover = Math.max(
       nextCfg.cost7Spins * 2,
-      Math.round(nextCfg.debt * stats.vaultCarryoverRatio)
+      Math.round(nextCfg.debt * finalVaultRatio)
     );
     const keptCoins = Math.min(remainingAfterDebt, maxCarryover);
     const sweptExcess = Math.max(0, remainingAfterDebt - keptCoins);
@@ -1456,7 +1462,7 @@ export default function App() {
     const vaultNote =
       sweptExcess > 0
         ? ` · Két giữ tối đa ${formatMoney(keptCoins)} Φ`
-        : '';
+        : (wasEarly ? ` · Đặc quyền nới Trần két +${roundsUsed === 1 ? '12%' : '8%'}` : '');
 
     if (deadlineConfig.grantAugmentAfter) {
       const choices = rollAugmentChoices(deadline, augmentIds);
@@ -2278,8 +2284,8 @@ export default function App() {
                 </div>
                 <p className="text-[11px] text-slate-300">
                   Mỗi kỳ hạn cần quay ít nhất 1 hiệp. Trả sau Hiệp 1 nhận{' '}
-                  <strong className="text-emerald-300">+{7 + stats.extraEarlyPayoffTickets}T</strong>, Hiệp 2 nhận{' '}
-                  <strong className="text-emerald-300">+{3 + stats.extraEarlyPayoffTickets}T</strong>, Hiệp 3 nhận 0T.
+                  <strong className="text-emerald-300">+{7 + stats.extraEarlyPayoffTickets}T & +12% Trần Két cho kỳ hạn sau</strong>, Hiệp 2 nhận{' '}
+                  <strong className="text-emerald-300">+{3 + stats.extraEarlyPayoffTickets}T & +8% Trần Két cho kỳ hạn sau</strong>, Hiệp 3 nhận 0T.
                 </p>
               </div>
             }
