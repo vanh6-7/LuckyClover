@@ -3358,4 +3358,3 @@ export function getMaxEnergyForCharm(charmId: string, bonusCharges: number): num
   if (!def?.redButton) return 0;
   return def.redButton.maxEnergy + bonusCharges;
 }
-```
