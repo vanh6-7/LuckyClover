@@ -7,7 +7,7 @@ import {
   getDeadlineConfig,
   getLevelConfig,
 } from '../data/deadlines';
-import { PATTERNS, PATTERN_EVAL_ORDER } from '../data/patterns';
+import { isLShapePattern, PATTERNS, PATTERN_EVAL_ORDER } from '../data/patterns';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAIT_LIST } from '../data/traits';
 import {
@@ -30,11 +30,102 @@ import {
   SpinResult,
   SymbolId,
   TraitId,
+  UnpaidDebtPenalty,
 } from '../types/game';
+
+export const INITIAL_MAX_HP = 100;
+export const SIX_SIX_SIX_HP_DAMAGE = 13;
+
+export function getEffectiveHpCost(
+  baseHpCost: number | undefined,
+  hpCostDiscount: number = 0
+): number {
+  if (!baseHpCost || baseHpCost <= 0) return 0;
+  const clamped = Math.min(0.75, Math.max(0, hpCostDiscount));
+  return Math.max(1, Math.round(baseHpCost * (1 - clamped)));
+}
+
+export function calculateUnpaidDebtHpLoss(
+  coins: number,
+  debt: number,
+  currentHp: number,
+  maxHp: number = INITIAL_MAX_HP,
+  currentShield: number = 0,
+  damageReduction: number = 0
+): UnpaidDebtPenalty {
+  const safeHp = Math.max(0, Math.round(currentHp));
+  const safeShield = Math.max(0, Math.round(currentShield));
+  const safeDebt = Math.max(0, Math.round(debt));
+  const safeCoins = Math.max(0, Math.round(coins));
+  const missingDebt = Math.max(0, safeDebt - safeCoins);
+
+  if (missingDebt <= 0 || safeDebt <= 0) {
+    return {
+      missingDebt: 0,
+      missingRatio: 0,
+      missingPercentExact: 0,
+      missingPercentLabel: '0%',
+      rawHpLoss: 0,
+      shieldAbsorbed: 0,
+      remainingShield: safeShield,
+      hpLoss: 0,
+      remainingHp: safeHp,
+      isLethal: safeHp <= 0,
+    };
+  }
+
+  const missingRatio = Math.min(1, missingDebt / safeDebt);
+  const missingPercentExact = missingRatio * 100;
+  const missingPercentLabel =
+    missingPercentExact >= 99.95
+      ? '100%'
+      : missingPercentExact % 1 === 0
+        ? `${missingPercentExact.toFixed(0)}%`
+        : `${missingPercentExact.toFixed(1)}%`;
+
+  // Deduct the exact percentage of Max HP matching missing debt %, after damage reduction, then Shield absorbs first
+  const clampedDr = Math.min(0.75, Math.max(0, damageReduction));
+  const rawHpLoss = Math.min(
+    maxHp,
+    Math.max(1, Math.round(missingRatio * maxHp * (1 - clampedDr)))
+  );
+  const shieldAbsorbed = Math.min(safeShield, rawHpLoss);
+  const remainingShield = safeShield - shieldAbsorbed;
+  const hpLoss = Math.max(0, rawHpLoss - shieldAbsorbed);
+  const remainingHp = Math.max(0, safeHp - hpLoss);
+
+  return {
+    missingDebt,
+    missingRatio,
+    missingPercentExact,
+    missingPercentLabel,
+    rawHpLoss,
+    shieldAbsorbed,
+    remainingShield,
+    hpLoss,
+    remainingHp,
+    isLethal: remainingHp <= 0,
+  };
+}
+
+export function getHpStatusMeta(
+  hp: number,
+  maxHp: number = INITIAL_MAX_HP
+): {
+  label: 'ỔN ĐỊNH' | 'CẢNH BÁO' | 'NGUY KỊCH' | 'KIỆT SỨC';
+  tier: 'healthy' | 'caution' | 'critical' | 'dead';
+} {
+  if (hp <= 0) return { label: 'KIỆT SỨC', tier: 'dead' };
+  const pct = maxHp > 0 ? (hp / maxHp) * 100 : 0;
+  if (pct < 30) return { label: 'NGUY KỊCH', tier: 'critical' };
+  if (pct < 60) return { label: 'CẢNH BÁO', tier: 'caution' };
+  return { label: 'ỔN ĐỊNH', tier: 'healthy' };
+}
 
 export interface ActiveRoundBuffs {
   symbolWeightBoost: Partial<Record<CoreSymbolId, number>>;
   symbolMultBonus: number;
+  patternMultBonus: number;
   roundLuckBonus: number;
   nextSpinLuckBonus: number;
   blockAllSixesThisRound: boolean;
@@ -66,12 +157,15 @@ export interface StatsContext {
   activeBoss: BossDef | null;
   currentRound: number; // 1..3
   unlockedDeities?: TraitId[];
+  hp?: number;
+  shield?: number;
 }
 
 export function createEmptyRoundBuffs(): ActiveRoundBuffs {
   return {
     symbolWeightBoost: {},
     symbolMultBonus: 0,
+    patternMultBonus: 0,
     roundLuckBonus: 0,
     nextSpinLuckBonus: 0,
     blockAllSixesThisRound: false,
@@ -123,6 +217,8 @@ const MULTI_TIER_TRAITS: TraitId[] = [
   'contraband',
   'blessed',
   'doomsday_dice',
+  'aegis',
+  'bloodfury',
 ];
 
 export const TOTAL_UNIQUE_CHARMS_BY_TRAIT: Record<TraitId, number> = (() => {
@@ -171,7 +267,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const rawTraitCounts: Record<TraitId, number> = {
     orchard: 0, gilded: 0, geometer: 0, fortune: 0, clockwork: 0, tycoon: 0, cursed: 0,
     hex666: 0, scholar: 0, alchemist: 0, ambush: 0, harmony: 0, tribute: 0, contraband: 0,
-    blessed: 0, doomsday_dice: 0, exorcist: 0, archfiend: 0, sovereign: 0,
+    blessed: 0, doomsday_dice: 0, aegis: 0, bloodfury: 0, four_horsemen: 0,
+    exorcist: 0, archfiend: 0, sovereign: 0,
   };
 
   for (let i = 0; i < ownedCharms.length; i++) {
@@ -236,9 +333,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
-  // Each unlocked Deity grants +2 count
+  // Each unlocked Deity grants its configured trait bonus (+2 default, +1 for Thanatos-IV)
   for (const dId of unlockedDeitySet) {
-    traitCounts[dId] = (traitCounts[dId] ?? 0) + 2;
+    traitCounts[dId] = (traitCounts[dId] ?? 0) + (DEITIES[dId].traitBonus ?? 2);
   }
 
   // Capstone Lock
@@ -262,7 +359,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     const trait = TRAIT_LIST[i];
     const count = traitCounts[trait.id];
     const rawCount = rawTraitCounts[trait.id];
-    const deityBonus = unlockedDeitySet.has(trait.id) ? 2 : 0;
+    const deityBonus = unlockedDeitySet.has(trait.id)
+      ? (DEITIES[trait.id].traitBonus ?? 2)
+      : 0;
     let activeTierIndex = -1;
     let activeBreakpoint = 0;
     const bps = trait.breakpoints;
@@ -310,6 +409,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     eye: PATTERNS.eye.baseValue,
     frame: PATTERNS.frame.baseValue,
     jackpot: PATTERNS.jackpot.baseValue,
+    l_corner: PATTERNS.l_corner.baseValue,
+    l_small: PATTERNS.l_small.baseValue,
+    l_grand: PATTERNS.l_grand.baseValue,
   };
 
   const deadlineDebt = getDeadlineConfig(deadline).debt;
@@ -377,6 +479,58 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let doomsdayExtraCells = roundBuffs.doomsdayExtraCellsBonus;
   const doomsdayForceMaxRoll = roundBuffs.doomsdayForceMaxRoll;
   let doomsdayJackpotBonus = 0;
+
+  // Pre-compute dynamic Max HP so current HP & missing HP scaling are exact on every frame
+  let maxHpDelta = 0;
+  const aegisTierIdxPre = getTraitTier('aegis');
+  if (aegisTierIdxPre === 1) maxHpDelta += 10;
+  else if (aegisTierIdxPre === 2) maxHpDelta += 20;
+  else if (aegisTierIdxPre === 3) maxHpDelta += 35;
+  else if (aegisTierIdxPre >= 4) maxHpDelta += 60;
+  if (unlockedDeitySet.has('aegis')) maxHpDelta += 30;
+  for (let i = 0; i < ownedCharms.length; i++) {
+    switch (ownedCharms[i].charmId) {
+      case 'vital_talisman': maxHpDelta += 10; break;
+      case 'gilded_aegis_coin': maxHpDelta += 12; break;
+      case 'sanctuary_bell': maxHpDelta += 15; break;
+      case 'fortress_heart': maxHpDelta += 25; break;
+      case 'eternal_citadel_sigil': maxHpDelta += 20; break;
+      case 'celestial_bulwark': maxHpDelta += 35; break;
+      case 'soul_socket_pact': maxHpDelta -= 25; break;
+      default: break;
+    }
+  }
+  for (let i = 0; i < augmentIds.length; i++) {
+    switch (augmentIds[i]) {
+      case 'silver_iron_ward': maxHpDelta += 15; break;
+      case 'gold_aegis_fortress': maxHpDelta += 30; break;
+      case 'prismatic_immortal_citadel': maxHpDelta += 50; break;
+      case 'prismatic_soul_forged_vault': maxHpDelta -= 20; break;
+      default: break;
+    }
+  }
+  const maxHp = Math.max(25, INITIAL_MAX_HP + maxHpDelta);
+  const maxShield = Math.max(100, maxHp);
+  const effectiveHp = Math.min(maxHp, Math.max(0, Math.round(ctx.hp ?? INITIAL_MAX_HP)));
+  const missingHp = Math.max(0, maxHp - effectiveHp);
+  const currentShield = Math.min(maxShield, Math.max(0, Math.round(ctx.shield ?? 0)));
+  const hpRatio = maxHp > 0 ? effectiveHp / maxHp : 1;
+  const currentHpStacks = effectiveHp / 10;
+  const missingHpStacks = missingHp / 10;
+  const shieldStacks = currentShield / 10;
+  const bloodfuryScaleMult = unlockedDeitySet.has('bloodfury') ? 2 : 1;
+
+  let shieldPerDeadline = 0;
+  let shieldPerRound = 0;
+  let healOnPayoff = 0;
+  let hpCostDiscount = 0;
+  let hpDamageReduction = 0;
+  let aegisTier = 0;
+  let bloodfuryTier = 0;
+  let aegisCurrentHpBonusSym = 0;
+  let aegisCurrentHpBonusPat = 0;
+  let bloodfuryMissingHpBonusSym = 0;
+  let bloodfuryMissingHpBonusPat = 0;
 
   // 3. Apply Active Trait Synergies
   
@@ -814,9 +968,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     contrabandPerWinTokens += 3; contrabandPerBigPatternTokens += 4; contrabandEndRoundTokens += 8;
     contrabandBossKillTokens += 22; contrabandEarlyPayoffTokens += 20;
   } else if (contrabandTierIdx === 3) {
-    contrabandTier = 4; contrabandDiscount += 0.3; symbolMult += 26.0; patternMult += 20.8; luck += 35; traitFinalBonus += 3.4;
+    contrabandTier = 4; contrabandDiscount += 0.32; symbolMult += 28.0; patternMult += 22.4; luck += 38; traitFinalBonus += 3.6;
     contrabandPerWinTokens += 5; contrabandPerBigPatternTokens += 6; contrabandEndRoundTokens += 14;
-    contrabandBossKillTokens += 34; contrabandEarlyPayoffTokens += 30;
+    contrabandBossKillTokens += 36; contrabandEarlyPayoffTokens += 32;
   } else if (contrabandTierIdx >= 4) {
     contrabandTier = 5; contrabandDiscount += 0.45; symbolMult += 75.0; patternMult += 60.0; luck += 65; traitFinalBonus += 11.5;
     contrabandPerWinTokens += 8; contrabandPerBigPatternTokens += 10; contrabandEndRoundTokens += 24;
@@ -838,8 +992,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     blessedTier = 6; symbolWeights[blessedSymbol] += 18; symbolValues[blessedSymbol] += 10; symbolMult += 65.0; patternMult += 52.0; luck += 55; traitFinalBonus += 8.2;
   } else if (blessedTierIdx === 6) {
     blessedTier = 7; symbolWeights[blessedSymbol] += 24; symbolValues[blessedSymbol] += 20; symbolMult += 115.0; patternMult += 92.0; luck += 75; traitFinalBonus += 14.0;
-  } else if (blessedTierIdx >= 7) {
-    blessedTier = 8; symbolWeights[blessedSymbol] += 36; symbolValues[blessedSymbol] += 35; symbolMult += 230.0; patternMult += 184.0; luck += 110; traitFinalBonus += 28.0;
+  } else if (blessedTierIdx === 7) {
+    blessedTier = 8; symbolWeights[blessedSymbol] += 30; symbolValues[blessedSymbol] += 30; symbolMult += 165.0; patternMult += 132.0; luck += 92; traitFinalBonus += 20.5;
+  } else if (blessedTierIdx >= 8) {
+    blessedTier = 9; symbolWeights[blessedSymbol] += 38; symbolValues[blessedSymbol] += 42; symbolMult += 240.0; patternMult += 192.0; luck += 115; traitFinalBonus += 29.0;
   }
 
   const doomsdayTierIdx = getTraitTier('doomsday_dice');
@@ -850,8 +1006,120 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   } else if (doomsdayTierIdx === 2) {
     doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 22.0; patternMult += 17.6; luck += 40; traitFinalBonus += 3.0; patternValues.jackpot += 90.0; doomsdayJackpotBonus += 2.5;
   } else if (doomsdayTierIdx >= 3) {
-    doomsdayDiceTier = 4; doomsdayDiceCount = 3; doomsdayMinFace = Math.max(doomsdayMinFace, 3); symbolMult += 75.0; patternMult += 60.0; luck += 80; traitFinalBonus += 11.5; patternValues.jackpot += 220.0; doomsdayJackpotBonus += 7.0;
+    doomsdayDiceTier = 4; doomsdayDiceCount = 3; doomsdayMinFace = Math.max(doomsdayMinFace, 3); symbolMult += 80.0; patternMult += 64.0; luck += 85; traitFinalBonus += 12.0; patternValues.jackpot += 240.0; doomsdayJackpotBonus += 7.5;
   }
+
+  const aegisTierIdx = getTraitTier('aegis');
+  if (aegisTierIdx === 0) {
+    aegisTier = 1; shieldPerDeadline += 12; shieldPerRound += 3;
+    const sAdd = currentHpStacks * 0.18; const pAdd = currentHpStacks * 0.14;
+    aegisCurrentHpBonusSym += sAdd; aegisCurrentHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += 6;
+  } else if (aegisTierIdx === 1) {
+    aegisTier = 2; shieldPerDeadline += 22; shieldPerRound += 6;
+    const sAdd = currentHpStacks * 0.55; const pAdd = currentHpStacks * 0.44;
+    aegisCurrentHpBonusSym += sAdd; aegisCurrentHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(currentHpStacks * 1.5);
+  } else if (aegisTierIdx === 2) {
+    aegisTier = 3; shieldPerDeadline += 36; shieldPerRound += 10;
+    const sAdd = currentHpStacks * 1.45; const pAdd = currentHpStacks * 1.16;
+    aegisCurrentHpBonusSym += sAdd; aegisCurrentHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(currentHpStacks * 2.5);
+    traitFinalBonus += 1.6;
+  } else if (aegisTierIdx === 3) {
+    aegisTier = 4; shieldPerDeadline += 55; shieldPerRound += 16;
+    const sAdd = currentHpStacks * 3.60; const pAdd = currentHpStacks * 2.88;
+    aegisCurrentHpBonusSym += sAdd; aegisCurrentHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(currentHpStacks * 4.0);
+    traitFinalBonus += 4.8;
+  } else if (aegisTierIdx >= 4) {
+    aegisTier = 5; shieldPerDeadline += 90; shieldPerRound += 28;
+    const sAdd = currentHpStacks * 8.50; const pAdd = currentHpStacks * 6.80;
+    aegisCurrentHpBonusSym += sAdd; aegisCurrentHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(currentHpStacks * 6.5);
+    hpDamageReduction += 0.35;
+    traitFinalBonus += 14.5;
+  }
+
+  const bloodfuryTierIdx = getTraitTier('bloodfury');
+  if (bloodfuryTierIdx === 0) {
+    bloodfuryTier = 1;
+    const sAdd = missingHpStacks * 0.55 * bloodfuryScaleMult;
+    const pAdd = missingHpStacks * 0.44 * bloodfuryScaleMult;
+    bloodfuryMissingHpBonusSym += sAdd; bloodfuryMissingHpBonusPat += pAdd;
+    symbolMult += 0.60 + sAdd; patternMult += pAdd; luck += Math.round(missingHpStacks * 3 * bloodfuryScaleMult);
+  } else if (bloodfuryTierIdx === 1) {
+    bloodfuryTier = 2;
+    const sAdd = missingHpStacks * 1.85 * bloodfuryScaleMult;
+    const pAdd = missingHpStacks * 1.48 * bloodfuryScaleMult;
+    bloodfuryMissingHpBonusSym += sAdd; bloodfuryMissingHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(missingHpStacks * 6 * bloodfuryScaleMult);
+    if (hpRatio <= 0.60) bonusSpinsPerRound += 1;
+  } else if (bloodfuryTierIdx === 2) {
+    bloodfuryTier = 3;
+    const sAdd = missingHpStacks * 4.80 * bloodfuryScaleMult;
+    const pAdd = missingHpStacks * 3.84 * bloodfuryScaleMult;
+    bloodfuryMissingHpBonusSym += sAdd; bloodfuryMissingHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(missingHpStacks * 10 * bloodfuryScaleMult);
+    traitFinalBonus += 2.4;
+    if (hpRatio <= 0.50) externalFinalMult *= 1.35;
+  } else if (bloodfuryTierIdx === 3) {
+    bloodfuryTier = 4;
+    const sAdd = missingHpStacks * 10.50 * bloodfuryScaleMult;
+    const pAdd = missingHpStacks * 8.40 * bloodfuryScaleMult;
+    bloodfuryMissingHpBonusSym += sAdd; bloodfuryMissingHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(missingHpStacks * 16 * bloodfuryScaleMult);
+    traitFinalBonus += 6.2;
+    if (hpRatio <= 0.50) externalFinalMult *= 1.60;
+  } else if (bloodfuryTierIdx >= 4) {
+    bloodfuryTier = 5;
+    const sAdd = missingHpStacks * 24.0 * bloodfuryScaleMult;
+    const pAdd = missingHpStacks * 19.2 * bloodfuryScaleMult;
+    bloodfuryMissingHpBonusSym += sAdd; bloodfuryMissingHpBonusPat += pAdd;
+    symbolMult += sAdd; patternMult += pAdd; luck += Math.round(missingHpStacks * 25 * bloodfuryScaleMult);
+    traitFinalBonus += 16.5;
+    if (hpRatio <= 0.50) externalFinalMult *= 2.10;
+  }
+
+  let fourHorsemenTier = 0;
+  let hasObsidianWarhorse = false;
+  const fourHorsemenTierIdx = getTraitTier('four_horsemen');
+  if (fourHorsemenTierIdx === 0) {
+    fourHorsemenTier = 1;
+    symbolMult += 1.20;
+    patternMult += 1.50;
+    luck += 15;
+  } else if (fourHorsemenTierIdx === 1) {
+    fourHorsemenTier = 2;
+    patternValues.l_corner += 1.5;
+    patternValues.l_small += 3.0;
+    patternValues.l_grand += 6.5;
+    symbolMult += 3.80;
+    patternMult += 4.40;
+    luck += 28;
+    bonusSpinsPerRound += 1;
+  } else if (fourHorsemenTierIdx === 2) {
+    fourHorsemenTier = 3;
+    patternValues.l_corner += 3.5;
+    patternValues.l_small += 7.5;
+    patternValues.l_grand += 16.0;
+    symbolMult += 10.50;
+    patternMult += 12.00;
+    luck += 45;
+    bonusSpinsPerRound += 2;
+    traitFinalBonus += 3.2;
+  } else if (fourHorsemenTierIdx >= 3) {
+    fourHorsemenTier = 4;
+    patternValues.l_corner += 8.0;
+    patternValues.l_small += 18.0;
+    patternValues.l_grand += 40.0;
+    symbolMult += 32.0;
+    patternMult += 36.0;
+    luck += 80;
+    bonusSpinsPerRound += 3;
+    traitFinalBonus += 15.5;
+  }
+  const fourHorsemenActive = fourHorsemenTier >= 1;
 
   const exorcistTier = getTraitTier('exorcist');
   if (exorcistTier === 0) {
@@ -1351,6 +1619,198 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternValues.jackpot += 40.0;
         doomsdayJackpotBonus += 0.65;
         break;
+      // --- AEGIS CHARMS ---
+      case 'iron_buckler': {
+        shieldPerDeadline += 5;
+        const sAdd = currentHpStacks * 0.05;
+        aegisCurrentHpBonusSym += sAdd;
+        symbolMult += sAdd;
+        symbolWeights.clover += 2;
+        break;
+      }
+      case 'vital_talisman': {
+        shieldPerDeadline += 4;
+        const pAdd = currentHpStacks * 0.04;
+        aegisCurrentHpBonusPat += pAdd;
+        patternMult += 0.20 + pAdd;
+        break;
+      }
+      case 'bastion_plate': {
+        shieldPerDeadline += 8;
+        shieldPerRound += 3;
+        const pAdd = currentHpStacks * 0.09;
+        aegisCurrentHpBonusPat += pAdd;
+        patternMult += pAdd;
+        break;
+      }
+      case 'gilded_aegis_coin': {
+        shieldPerDeadline += 6;
+        const sAdd = currentHpStacks * 0.08;
+        aegisCurrentHpBonusSym += sAdd;
+        symbolMult += sAdd;
+        endOfRoundInterestRate += 0.04;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 400);
+        break;
+      }
+      case 'sanctuary_bell': {
+        shieldPerDeadline += 12;
+        shieldPerRound += 4;
+        const sAdd = currentHpStacks * 0.16;
+        aegisCurrentHpBonusSym += sAdd;
+        symbolMult += sAdd;
+        symbolWeights[blessedSymbol] += 3;
+        break;
+      }
+      case 'aegis_prism': {
+        shieldPerDeadline += 10;
+        const pAdd = currentHpStacks * 0.16;
+        aegisCurrentHpBonusPat += pAdd;
+        patternMult += pAdd;
+        symbolMult += augmentIds.length * 0.28;
+        break;
+      }
+      case 'fortress_heart': {
+        shieldPerDeadline += 18;
+        shieldPerRound += 6;
+        const sAdd = currentHpStacks * 0.28;
+        const pAdd = currentHpStacks * 0.22;
+        aegisCurrentHpBonusSym += sAdd;
+        aegisCurrentHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        symbolValues.diamond += 5;
+        symbolValues.seven += 5;
+        break;
+      }
+      case 'eternal_citadel_sigil': {
+        shieldPerDeadline += 20 + activeTraitCount * 3;
+        symbolMult += activeTraitCount * 0.16;
+        const pAdd = currentHpStacks * 0.24;
+        aegisCurrentHpBonusPat += pAdd;
+        patternMult += pAdd;
+        break;
+      }
+      case 'celestial_bulwark': {
+        shieldPerDeadline += 30;
+        shieldPerRound += 10;
+        const sAdd = currentHpStacks * 0.48;
+        const pAdd = currentHpStacks * 0.38;
+        aegisCurrentHpBonusSym += sAdd;
+        aegisCurrentHpBonusPat += pAdd;
+        symbolMult += sAdd + currentShield * 0.08;
+        patternMult += pAdd;
+        break;
+      }
+      // --- BLOODFURY CHARMS ---
+      case 'thorn_band': {
+        const sAdd = missingHpStacks * 0.12 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.09 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        luck += 4;
+        break;
+      }
+      case 'blood_shard': {
+        const sAdd = missingHpStacks * 0.11 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        symbolMult += sAdd;
+        luck += 6;
+        patternMult += 0.20;
+        break;
+      }
+      case 'crimson_fang': {
+        const sAdd = missingHpStacks * 0.22 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.17 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        sixWipeReduction += 0.18;
+        break;
+      }
+      case 'scarlet_quill': {
+        const pAdd = missingHpStacks * 0.20 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusPat += pAdd;
+        patternMult += pAdd;
+        symbolMult += level * 0.10;
+        xpBonusPerDeadline += 2;
+        break;
+      }
+      case 'martyr_dice': {
+        const sAdd = missingHpStacks * 0.36 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.28 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        patternValues.jackpot += 12.0;
+        if (hpRatio <= 0.65) doomsdayExtraCells += 1;
+        break;
+      }
+      case 'crimson_corsair_blade': {
+        const sAdd = missingHpStacks * 0.34 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.26 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        contrabandPerWinTokens += 2;
+        contrabandEndRoundTokens += 6;
+        break;
+      }
+      case 'soul_socket_pact': {
+        extraCharmSlots += 1;
+        const sAdd = missingHpStacks * 0.46 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        symbolMult += 1.80 + sAdd;
+        patternMult += 1.40;
+        break;
+      }
+      case 'hemorrhage_chalice': {
+        shieldPerDeadline += 20;
+        const sAdd = missingHpStacks * 0.42 * bloodfuryScaleMult;
+        const pAdd = currentHpStacks * 0.24;
+        bloodfuryMissingHpBonusSym += sAdd;
+        aegisCurrentHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        break;
+      }
+      case 'heart_of_crimson_abyss': {
+        const sAdd = missingHpStacks * 0.85 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.68 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += 3.00 + sAdd;
+        patternMult += 2.40 + pAdd;
+        if (hpRatio <= 0.50) externalFinalMult *= 1.38;
+        break;
+      }
+      case 'pale_warhorse': {
+        symbolMult += 0.65;
+        patternMult += 0.85;
+        patternValues.l_corner += 1.0;
+        patternValues.l_small += 1.6;
+        break;
+      }
+      case 'crimson_warhorse': {
+        symbolMult += 2.40;
+        patternMult += 2.80;
+        patternValues.l_small += 2.8;
+        patternValues.l_grand += 6.5;
+        bonusSpinsPerRound += 1;
+        break;
+      }
+      case 'obsidian_warhorse': {
+        hasObsidianWarhorse = true;
+        symbolMult += 5.80;
+        patternMult += 6.80;
+        patternValues.l_small += 6.5;
+        patternValues.l_grand += 15.0;
+        break;
+      }
       default:
         break;
     }
@@ -1649,6 +2109,74 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         extraCharmSlots += 1;
         bonusSpinsPerRound += 3;
         break;
+      // --- HP & SHIELD AUGMENTS (3 Silver / 3 Gold / 3 Prismatic) ---
+      case 'silver_iron_ward':
+        shieldPerDeadline += 8;
+        break;
+      case 'silver_blood_dividend': {
+        const sAdd = missingHpStacks * 0.28 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        symbolMult += sAdd;
+        break;
+      }
+      case 'silver_vital_spring': {
+        healOnPayoff += 6;
+        const pAdd = currentHpStacks * 0.14;
+        aegisCurrentHpBonusPat += pAdd;
+        patternMult += pAdd;
+        break;
+      }
+      case 'gold_aegis_fortress':
+        shieldPerDeadline += 20;
+        shieldPerRound += 6;
+        symbolMult += shieldStacks * 0.50;
+        patternMult += shieldStacks * 0.40;
+        break;
+      case 'gold_berserker_pact': {
+        const sAdd = missingHpStacks * 0.95 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 0.76 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        luck += Math.round(missingHpStacks * 5 * bloodfuryScaleMult);
+        if (hpRatio <= 0.50) bonusSpinsPerRound += 1;
+        break;
+      }
+      case 'gold_blood_market_vip':
+        hpCostDiscount += 0.40;
+        extraCharmSlots += 1;
+        symbolMult += 1.25;
+        break;
+      case 'prismatic_immortal_citadel': {
+        shieldPerDeadline += 30;
+        hpDamageReduction += 0.50;
+        const sAdd = currentHpStacks * 0.70;
+        const pAdd = currentHpStacks * 0.56;
+        aegisCurrentHpBonusSym += sAdd;
+        aegisCurrentHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        break;
+      }
+      case 'prismatic_crimson_ascension': {
+        const sAdd = missingHpStacks * 2.50 * bloodfuryScaleMult;
+        const pAdd = missingHpStacks * 2.00 * bloodfuryScaleMult;
+        bloodfuryMissingHpBonusSym += sAdd;
+        bloodfuryMissingHpBonusPat += pAdd;
+        symbolMult += sAdd;
+        patternMult += pAdd;
+        luck += Math.round(missingHpStacks * 12 * bloodfuryScaleMult);
+        if (hpRatio <= 0.50) externalFinalMult *= 1.65;
+        break;
+      }
+      case 'prismatic_soul_forged_vault':
+        extraCharmSlots += 2;
+        healOnPayoff += 10;
+        shieldPerDeadline += 15;
+        symbolMult += 5.80;
+        patternMult += 4.60;
+        break;
       default:
         break;
     }
@@ -1666,7 +2194,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     if (add) symbolWeights[symId as CoreSymbolId] += add;
   }
   symbolMult += roundBuffs.symbolMultBonus;
-  patternMult += roundBuffs.chronosPatternMultBonus;
+  patternMult += roundBuffs.patternMultBonus + roundBuffs.chronosPatternMultBonus;
   if (roundBuffs.sylvanisFruitValueBonus > 0) {
     symbolValues.lemon += roundBuffs.sylvanisFruitValueBonus;
     symbolValues.cherry += roundBuffs.sylvanisFruitValueBonus;
@@ -1730,6 +2258,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (unlockedDeitySet.has('doomsday_dice')) {
     doomsdayDiceCount = Math.max(1, doomsdayDiceCount) + 1;
     doomsdayMinFace = Math.max(doomsdayMinFace, 4);
+  }
+  if (unlockedDeitySet.has('aegis')) {
+    symbolMult += currentShield * 0.5;
+  }
+  if (unlockedDeitySet.has('bloodfury')) {
+    externalFinalMult *= 1.55;
   }
   if (unlockedDeitySet.has('exorcist')) {
     sixNonBlockProb = 0;
@@ -1982,6 +2516,25 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     doomsdayJackpotBonus,
     doomsdayTopSymbol,
     multiTraitBoost,
+    maxHp,
+    maxShield,
+    effectiveHp,
+    missingHp,
+    currentShield,
+    shieldPerDeadline,
+    shieldPerRound,
+    healOnPayoff,
+    hpCostDiscount: Math.min(0.75, Math.round(hpCostDiscount * 100) / 100),
+    hpDamageReduction: Math.min(0.75, Math.round(hpDamageReduction * 100) / 100),
+    aegisTier,
+    bloodfuryTier,
+    aegisCurrentHpBonusSym: Math.round(aegisCurrentHpBonusSym * 100) / 100,
+    aegisCurrentHpBonusPat: Math.round(aegisCurrentHpBonusPat * 100) / 100,
+    bloodfuryMissingHpBonusSym: Math.round(bloodfuryMissingHpBonusSym * 100) / 100,
+    bloodfuryMissingHpBonusPat: Math.round(bloodfuryMissingHpBonusPat * 100) / 100,
+    fourHorsemenTier,
+    fourHorsemenActive,
+    hasObsidianWarhorse,
     unlockedDeities: Array.from(unlockedDeitySet),
     activeTraits,
   };
@@ -2120,8 +2673,16 @@ export function generateSpinGrid(
     const grandChance = Math.min(32, Math.max(2, luckPower * 0.2));
     const advChance = Math.min(45, Math.max(9, 7 + luckPower * 0.46));
 
-    let seedPatternId: PatternId = 'hor_s';
-    if (tierRoll < jackpotChance) {
+    let seedPatternId: PatternId = stats.fourHorsemenActive ? 'l_corner' : 'hor_s';
+    if (stats.fourHorsemenActive) {
+      if (tierRoll < jackpotChance + grandChance) {
+        seedPatternId = 'l_grand';
+      } else if (tierRoll < jackpotChance + grandChance + advChance) {
+        seedPatternId = 'l_small';
+      } else {
+        seedPatternId = 'l_corner';
+      }
+    } else if (tierRoll < jackpotChance) {
       seedPatternId = 'jackpot';
     } else if (tierRoll < jackpotChance + grandChance) {
       seedPatternId = GRAND_POOL[(Math.random() * 4) | 0];
@@ -2139,7 +2700,11 @@ export function generateSpinGrid(
 
     if (luckPower >= 36 && Math.random() < Math.min(0.62, (luckPower - 26) * 0.01)) {
       const secondSym = Math.random() < 0.55 ? chosenSym : pickFromCDF(_cdfScratch, totalW);
-      const pid = SECOND_POOL[(Math.random() * 4) | 0];
+      const pid: PatternId = stats.fourHorsemenActive
+        ? Math.random() < 0.55
+          ? 'l_small'
+          : 'l_corner'
+        : SECOND_POOL[(Math.random() * 4) | 0];
       const inst = PATTERNS[pid].instances;
       const cells = inst[(Math.random() * inst.length) | 0];
       for (let i = 0; i < cells.length; i++) {
@@ -2643,6 +3208,121 @@ export function evaluateSpin(
     });
   }
 
+  let shieldGained = 0;
+  let hpHealed = 0;
+
+  if (hasDeity('aegis')) {
+    shieldGained += 4;
+    const transformed: PatternCoord[] = [];
+    if (stats.currentShield >= 30) {
+      const candidates: { row: number; col: number; val: number }[] = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          if ((lockedMask & (1 << (r * 5 + c))) !== 0) continue;
+          const sym = grid[r][c];
+          if (sym === 'six' || sym === topTreasureSym) continue;
+          candidates.push({ row: r, col: c, val: stats.symbolValues[sym] });
+        }
+      }
+      candidates.sort((a, b) => a.val - b.val);
+      for (const cand of candidates.slice(0, 2)) {
+        setCellSym(cand.row, cand.col, topTreasureSym);
+        transformed.push({ row: cand.row, col: cand.col });
+      }
+    }
+    const d = DEITIES.aegis;
+    deityEffects.push({
+      traitId: 'aegis',
+      deityName: d.name,
+      powerName: d.powerName,
+      accentHex: d.accentHex,
+      animationStyle: d.animationStyle,
+      summary:
+        transformed.length > 0
+          ? `Quang Thuẫn +4 Khiên & hóa ${transformed.length} ô thành ${SYMBOLS[topTreasureSym].shortName}`
+          : 'Thành Lũy Quang Thuẫn tạo +4 Khiên bảo vệ',
+      affectedCells: transformed,
+    });
+  }
+
+  if (hasDeity('bloodfury') && stats.effectiveHp <= stats.maxHp * 0.65) {
+    const candidates: PatternCoord[] = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        if ((lockedMask & (1 << (r * 5 + c))) !== 0) continue;
+        const sym = grid[r][c];
+        if (sym === 'six' || sym === 'seven') continue;
+        candidates.push({ row: r, col: c });
+      }
+    }
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = candidates[i];
+      candidates[i] = candidates[j];
+      candidates[j] = tmp;
+    }
+    const forged = candidates.slice(0, 2);
+    for (const cell of forged) {
+      setCellSym(cell.row, cell.col, 'seven');
+    }
+    if (forged.length > 0) {
+      const d = DEITIES.bloodfury;
+      deityEffects.push({
+        traitId: 'bloodfury',
+        deityName: d.name,
+        powerName: d.powerName,
+        accentHex: d.accentHex,
+        animationStyle: d.animationStyle,
+        summary: `Huyết Tế hóa ${forged.length} ô thành Số 7 Đỏ (×1.55)`,
+        affectedCells: forged,
+      });
+    }
+  }
+
+  if (hasDeity('four_horsemen') && stats.fourHorsemenActive) {
+    const targetSym: CoreSymbolId =
+      stats.symbolValues.seven >= stats.symbolValues.diamond ? 'seven' : 'diamond';
+    const grandInstances = PATTERNS.l_grand.instances;
+    const cleanInstances: PatternCoord[][] = [];
+    for (let i = 0; i < grandInstances.length; i++) {
+      const inst = grandInstances[i];
+      let blocked = false;
+      for (let j = 0; j < inst.length; j++) {
+        const cell = inst[j];
+        if (
+          (lockedMask & (1 << (cell.row * 5 + cell.col))) !== 0 ||
+          grid[cell.row][cell.col] === 'six'
+        ) {
+          blocked = true;
+          break;
+        }
+      }
+      if (!blocked) cleanInstances.push(inst);
+    }
+    const pool = cleanInstances.length > 0 ? cleanInstances : grandInstances;
+    const pickedL = pool[(Math.random() * pool.length) | 0];
+    const carved: PatternCoord[] = [];
+    for (let i = 0; i < pickedL.length; i++) {
+      const cell = pickedL[i];
+      if ((lockedMask & (1 << (cell.row * 5 + cell.col))) !== 0) continue;
+      if (grid[cell.row][cell.col] === 'six') continue;
+      setCellSym(cell.row, cell.col, targetSym);
+      carved.push({ row: cell.row, col: cell.col });
+    }
+    if (carved.length > 0) {
+      const d = DEITIES.four_horsemen;
+      deityEffects.push({
+        traitId: 'four_horsemen',
+        deityName: d.name,
+        powerName: d.powerName,
+        accentHex: d.accentHex,
+        animationStyle: d.animationStyle,
+        summary: `Khắc Đại Chữ L (${carved.length} ô ${SYMBOLS[targetSym].shortName}) · ×1.85 Chữ L`,
+        affectedCells: carved,
+      });
+    }
+  }
+
   if (hasDeity('exorcist') && sixesBlockedCount > 0) {
     const d = DEITIES.exorcist;
     const purgedCells =
@@ -2696,6 +3376,11 @@ export function evaluateSpin(
     for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
       const entry = COMPILED_PATTERNS[pIdx];
       const patternId = entry.patternId;
+      if (stats.fourHorsemenActive) {
+        if (!isLShapePattern(patternId)) continue;
+      } else {
+        if (isLShapePattern(patternId)) continue;
+      }
       if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
       
       const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
@@ -2792,10 +3477,18 @@ export function evaluateSpin(
   const hasSeraphiel = hasDeity('blessed');
   const hasAzathoth = hasDeity('doomsday_dice');
   const hasOrpheus = hasDeity('harmony');
+  const hasThanatos = hasDeity('four_horsemen');
 
   for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
     const entry = COMPILED_PATTERNS[pIdx];
     const patternId = entry.patternId;
+
+    // Exclusive Tứ Mã Mode: ONLY L-shape patterns score; ALL 14 standard patterns are disabled!
+    if (stats.fourHorsemenActive) {
+      if (!isLShapePattern(patternId)) continue;
+    } else {
+      if (isLShapePattern(patternId)) continue;
+    }
 
     if (stats.ambushSuppressHorS && patternId === 'hor_s') {
       continue;
@@ -2876,6 +3569,9 @@ export function evaluateSpin(
       }
       if (hasSeraphiel && firstSym === stats.blessedSymbol) {
         deityMatchMult *= 1.75;
+      }
+      if (hasThanatos && isLShapePattern(patternId)) {
+        deityMatchMult *= 1.85;
       }
       if (patternId === 'jackpot') {
         if (stats.doomsdayJackpotBonus > 0) {
@@ -2959,6 +3655,15 @@ export function evaluateSpin(
     if (matches[i].cells.length >= 4 && !matches[i].isJackpotBonus) {
       bigPatternCount += 1;
     }
+  }
+
+  if (
+    stats.hasObsidianWarhorse &&
+    stats.fourHorsemenActive &&
+    matches.length >= 2 &&
+    grossPayout > 0
+  ) {
+    grossPayout = Math.round(grossPayout * 1.45);
   }
 
   if (bossModType === 'phantom_reel' && grossPayout > 0) {
@@ -3169,6 +3874,15 @@ export function evaluateSpin(
     blackCoinsGained += sixesBlockedCount * 6;
   }
 
+  if (hasDeity('bloodfury') && matches.length > 0 && stats.effectiveHp <= 35) {
+    hpHealed += 1;
+  }
+
+  const effectiveSixHpDamage =
+    triggered666 && !reversed666
+      ? Math.max(1, Math.round(SIX_SIX_SIX_HP_DAMAGE * (1 - stats.hpDamageReduction)))
+      : 0;
+
   return {
     grid,
     preTransformGrid,
@@ -3185,6 +3899,7 @@ export function evaluateSpin(
     triggered666,
     reversed666,
     sixLossPercent: triggered666 ? stats.sixWipeLossRate : 0,
+    sixHpDamage: effectiveSixHpDamage,
     sixBonusPayout,
     sixBonusTickets,
     ambushBurstMultiplier: matches.length > 0 ? ambushBurstMultiplier : 1,
@@ -3202,6 +3917,8 @@ export function evaluateSpin(
     sylvanisFruitBoostTriggered,
     bossChaosRoll,
     bossChaosMultiplier,
+    shieldGained: shieldGained > 0 ? shieldGained : undefined,
+    hpHealed: hpHealed > 0 ? hpHealed : undefined,
   };
 }
 

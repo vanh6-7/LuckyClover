@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { SYMBOLS, SYMBOL_LIST } from '../data/symbols';
-import { PATTERN_DISPLAY_LIST } from '../data/patterns';
-import { BOSS_BY_DEADLINE, TOTAL_BOSSES } from '../data/deadlines';
+import { isLShapePattern, PATTERN_DISPLAY_LIST } from '../data/patterns';
+import {
+  BOSS_BY_DEADLINE,
+  FINAL_CAMPAIGN_DEADLINE,
+  TOTAL_BOSSES,
+} from '../data/deadlines';
 import { DEITIES } from '../data/deities';
-import { formatMoney } from '../engine/slotEngine';
+import {
+  INITIAL_MAX_HP,
+  SIX_SIX_SIX_HP_DAMAGE,
+  calculateUnpaidDebtHpLoss,
+  formatMoney,
+  getHpStatusMeta,
+} from '../engine/slotEngine';
 import {
   BossDef,
   ComputedStats,
@@ -25,7 +35,19 @@ import {
   FxBurstIntensity,
   FxBurstLayer,
 } from './SpinFxCanvas';
-import { Zap, Lock, FastForward, Sparkles, Flame, Grid3X3, Eye, Crown } from 'lucide-react';
+import {
+  Zap,
+  Lock,
+  FastForward,
+  Sparkles,
+  Flame,
+  Grid3X3,
+  Eye,
+  Crown,
+  Heart,
+  HeartCrack,
+  Shield,
+} from 'lucide-react';
 
 export interface RedButtonCharmDetail {
   uid: string;
@@ -33,6 +55,16 @@ export interface RedButtonCharmDetail {
   effectText: string;
   energy: number;
   maxEnergy: number;
+}
+
+export interface HpDamageFxInfo {
+  seq: number;
+  amount: number;
+  shieldAbsorbed?: number;
+  source: '666' | 'debt' | 'blood_pact';
+  label: string;
+  remainingHp: number;
+  isLethal: boolean;
 }
 
 interface SlotMachineProps {
@@ -47,6 +79,10 @@ interface SlotMachineProps {
   shakeMachine: boolean;
   stats: ComputedStats;
   coins: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  hpDamageFx: HpDamageFxInfo | null;
   roundEarnedCoins: number;
   deadlineConfig: DeadlineConfig;
   roundsUsed: number;
@@ -57,7 +93,7 @@ interface SlotMachineProps {
   onStartRound: (baseSpins: 3 | 7, emergency?: boolean) => void;
   onSpin: () => void;
   onPayDebt: () => void;
-  onGiveUpAfterRound3: () => void;
+  onResolveUnpaidDeadline: () => void;
   earlyPayoffTickets: number;
   redButtonReadyCount: number;
   redButtonTotalCount: number;
@@ -354,6 +390,156 @@ const AnimatedDebtBar: React.FC<{
   );
 };
 
+/**
+ * Vital HP Gauge with delayed damage-drain trail, numeric counter, and non-hue-only status text
+ */
+const AnimatedHpBar: React.FC<{
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  hpDamageFx: HpDamageFxInfo | null;
+}> = ({ hp, maxHp, shield, maxShield, hpDamageFx }) => {
+  const [trailPct, setTrailPct] = useState(() =>
+    maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0
+  );
+  const currentPct = maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0;
+  const shieldPct =
+    shield > 0 && maxShield > 0
+      ? Math.max(4, Math.min(100, (shield / maxShield) * 100))
+      : 0;
+  const status = getHpStatusMeta(hp, maxHp);
+  const isFullShieldBlock = Boolean(
+    hpDamageFx && hpDamageFx.amount === 0 && (hpDamageFx.shieldAbsorbed ?? 0) > 0
+  );
+
+  useEffect(() => {
+    if (currentPct >= trailPct) {
+      setTrailPct(currentPct);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTrailPct(currentPct);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [currentPct, trailPct]);
+
+  const fillStyle =
+    status.tier === 'critical' || status.tier === 'dead'
+      ? 'linear-gradient(90deg, #9F1239, #F43F5E, #FB7185)'
+      : status.tier === 'caution'
+        ? 'linear-gradient(90deg, #D97706, #F59E0B, #FDE047)'
+        : 'linear-gradient(90deg, #E11D48, #FB7185, #FDA4AF)';
+
+  const textCls =
+    status.tier === 'critical' || status.tier === 'dead'
+      ? 'text-rose-300'
+      : status.tier === 'caution'
+        ? 'text-amber-300'
+        : 'text-rose-200';
+
+  const statusTagCls =
+    status.tier === 'critical' || status.tier === 'dead'
+      ? 'border-rose-400/60 bg-rose-950/80 text-rose-200'
+      : status.tier === 'caution'
+        ? 'border-amber-400/50 bg-amber-950/70 text-amber-200'
+        : 'border-emerald-400/40 bg-emerald-950/55 text-emerald-200';
+
+  return (
+    <div
+      key={hpDamageFx ? `hp-hit-${hpDamageFx.seq}` : 'hp-idle'}
+      className={`w-full ${hpDamageFx ? 'animate-hp-bar-hit' : ''}`}
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-1.5 text-xs sm:text-sm">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {status.tier === 'critical' || status.tier === 'dead' ? (
+            <HeartCrack className="h-4 w-4 shrink-0 text-rose-400 animate-pulse" />
+          ) : (
+            <Heart className="h-4 w-4 shrink-0 text-rose-400 fill-rose-500/45" />
+          )}
+          <span className="font-medium text-slate-300 truncate">Máu</span>
+          <span
+            className={`rounded border px-1.5 py-px font-mono-num text-[9px] font-bold tracking-wider shrink-0 ${statusTagCls}`}
+          >
+            {status.label}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 font-mono-num font-bold">
+          {hpDamageFx && (
+            <span
+              className={`rounded px-1.5 py-px text-[10px] font-black text-white ${
+                isFullShieldBlock
+                  ? 'bg-cyan-500 shadow-[0_0_10px_rgba(34,211,238,0.85)]'
+                  : 'bg-rose-600 shadow-[0_0_10px_rgba(244,63,94,0.85)]'
+              }`}
+            >
+              {isFullShieldBlock
+                ? `CHẶN ${hpDamageFx.shieldAbsorbed}`
+                : `-${hpDamageFx.amount}`}
+            </span>
+          )}
+          <span className={`text-sm sm:text-base tabular-nums ${textCls}`}>
+            {hp}/{maxHp}
+          </span>
+          {shield > 0 && (
+            <span className="inline-flex items-center gap-0.5 rounded border border-cyan-400/50 bg-cyan-950/80 px-1.5 py-px text-[10px] font-bold text-cyan-200 shadow-[0_0_8px_rgba(34,211,238,0.28)]">
+              <Shield className="h-2.5 w-2.5 text-cyan-300 fill-cyan-400/35" />
+              <span>+{shield}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div
+        className={`relative h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#05080E] border p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)] ${
+          hpDamageFx
+            ? isFullShieldBlock
+              ? 'border-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.75)]'
+              : 'border-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.75)]'
+            : shield > 0
+              ? 'border-cyan-400/55 shadow-[0_0_10px_rgba(34,211,238,0.25)]'
+              : status.tier === 'critical'
+                ? 'border-rose-500/70'
+                : 'border-rose-500/35'
+        }`}
+      >
+        {/* Delayed white-amber damage drain trail */}
+        <div
+          aria-hidden="true"
+          className="h-full rounded-full bg-amber-200/85 transition-[width] duration-500 ease-out"
+          style={{ width: `${trailPct.toFixed(2)}%` }}
+        />
+        {/* Live HP fill */}
+        <div
+          className="absolute inset-y-0.5 left-0.5 rounded-full transition-[width] duration-200 ease-out"
+          style={{
+            width: `calc(${currentPct.toFixed(2)}% - 4px)`,
+            minWidth: currentPct > 0 ? '4px' : '0px',
+            background: fillStyle,
+            boxShadow:
+              status.tier === 'critical'
+                ? '0 0 14px rgba(244,63,94,0.85)'
+                : '0 0 10px rgba(244,63,94,0.45)',
+          }}
+        />
+        {/* Cyan Aegis Shield Top Overlay Band */}
+        {shieldPct > 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0.5 h-[4px] rounded-full transition-[width] duration-250 ease-out"
+            style={{
+              width: `calc(${shieldPct.toFixed(2)}% - 4px)`,
+              background: 'linear-gradient(90deg, #06B6D4, #38BDF8, #CFFAFE)',
+              boxShadow: '0 0 10px rgba(34,211,238,0.9)',
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
 function coordKey(row: number, col: number): string {
   return `${row},${col}`;
 }
@@ -408,6 +594,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   shakeMachine,
   stats,
   coins,
+  hp,
+  maxHp,
+  shield,
+  hpDamageFx,
   roundEarnedCoins,
   deadlineConfig,
   roundsUsed,
@@ -418,7 +608,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   onStartRound,
   onSpin,
   onPayDebt,
-  onGiveUpAfterRound3,
+  onResolveUnpaidDeadline,
   earlyPayoffTickets,
   redButtonReadyCount,
   redButtonTotalCount,
@@ -607,6 +797,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     !roundInProgress && roundsUsed < 3 && !canAfford3 && !canPayDebt;
   const canSpinNow = roundInProgress && !isSpinBusy && spinsLeft > 0;
   const is666Strike = isScoringOrSettled && Boolean(lastResult?.triggered666);
+  const unpaidPenalty = useMemo(
+    () =>
+      calculateUnpaidDebtHpLoss(
+        coins,
+        deadlineConfig.debt,
+        hp,
+        maxHp,
+        shield,
+        stats.hpDamageReduction,
+      ),
+    [coins, deadlineConfig.debt, hp, maxHp, shield, stats.hpDamageReduction],
+  );
+  const isFinalCampaignUnpaid =
+    deadlineConfig.deadline === FINAL_CAMPAIGN_DEADLINE;
   const isJackpotAuraActive =
     isScoringOrSettled &&
     Boolean(
@@ -948,12 +1152,22 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   const crtPatternsBoardHolo = (
     <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
       <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
-        <span>666</span>
-        <span className="text-cyan-200 tracking-wider">- PATTERNS -</span>
-        <span>666</span>
+        <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
+        <span className="text-cyan-200 tracking-wider">
+          {stats.fourHorsemenActive ? '- CHỮ L TỨ MÃ -' : '- PATTERNS -'}
+        </span>
+        <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
       </div>
+      {stats.fourHorsemenActive && (
+        <div className="mb-1.5 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-[10px] font-semibold text-rose-200">
+          Tứ Mã đang kích hoạt: Chỉ tính 3 mẫu Chữ L · 14 mẫu thường bị vô hiệu hóa.
+        </div>
+      )}
       <div className="space-y-1 max-h-[300px] overflow-hidden">
-        {PATTERN_DISPLAY_LIST.slice(0, 11).map((p) => (
+        {(stats.fourHorsemenActive
+          ? PATTERN_DISPLAY_LIST.filter((p) => isLShapePattern(p.id))
+          : PATTERN_DISPLAY_LIST.filter((p) => !isLShapePattern(p.id)).slice(0, 11)
+        ).map((p) => (
           <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-2 min-w-0">
               <MiniPatternMatrix cells={p.previewCells} />
@@ -1322,10 +1536,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onOpenPatterns}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#0F1E32] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-cyan-300 hover:border-cyan-300 hover:bg-[#162B46] hover:text-cyan-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
+                  stats.fourHorsemenActive
+                    ? 'border-rose-400/65 bg-[#221018] text-rose-200 hover:border-rose-300 hover:bg-[#2F1420] hover:text-white'
+                    : 'border-cyan-400/40 bg-[#0F1E32] text-cyan-300 hover:border-cyan-300 hover:bg-[#162B46] hover:text-cyan-100'
+                }`}
               >
                 <Grid3X3 className="h-4 w-4" />
-                <span>PATTERNS (P)</span>
+                <span>{stats.fourHorsemenActive ? 'CHỮ L (P)' : 'PATTERNS (P)'}</span>
               </button>
             </HologramAnchor>
 
@@ -1360,70 +1578,159 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           </div>
         </div>
 
-        {/* 60fps Synchronized Debt Progress Bar (moves in exact lockstep per scoring hit!) */}
-        <div className="mt-3 flex items-center gap-3.5">
-          <AnimatedDebtBar
-            targetCoins={visualTotalCoins}
-            debt={deadlineConfig.debt}
-            deadline={deadlineConfig.deadline}
-            fastMode={fastMode}
-            isPenalty={isDebtBarPenalty}
-            emergencyCreditUses={emergencyCreditUses}
-            pulseSeq={debtPulseSeqRef.current}
-          />
+        {/* Rebalanced Vital HP + Shield Gauge + 60fps Synchronized Debt Progress Bar */}
+        <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+          <HologramAnchor
+            placement="bottom"
+            tone={shield > 0 ? 'cyan' : 'crimson'}
+            widthClass="w-80"
+            content={
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between border-b border-rose-400/25 pb-1">
+                  <span className="font-display font-bold text-rose-200">
+                    Sinh Lực: {hp}/{maxHp}
+                  </span>
+                  <span className="font-mono-num text-[10px] font-bold text-cyan-300">
+                    Khiên: {shield}/{stats.maxShield}
+                  </span>
+                </div>
 
-          {needsAtLeastOneRound && (
-            <span
-              className="rounded-lg border border-amber-400/40 bg-amber-950/60 px-3 py-1.5 text-xs font-semibold text-amber-200 whitespace-nowrap shrink-0 shadow-sm"
-              title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ."
-            >
-              Quay ít nhất 1 hiệp để trả nợ
-            </span>
-          )}
-
-          {canPayDebt && (
-            <HologramAnchor
-              placement="bottom"
-              tone="emerald"
-              widthClass="w-72"
-              content={
-                <div className="space-y-1 text-xs">
-                  <div className="font-display font-bold text-emerald-200">
-                    Xác Nhận Trả Nợ Kỳ Hạn {deadlineConfig.deadline}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-slate-200">
-                    Trừ nợ: <strong className="text-rose-300">-{formatMoney(deadlineConfig.debt)} Φ</strong>
-                  </div>
-                  <div className="font-mono-num text-[11px] text-slate-200">
-                    Còn lại: <strong className="text-amber-300">{formatMoney(coins - deadlineConfig.debt)} Φ</strong>
-                  </div>
-                  <div className="font-mono-num text-[11px] text-cyan-300">
-                    Trần Két mang sang kỳ sau:{' '}
-                    <strong>{Math.round(effectiveVaultRatio * 100)}% Nợ kế</strong>
-                    {earlyVaultBonus > 0 && (
-                      <span className="text-amber-300">
-                        {' '}
-                        (+{Math.round(earlyVaultBonus * 100)}% sớm)
-                      </span>
+                {(stats.shieldPerDeadline > 0 ||
+                  stats.shieldPerRound > 0 ||
+                  stats.healOnPayoff > 0 ||
+                  stats.hpDamageReduction > 0) && (
+                  <div className="rounded-lg border border-cyan-400/30 bg-cyan-950/35 px-2.5 py-1.5 text-[10px] font-mono-num text-cyan-200 space-y-0.5">
+                    {stats.shieldPerDeadline > 0 && (
+                      <div>· Tạo +{stats.shieldPerDeadline} Khiên mỗi Kỳ hạn mới</div>
+                    )}
+                    {stats.shieldPerRound > 0 && (
+                      <div>· Tạo +{stats.shieldPerRound} Khiên khi kết thúc Hiệp</div>
+                    )}
+                    {stats.healOnPayoff > 0 && (
+                      <div className="text-emerald-300">· Hồi +{stats.healOnPayoff} Máu mỗi lần trả nợ</div>
+                    )}
+                    {stats.hpDamageReduction > 0 && (
+                      <div>· Giảm {Math.round(stats.hpDamageReduction * 100)}% sát thương 6-6-6 &amp; Phạt Nợ</div>
                     )}
                   </div>
-                  <div className="font-mono-num text-[11px] text-emerald-300 font-bold">
-                    {earlyPayoffTickets > 0
-                      ? `Thưởng trả sớm: +${earlyPayoffTickets} Ticket`
-                      : 'Hết 3 hiệp: 0 Ticket'}
+                )}
+
+                {(stats.aegisCurrentHpBonusSym > 0 || stats.aegisCurrentHpBonusPat > 0) && (
+                  <div className="rounded border border-cyan-400/35 bg-[#091826] px-2 py-1 text-[10px] font-mono-num text-cyan-200">
+                    <strong>Thánh Giáp</strong> (từ {hp} Máu):{' '}
+                    <span className="text-emerald-300">
+                      +{stats.aegisCurrentHpBonusSym.toFixed(2)}× KH · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Pat
+                    </span>
                   </div>
-                </div>
-              }
-            >
-              <button
-                type="button"
-                onClick={onPayDebt}
-                className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-[#04140D] shadow-[0_0_20px_rgba(52,211,153,0.45)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                )}
+
+                {(stats.bloodfuryMissingHpBonusSym > 0 || stats.bloodfuryMissingHpBonusPat > 0) && (
+                  <div className="rounded border border-rose-500/40 bg-[#220912] px-2 py-1 text-[10px] font-mono-num text-rose-200">
+                    <strong>Cuồng Huyết</strong> (mất {stats.missingHp} Máu):{' '}
+                    <span className="text-amber-300">
+                      +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× KH · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Pat
+                    </span>
+                  </div>
+                )}
+
+                <p className="text-[11px] leading-relaxed text-slate-200">
+                  · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ thiếu. <strong>Khiên</strong> chặn sát thương 6-6-6 &amp; Phạt Nợ trước khi trừ Máu.
+                </p>
+                <p className="text-[11px] leading-relaxed text-slate-200">
+                  · <strong>Lời nguyền 6-6-6:</strong> Mất{' '}
+                  <strong className="text-rose-300">-{SIX_SIX_SIX_HP_DAMAGE}</strong> (chưa tính Giảm ST / Khiên). Khởi đầu {INITIAL_MAX_HP} HP.
+                </p>
+                {unpaidPenalty.missingDebt > 0 ? (
+                  <div className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 py-1.5 font-mono-num text-[11px] text-rose-200">
+                    Thiếu {formatMoney(unpaidPenalty.missingDebt)} Φ ({unpaidPenalty.missingPercentLabel} nợ) →{' '}
+                    {unpaidPenalty.shieldAbsorbed > 0 && (
+                      <span className="text-cyan-300">Khiên chặn {unpaidPenalty.shieldAbsorbed} · </span>
+                    )}
+                    <strong className="text-white">-{unpaidPenalty.hpLoss} Máu</strong> (còn {unpaidPenalty.remainingHp}/{maxHp})
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/50 px-2.5 py-1.5 font-mono-num text-[11px] text-emerald-200">
+                    Đã đủ 100% Xu trả nợ kỳ hạn này (0 sát thương Máu).
+                  </div>
+                )}
+              </div>
+            }
+          >
+            <div className="w-full sm:w-[225px] xl:w-[248px] shrink-0 cursor-help">
+              <AnimatedHpBar
+                hp={hp}
+                maxHp={maxHp}
+                shield={shield}
+                maxShield={stats.maxShield}
+                hpDamageFx={hpDamageFx}
+              />
+            </div>
+          </HologramAnchor>
+
+          <div className="flex flex-1 min-w-0 items-center gap-3">
+            <AnimatedDebtBar
+              targetCoins={visualTotalCoins}
+              debt={deadlineConfig.debt}
+              deadline={deadlineConfig.deadline}
+              fastMode={fastMode}
+              isPenalty={isDebtBarPenalty}
+              emergencyCreditUses={emergencyCreditUses}
+              pulseSeq={debtPulseSeqRef.current}
+            />
+
+            {needsAtLeastOneRound && (
+              <span
+                className="rounded-lg border border-amber-400/40 bg-amber-950/60 px-3 py-1.5 text-xs font-semibold text-amber-200 whitespace-nowrap shrink-0 shadow-sm"
+                title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ."
               >
-                Trả Nợ (+{earlyPayoffTickets}T)
-              </button>
-            </HologramAnchor>
-          )}
+                Quay ít nhất 1 hiệp để trả nợ
+              </span>
+            )}
+
+            {canPayDebt && (
+              <HologramAnchor
+                placement="bottom"
+                tone="emerald"
+                widthClass="w-72"
+                content={
+                  <div className="space-y-1 text-xs">
+                    <div className="font-display font-bold text-emerald-200">
+                      Xác Nhận Trả Nợ Kỳ Hạn {deadlineConfig.deadline}
+                    </div>
+                    <div className="font-mono-num text-[11px] text-slate-200">
+                      Trừ nợ: <strong className="text-rose-300">-{formatMoney(deadlineConfig.debt)} Φ</strong>
+                    </div>
+                    <div className="font-mono-num text-[11px] text-slate-200">
+                      Còn lại: <strong className="text-amber-300">{formatMoney(coins - deadlineConfig.debt)} Φ</strong>
+                    </div>
+                    <div className="font-mono-num text-[11px] text-cyan-300">
+                      Trần Két mang sang kỳ sau:{' '}
+                      <strong>{Math.round(effectiveVaultRatio * 100)}% Nợ kế</strong>
+                      {earlyVaultBonus > 0 && (
+                        <span className="text-amber-300">
+                          {' '}
+                          (+{Math.round(earlyVaultBonus * 100)}% sớm)
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-mono-num text-[11px] text-emerald-300 font-bold">
+                      {earlyPayoffTickets > 0
+                        ? `Thưởng trả sớm: +${earlyPayoffTickets} Ticket`
+                        : 'Hết 3 hiệp: 0 Ticket'}
+                    </div>
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  onClick={onPayDebt}
+                  className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-[#04140D] shadow-[0_0_20px_rgba(52,211,153,0.45)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Trả Nợ (+{earlyPayoffTickets}T)
+                </button>
+              </HologramAnchor>
+            )}
+          </div>
         </div>
 
         {/* Active Boss Mechanic Strip */}
@@ -1462,6 +1769,19 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     [Xúc Xắc Boss: {lastResult.bossChaosRoll} → ×{lastResult.bossChaosMultiplier.toFixed(2)}]
                   </span>
                 )}
+            </span>
+          </div>
+        )}
+
+        {/* Active Four Horsemen (Tứ Mã) L-Only Mode Strip */}
+        {stats.fourHorsemenActive && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300/35 bg-[#121826]/90 px-2.5 py-1.5 text-[11px] text-slate-200">
+            <span className="leading-snug">
+              <strong className="text-slate-100">Tứ Mã ({stats.fourHorsemenTier}/4):</strong>{' '}
+              Chỉ tính tiền với <strong className="text-amber-300">3 Mẫu Hình Chữ L</strong> — toàn bộ 14 mẫu hình thường đang bị vô hiệu hóa.
+            </span>
+            <span className="font-mono-num text-[10px] font-bold text-amber-300 whitespace-nowrap">
+              L-3 ×{stats.patternValues.l_corner.toFixed(1)} · L-4 ×{stats.patternValues.l_small.toFixed(1)} · L-5 ×{stats.patternValues.l_grand.toFixed(1)}
             </span>
           </div>
         )}
@@ -1535,7 +1855,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         {featuredDeityDef.name}
                       </span>
                       <span className="font-mono-num text-[10px] font-bold text-emerald-300">
-                        +2 mốc Tộc
+                        +{featuredDeityDef.traitBonus ?? 2} mốc Tộc
                       </span>
                     </div>
                     <div className="text-[11px] italic text-slate-300">
@@ -1546,7 +1866,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       {featuredDeityDef.powerSummary}
                     </p>
                     <p className="text-[10px] text-cyan-300 border-t border-white/10 pt-1">
-                      Thần hộ mệnh duy nhất của ván này — cộng +2 mốc Tộc và kích hoạt quyền năng mỗi lượt quay.
+                      Thần hộ mệnh duy nhất của ván này — cộng +{featuredDeityDef.traitBonus ?? 2} mốc Tộc và kích hoạt quyền năng mỗi lượt quay.
                     </p>
                   </div>
                 }
@@ -1562,7 +1882,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 >
                   <Crown className="h-3 w-3 shrink-0" />
                   <span className="font-display tracking-wide">{featuredDeityDef.name}</span>
-                  <span className="font-mono-num text-[10px] text-amber-200/90">+2</span>
+                  <span className="font-mono-num text-[10px] text-amber-200/90">
+                    +{featuredDeityDef.traitBonus ?? 2}
+                  </span>
                 </button>
               </HologramAnchor>
 
@@ -2233,14 +2555,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       }`}
                     >
                       {lastResult?.reversed666
-                        ? `ĐẢO NGƯỢC 6-6-6 · +${formatMoney(
+                        ? `ĐẢO NGƯỢC 6-6-6 · Miễn -${SIX_SIX_SIX_HP_DAMAGE} Máu · +${formatMoney(
                             Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
                           )} Φ`
                         : lastResult &&
                             (lastResult.sixLossPercent === 0 ||
                               (lastResult.sixSixSixCoinDelta ?? 0) === 0)
-                          ? 'Xuất hiện 6-6-6 (Không mất Xu trong hiệp này)'
-                          : `Mất ${formatMoney(
+                          ? `Mất -${lastResult.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} Máu (Không mất Xu trong hiệp này)`
+                          : `Mất -${lastResult?.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} Máu & -${formatMoney(
                               Math.abs(lastResult?.sixSixSixCoinDelta ?? 0),
                             )} Φ (${Math.round(
                               (lastResult?.sixLossPercent ?? 1) * 100,
@@ -2248,11 +2570,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     </div>
                   </div>
                 </div>
-                {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (
-                  <span className="font-mono-num font-bold text-emerald-300 shrink-0">
-                    +{lastResult.sixBonusTickets} Ticket
-                  </span>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {!lastResult?.reversed666 && (
+                    <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
+                      -{lastResult?.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} MÁU
+                    </span>
+                  )}
+                  {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (
+                    <span className="font-mono-num font-bold text-emerald-300 shrink-0">
+                      +{lastResult.sixBonusTickets} Ticket
+                    </span>
+                  )}
+                </div>
               </div>
             ) : activeMatch ? (
               <div
@@ -2630,15 +2959,84 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       Nộp Nợ (+{earlyPayoffTickets}T)
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={onGiveUpAfterRound3}
-                      disabled={isSpinBusy}
-                      style={{ '--key-edge': '#7F1D1D' } as React.CSSProperties}
-                      className="arcade-key-3d rounded-xl border-2 border-rose-400/75 bg-gradient-to-b from-rose-700 to-rose-900 px-4 py-2.5 text-xs font-bold text-rose-100 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    <HologramAnchor
+                      placement="top"
+                      tone={unpaidPenalty.hpLoss === 0 ? 'cyan' : 'crimson'}
+                      widthClass="w-80"
+                      content={
+                        <div className="space-y-1.5 text-xs">
+                          <div className="font-display font-bold text-rose-200">
+                            {unpaidPenalty.isLethal
+                              ? `Thiếu Nợ Chí Mạng (0/${maxHp} Máu)`
+                              : unpaidPenalty.hpLoss === 0
+                                ? 'Khiên Chặn Toàn Bộ Phạt Thiếu Nợ'
+                                : 'Kết Kỳ Chịu Phạt Theo % Nợ Thiếu'}
+                          </div>
+                          <div className="font-mono-num text-[11px] text-slate-200 space-y-0.5">
+                            <div>
+                              Còn thiếu:{' '}
+                              <strong className="text-amber-300">
+                                {formatMoney(unpaidPenalty.missingDebt)} Φ ({unpaidPenalty.missingPercentLabel})
+                              </strong>
+                            </div>
+                            {unpaidPenalty.shieldAbsorbed > 0 && (
+                              <div>
+                                Khiên chặn:{' '}
+                                <strong className="text-cyan-300">
+                                  -{unpaidPenalty.shieldAbsorbed} Khiên
+                                </strong>{' '}
+                                (còn {unpaidPenalty.remainingShield})
+                              </div>
+                            )}
+                            <div>
+                              Máu bị trừ:{' '}
+                              <strong className={unpaidPenalty.hpLoss === 0 ? 'text-cyan-300' : 'text-rose-300'}>
+                                -{unpaidPenalty.hpLoss} Máu
+                              </strong>{' '}
+                              → Còn{' '}
+                              <strong className={unpaidPenalty.isLethal ? 'text-rose-400' : 'text-emerald-300'}>
+                                {unpaidPenalty.remainingHp}/{maxHp} HP
+                              </strong>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-slate-300 leading-relaxed">
+                            {unpaidPenalty.isLethal
+                              ? 'Máu sẽ giảm về 0 và kết thúc ván ngay. Hãy thử bán Bùa bên phải để gom đủ Xu trả nợ!'
+                              : isFinalCampaignUnpaid
+                                ? 'Toàn bộ Xu hiện có được thu để bù nợ. Bạn sẽ giữ nguyên sinh lực còn lại và tái đấu Kỳ hạn 52 với 0 Φ.'
+                                : `Toàn bộ Xu hiện có được thu để bù nợ. Bạn vẫn sống sót bước sang Kỳ hạn ${deadlineConfig.deadline + 1} với 0 Φ (dùng Tín Dụng 0 Φ hoặc bán Bùa để hồi vốn).`}
+                          </p>
+                        </div>
+                      }
                     >
-                      Xác Nhận Phá Sản
-                    </button>
+                      <button
+                        type="button"
+                        onClick={onResolveUnpaidDeadline}
+                        disabled={isSpinBusy}
+                        style={{
+                          '--key-edge': unpaidPenalty.isLethal
+                            ? '#4C0519'
+                            : unpaidPenalty.hpLoss === 0
+                              ? '#155E75'
+                              : '#9F1239',
+                        } as React.CSSProperties}
+                        className={`arcade-key-3d rounded-xl border-2 px-4 py-2.5 text-xs font-bold hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                          unpaidPenalty.isLethal
+                            ? 'border-rose-400 bg-gradient-to-b from-rose-700 to-rose-950 text-rose-50 shadow-[0_0_20px_rgba(244,63,94,0.45)]'
+                            : unpaidPenalty.hpLoss === 0
+                              ? 'border-cyan-300 bg-gradient-to-b from-cyan-500 to-sky-700 text-slate-950 shadow-[0_0_18px_rgba(34,211,238,0.4)]'
+                              : 'border-amber-400/80 bg-gradient-to-b from-rose-600 to-amber-800 text-amber-50 shadow-[0_0_18px_rgba(245,158,11,0.35)]'
+                        }`}
+                      >
+                        {unpaidPenalty.isLethal
+                          ? `Kiệt Sức (-${unpaidPenalty.hpLoss} Máu)`
+                          : unpaidPenalty.hpLoss === 0
+                            ? `Khiên Chặn (0 Máu)`
+                            : unpaidPenalty.shieldAbsorbed > 0
+                              ? `Chịu Phạt (-${unpaidPenalty.hpLoss} HP · Chặn ${unpaidPenalty.shieldAbsorbed})`
+                              : `Chịu Phạt (-${unpaidPenalty.hpLoss} Máu)`}
+                      </button>
+                    </HologramAnchor>
                   )
                 ) : needsEmergencyCredit ? (
                   <HologramAnchor
@@ -2671,8 +3069,29 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
             </div>
 
             {isOutOfRounds && !canPayDebt && (
-              <div className="mt-2 text-center text-[11px] text-rose-300">
-                Hết 3 hiệp. Thiếu <strong className="font-mono-num">{formatMoney(deadlineConfig.debt - coins)} Φ</strong> — bán Bùa bên phải hoặc xác nhận phá sản.
+              <div className="mt-2 text-center text-[11px] text-rose-200 leading-snug">
+                Hết 3 hiệp · Còn thiếu{' '}
+                <strong className="font-mono-num text-amber-300">
+                  {formatMoney(unpaidPenalty.missingDebt)} Φ ({unpaidPenalty.missingPercentLabel} nợ)
+                </strong>{' '}
+                →{' '}
+                {unpaidPenalty.shieldAbsorbed > 0 && (
+                  <>
+                    <strong className="font-mono-num text-cyan-300">
+                      Khiên chặn {unpaidPenalty.shieldAbsorbed}
+                    </strong>{' '}
+                    ·{' '}
+                  </>
+                )}
+                Trừ{' '}
+                <strong className="font-mono-num text-rose-300">
+                  -{unpaidPenalty.hpLoss} Máu
+                </strong>{' '}
+                (còn{' '}
+                <strong className="font-mono-num text-white">
+                  {unpaidPenalty.remainingHp}/{maxHp} HP
+                </strong>
+                ). Bán Bùa bên phải để bù nợ hoặc xác nhận chịu phạt.
               </div>
             )}
           </div>

@@ -68,6 +68,66 @@ const WINGS_CELLS: PatternCoord[] = [
   c(0, 4), c(1, 4), c(2, 4),
 ];
 
+/** 2×2 corner L-shape (3 cells) — all 4 rotations across the 3×5 grid (32 instances) */
+function buildLCornerInstances(): PatternCoord[][] {
+  const result: PatternCoord[][] = [];
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 4; col++) {
+      // L (bottom-left corner)
+      result.push([c(r, col), c(r + 1, col), c(r + 1, col + 1)]);
+      // J (bottom-right corner)
+      result.push([c(r, col + 1), c(r + 1, col + 1), c(r + 1, col)]);
+      // Γ (top-left corner)
+      result.push([c(r, col), c(r + 1, col), c(r, col + 1)]);
+      // 7 (top-right corner)
+      result.push([c(r, col + 1), c(r + 1, col + 1), c(r, col)]);
+    }
+  }
+  return result;
+}
+
+/** Classic Knight/Tetromino L-shape (4 cells: 3×2 tall & 2×3 wide, 40 instances) */
+function buildLSmallInstances(): PatternCoord[][] {
+  const result: PatternCoord[][] = [];
+  // 3×2 Tall L (4 cols × 4 orientations = 16)
+  for (let col = 0; col < 4; col++) {
+    result.push([c(0, col), c(1, col), c(2, col), c(2, col + 1)]);
+    result.push([c(0, col + 1), c(1, col + 1), c(2, col + 1), c(2, col)]);
+    result.push([c(0, col), c(1, col), c(2, col), c(0, col + 1)]);
+    result.push([c(0, col + 1), c(1, col + 1), c(2, col + 1), c(0, col)]);
+  }
+  // 2×3 Wide L (2 rows × 3 cols × 4 orientations = 24)
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 3; col++) {
+      result.push([c(r, col), c(r, col + 1), c(r, col + 2), c(r + 1, col)]);
+      result.push([c(r, col), c(r, col + 1), c(r, col + 2), c(r + 1, col + 2)]);
+      result.push([c(r + 1, col), c(r + 1, col + 1), c(r + 1, col + 2), c(r, col)]);
+      result.push([c(r + 1, col), c(r + 1, col + 1), c(r + 1, col + 2), c(r, col + 2)]);
+    }
+  }
+  return result;
+}
+
+/** 3×3 Grand L-shape (5 cells: 3 vertical + 3 horizontal sharing a corner, 12 instances) */
+function buildLGrandInstances(): PatternCoord[][] {
+  const result: PatternCoord[][] = [];
+  for (let col = 0; col < 3; col++) {
+    // Normal L
+    result.push([c(0, col), c(1, col), c(2, col), c(2, col + 1), c(2, col + 2)]);
+    // Mirrored J
+    result.push([c(0, col + 2), c(1, col + 2), c(2, col + 2), c(2, col + 1), c(2, col)]);
+    // Inverted Γ
+    result.push([c(0, col), c(1, col), c(2, col), c(0, col + 1), c(0, col + 2)]);
+    // Inverted 7
+    result.push([c(0, col + 2), c(1, col + 2), c(2, col + 2), c(0, col + 1), c(0, col)]);
+  }
+  return result;
+}
+
+export function isLShapePattern(id: PatternId): boolean {
+  return id === 'l_corner' || id === 'l_small' || id === 'l_grand';
+}
+
 export const PATTERNS: Record<PatternId, PatternDef> = {
   hor_s: {
     id: 'hor_s',
@@ -215,6 +275,39 @@ export const PATTERNS: Record<PatternId, PatternDef> = {
     previewCells: ALL_15_CELLS,
     instances: [ALL_15_CELLS],
   },
+  l_corner: {
+    id: 'l_corner',
+    name: 'Góc Chữ L',
+    code: 'L-3',
+    description: 'Độc quyền Tứ Mã · 3 ô gập góc vuông 2×2 (mọi hướng xoay).',
+    baseValue: 2.2,
+    tier: 'basic',
+    exclusiveTrait: 'four_horsemen',
+    previewCells: [c(0, 1), c(1, 1), c(1, 2)],
+    instances: buildLCornerInstances(),
+  },
+  l_small: {
+    id: 'l_small',
+    name: 'Chữ L Chiến Mã',
+    code: 'L-4',
+    description: 'Độc quyền Tứ Mã · 4 ô tạo hình chữ L chuẩn (3×2 hoặc 2×3, mọi hướng xoay).',
+    baseValue: 4.8,
+    tier: 'advanced',
+    exclusiveTrait: 'four_horsemen',
+    previewCells: [c(0, 1), c(1, 1), c(2, 1), c(2, 2)],
+    instances: buildLSmallInstances(),
+  },
+  l_grand: {
+    id: 'l_grand',
+    name: 'Đại Chữ L',
+    code: 'L-5',
+    description: 'Độc quyền Tứ Mã · 5 ô tạo đại hình chữ L 3×3 (mọi hướng xoay).',
+    baseValue: 10.5,
+    tier: 'grand',
+    exclusiveTrait: 'four_horsemen',
+    previewCells: [c(0, 1), c(1, 1), c(2, 1), c(2, 2), c(2, 3)],
+    instances: buildLGrandInstances(),
+  },
 };
 
 /** Evaluation priority order: higher-order patterns first so nested sub-patterns don't double count */
@@ -233,6 +326,10 @@ export const PATTERN_EVAL_ORDER: PatternId[] = [
   'diag',
   'vert',
   'hor_s',
+  // Exclusive Tứ Mã L-shape hierarchy (evaluated strictly largest -> smallest when Tứ Mã is active)
+  'l_grand',
+  'l_small',
+  'l_corner',
 ];
 
 export const PATTERN_DISPLAY_LIST: PatternDef[] = [
@@ -250,4 +347,7 @@ export const PATTERN_DISPLAY_LIST: PatternDef[] = [
   PATTERNS.eye,
   PATTERNS.frame,
   PATTERNS.jackpot,
+  PATTERNS.l_corner,
+  PATTERNS.l_small,
+  PATTERNS.l_grand,
 ];

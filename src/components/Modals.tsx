@@ -5,9 +5,9 @@ import {
   TOTAL_BOSSES,
   getAugmentTierForDeadline,
 } from '../data/deadlines';
-import { formatMoney } from '../engine/slotEngine';
-import { AugmentDef, BossDef } from '../types/game';
-import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon } from 'lucide-react';
+import { INITIAL_MAX_HP, SIX_SIX_SIX_HP_DAMAGE, formatMoney } from '../engine/slotEngine';
+import { AugmentDef, BossDef, GameOverDetails } from '../types/game';
+import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon, Heart } from 'lucide-react';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 
@@ -203,6 +203,9 @@ interface EndGameModalProps {
   highestSingleSpin: number;
   jackpotsHit: number;
   sixSixSixCount: number;
+  finalHp?: number;
+  maxHp?: number;
+  gameOverDetails?: GameOverDetails | null;
   onRestart: () => void;
   onContinueEndless?: () => void;
 }
@@ -215,9 +218,24 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   highestSingleSpin,
   jackpotsHit,
   sixSixSixCount,
+  finalHp = INITIAL_MAX_HP,
+  maxHp = INITIAL_MAX_HP,
+  gameOverDetails = null,
   onRestart,
   onContinueEndless,
 }) => {
+  const defeatTitle =
+    gameOverDetails?.reason === 'six_six_six'
+      ? 'Gục Ngã Trước 6-6-6'
+      : 'Kiệt Sức Vì Nợ Kỳ Hạn';
+
+  const defeatSubtitle =
+    gameOverDetails?.reason === 'six_six_six'
+      ? `Lời nguyền 6-6-6 (-${gameOverDetails.hpLoss} Máu) đã rút cạn sinh lực cuối cùng tại Kỳ hạn ${deadlineReached}.`
+      : gameOverDetails?.missingPercentLabel
+        ? `Thiếu ${gameOverDetails.missingPercentLabel} nợ nên bị trừ -${gameOverDetails.hpLoss} Máu, đưa sinh lực về 0/${maxHp} tại Kỳ hạn ${deadlineReached}.`
+        : `Sinh lực đã giảm về 0/${maxHp} tại Kỳ hạn ${deadlineReached}.`;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
       <div
@@ -238,12 +256,12 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
         </div>
 
         <h2 className="mt-4 font-display text-2xl font-bold text-white">
-          {victory ? `Chinh Phục Toàn Bộ ${TOTAL_BOSSES} Boss` : 'Vỡ Nợ Kỳ Hạn'}
+          {victory ? `Chinh Phục Toàn Bộ ${TOTAL_BOSSES} Boss` : defeatTitle}
         </h2>
-        <p className="mt-1.5 text-xs text-slate-400">
+        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
           {victory
             ? `Bạn đã đánh bại Đế Vương Hố Sâu Vĩnh Hằng tại Kỳ hạn ${FINAL_CAMPAIGN_DEADLINE} và làm chủ Hầm Cỏ Bốn Lá.`
-            : `Bạn không đủ Xu để thanh toán khoản nợ tại Kỳ hạn ${deadlineReached}.`}
+            : defeatSubtitle}
         </p>
 
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left text-xs">
@@ -259,22 +277,25 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
               {bossesDefeated} / {TOTAL_BOSSES}
             </div>
           </div>
-          <div className="rounded-xl border border-emerald-400/25 bg-[#090F18] p-3 col-span-2 sm:col-span-1">
+          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-3 col-span-2 sm:col-span-1">
+            <div className="text-[11px] text-slate-400 flex items-center gap-1">
+              <Heart className="h-3 w-3 text-rose-400" />
+              <span>Máu cuối ván</span>
+            </div>
+            <div className={`mt-0.5 font-mono-num text-base font-bold ${finalHp > 0 ? 'text-emerald-300' : 'text-rose-400'}`}>
+              {finalHp} / {maxHp}
+            </div>
+          </div>
+          <div className="rounded-xl border border-emerald-400/25 bg-[#090F18] p-3">
             <div className="text-[11px] text-slate-400">Thưởng cao nhất</div>
-            <div className="mt-0.5 font-mono-num text-base font-bold text-emerald-300 truncate">
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-emerald-300 truncate">
               {formatMoney(highestSingleSpin)} Φ
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Tổng lượt quay</div>
+            <div className="text-[11px] text-slate-400">Tổng lượt / Jackpot</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-cyan-300">
-              {totalSpins}
-            </div>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Jackpot trúng</div>
-            <div className="mt-0.5 font-mono-num text-sm font-bold text-amber-200">
-              {jackpotsHit}
+              {totalSpins} · {jackpotsHit} JP
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
@@ -361,11 +382,11 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Lời nguyền 6-6-6:</span>
-              <span>Nếu cả 3 ô trung tâm đều rơi vào Số 6, bạn sẽ bị <strong>phạt mất trắng toàn bộ tiền tích lũy</strong> của cả hiệp.</span>
+              <span>Nếu cả 3 ô trung tâm đều rơi vào Số 6, bạn bị <strong className="text-rose-300">trừ thẳng -{SIX_SIX_SIX_HP_DAMAGE} Máu</strong> và <strong>mất tiền tích lũy của hiệp hiện tại</strong>. Nếu Máu chạm 0 sẽ thua ngay!</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-emerald-400 shrink-0">✦ Cách khắc chế:</span>
-              <span>Sử dụng Bùa hộ mệnh, tăng <strong>May Mắn</strong>, hoặc xây dựng Tộc <strong>Thánh Tẩy</strong> / <strong>Chúa Tể Lục Ấn</strong> để biến lời nguyền thành sức mạnh.</span>
+              <span>Dùng Bùa hộ mệnh, tăng <strong>May Mắn</strong>, hoặc kích hoạt <strong>Đảo Ngược 6-6-6</strong> (Tộc Huyết Ấn / Chúa Tể Lục Ấn) để miễn trừ -13 Máu và biến lời nguyền thành thưởng lớn.</span>
             </div>
           </div>
 

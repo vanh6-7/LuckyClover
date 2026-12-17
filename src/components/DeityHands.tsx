@@ -341,6 +341,57 @@ const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
     hasRing: true,
     ringColor: '#22D3EE',
   },
+  // 20. Aegis-Prime (Thánh Giáp): Radiant steel-cyan paladin bulwark gauntlet
+  aegis: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#E0F2FE',
+    skinMid: '#38BDF8',
+    skinDark: '#0E7490',
+    outline: '#082F49',
+    cuffPrimary: '#0891B2',
+    cuffSecondary: '#FBBF24',
+    trimGold: '#FEF08A',
+    nailColor: '#CFFAFE',
+    nailGlow: '#06B6D4',
+    auraColor: '#06B6D4',
+    veinColor: '#67E8F9',
+    hasRing: true,
+    ringColor: '#FBBF24',
+  },
+  // 21. Vaelor-Huyết Đế (Cuồng Huyết): Scarlet blood-forged berserker claw with crimson veins
+  bloodfury: {
+    archetype: 'demon_claw',
+    skinLight: '#FB7185',
+    skinMid: '#BE123C',
+    skinDark: '#4C0519',
+    outline: '#190208',
+    cuffPrimary: '#881337',
+    cuffSecondary: '#E11D48',
+    trimGold: '#FDA4AF',
+    nailColor: '#FFE4E6',
+    nailGlow: '#E11D48',
+    auraColor: '#E11D48',
+    veinColor: '#FDA4AF',
+    hasRing: true,
+    ringColor: '#E11D48',
+  },
+  // 22. Thanatos-IV (Tứ Mã): Pale bone-armored knight gauntlet with crimson apocalyptic L-seal
+  four_horsemen: {
+    archetype: 'armored_gauntlet',
+    skinLight: '#F8FAFC',
+    skinMid: '#94A3B8',
+    skinDark: '#334155',
+    outline: '#090D16',
+    cuffPrimary: '#1E293B',
+    cuffSecondary: '#DC2626',
+    trimGold: '#E2E8F0',
+    nailColor: '#F1F5F9',
+    nailGlow: '#DC2626',
+    auraColor: '#CBD5E1',
+    veinColor: '#EF4444',
+    hasRing: true,
+    ringColor: '#DC2626',
+  },
 };
 
 /**
@@ -848,6 +899,90 @@ function renderDeitySignature(traitId: TraitId, spec: DeityHandVisualSpec): Reac
             >
               Ω
             </text>
+          </g>
+        </g>
+      );
+
+    case 'aegis':
+      return (
+        <g>
+          {/* Winged Paladin Shield Cuff */}
+          <path
+            d="M18,104 L46,92 L54,140 L46,188 L18,176 Z"
+            fill="#0E7490"
+            stroke="#67E8F9"
+            strokeWidth="2.2"
+          />
+          <g transform="translate(86, 138)">
+            <path
+              d="M0,-18 L15,-11 L13,6 L0,18 L-13,6 L-15,-11 Z"
+              fill="#082F49"
+              stroke="#67E8F9"
+              strokeWidth="2.4"
+            />
+            <path d="M0,-11 L0,11 M-8,-2 L8,-2" stroke="#FEF08A" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        </g>
+      );
+
+    case 'bloodfury':
+      return (
+        <g>
+          {/* Serrated Crimson Thorn Cuff */}
+          <path
+            d="M16,102 L34,82 L44,104 L54,90 L52,190 L44,176 L34,198 L16,178 Z"
+            fill="#881337"
+            stroke="#FDA4AF"
+            strokeWidth="2"
+          />
+          {/* Glowing Blood-Drop Heart Crest */}
+          <g transform="translate(86, 138)">
+            <circle cx="0" cy="0" r="17" fill="#1F040A" stroke="#E11D48" strokeWidth="2.4" />
+            <path
+              d="M0,-12 C6,-3 10,2 10,6 C10,11 5.5,14 0,14 C-5.5,14 -10,11 -10,6 C-10,2 -6,-3 0,-12 Z"
+              fill="#E11D48"
+              stroke="#FDA4AF"
+              strokeWidth="1.6"
+            />
+            <circle cx="-2.5" cy="4" r="2.2" fill="#FFE4E6" />
+          </g>
+        </g>
+      );
+
+    case 'four_horsemen':
+      return (
+        <g>
+          {/* Steel-bone armored vambrace plates */}
+          <path
+            d="M16,98 L48,88 L56,108 L56,172 L48,192 L16,182 Z"
+            fill="#1E293B"
+            stroke="#CBD5E1"
+            strokeWidth="2.2"
+          />
+          <path d="M24,112 L48,106 M24,168 L48,174" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
+          {/* Glowing Apocalyptic L-Crest on dorsal gauntlet */}
+          <g transform="translate(86, 138)">
+            <rect
+              x="-16"
+              y="-16"
+              width="32"
+              height="32"
+              rx="6"
+              fill="#0B1120"
+              stroke="#CBD5E1"
+              strokeWidth="2.2"
+            />
+            <path
+              d="M-7,-10 L-7,9 L9,9"
+              fill="none"
+              stroke="#EF4444"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="-7" cy="-10" r="2.4" fill="#F8FAFC" />
+            <circle cx="-7" cy="9" r="2.4" fill="#F8FAFC" />
+            <circle cx="9" cy="9" r="2.4" fill="#F8FAFC" />
           </g>
         </g>
       );

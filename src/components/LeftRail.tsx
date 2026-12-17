@@ -647,6 +647,61 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                       : ''}
                   </div>
 
+                  {item.trait.id === 'aegis' && (
+                    <div className="rounded border border-cyan-400/35 bg-cyan-950/40 px-2 py-1.5 font-mono-num text-[10px] text-cyan-100 space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span>Máu: {stats.effectiveHp}/{stats.maxHp}</span>
+                        <span className="text-cyan-300 font-bold">Khiên: {stats.currentShield}/{stats.maxShield}</span>
+                      </div>
+                      <div className="text-emerald-300">
+                        Cộng từ Máu: +{stats.aegisCurrentHpBonusSym.toFixed(2)}× KH · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Pat
+                      </div>
+                      {(stats.shieldPerDeadline > 0 || stats.shieldPerRound > 0) && (
+                        <div className="text-sky-200">
+                          Tạo Khiên: +{stats.shieldPerDeadline}/Kỳ · +{stats.shieldPerRound}/Hiệp
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {item.trait.id === 'bloodfury' && (
+                    <div className="rounded border border-rose-500/40 bg-rose-950/45 px-2 py-1.5 font-mono-num text-[10px] text-rose-100 space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span>Máu đã mất: <strong className="text-rose-300">{stats.missingHp} HP</strong></span>
+                        <span>({stats.effectiveHp}/{stats.maxHp})</span>
+                      </div>
+                      <div className="text-amber-300">
+                        Cuồng Huyết: +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× KH · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Pat
+                      </div>
+                      {stats.hpCostDiscount > 0 && (
+                        <div className="text-rose-200">
+                          Giảm giá máu Cửa Hàng: -{Math.round(stats.hpCostDiscount * 100)}%
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {item.trait.id === 'four_horsemen' && (
+                    <div className="rounded border border-slate-300/40 bg-slate-900/70 px-2 py-1.5 font-mono-num text-[10px] text-slate-100 space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-rose-300">
+                          {stats.fourHorsemenActive ? 'CHẾ ĐỘ KHÓA CHỮ L: BẬT' : 'CHƯA KÍCH HOẠT'}
+                        </span>
+                        <span className="text-slate-300">
+                          Thần +1 mốc
+                        </span>
+                      </div>
+                      <div className="text-amber-300">
+                        L-3: ×{stats.patternValues.l_corner.toFixed(1)} · L-4: ×{stats.patternValues.l_small.toFixed(1)} · L-5: ×{stats.patternValues.l_grand.toFixed(1)}
+                      </div>
+                      <div className="text-slate-300">
+                        {stats.fourHorsemenActive
+                          ? 'Chỉ tính tiền 3 mẫu Chữ L · 14 mẫu thường bị vô hiệu hóa'
+                          : 'Kích (1) sẽ bật Chữ L và vô hiệu hóa toàn bộ mẫu thường'}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1.5 pt-0.5">
                     {item.trait.breakpoints.map((bp, idx) => {
                       const reached = item.activeTierIndex >= idx;
@@ -714,7 +769,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                         }`}
                       >
                         {deityUnlocked
-                          ? 'GIÁNG LÂM (+2)'
+                          ? `GIÁNG LÂM (+${deity.traitBonus ?? 2})`
                           : unlockedDeities.length >= 1
                             ? 'ĐÃ KHÓA (1/1)'
                             : `${Math.min(deityQuest.current, deityQuest.target)}/${deityQuest.target}`}

@@ -942,3 +942,82 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 160px;
 }
+
+/* HP Damage & Critical Warning Feedback (compositor-only opacity + transform) */
+@keyframes hpDamageVignetteFlash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.96;
+  }
+  38% {
+    opacity: 0.62;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hpDamageBannerPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.76);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  32% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.95);
+  }
+}
+
+@keyframes hpBarHitJolt {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  18% {
+    transform: translate3d(-5px, 0, 0) scale(1.025);
+  }
+  36% {
+    transform: translate3d(5px, 0, 0) scale(1.02);
+  }
+  56% {
+    transform: translate3d(-3px, 0, 0) scale(1.01);
+  }
+  76% {
+    transform: translate3d(2px, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-hp-damage-vignette {
+  animation: hpDamageVignetteFlash 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity;
+}
+
+.animate-hp-damage-banner {
+  animation: hpDamageBannerPop 1450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-hp-bar-hit {
+  animation: hpBarHitJolt 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+

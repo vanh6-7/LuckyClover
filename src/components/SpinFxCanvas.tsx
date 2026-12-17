@@ -583,6 +583,30 @@ function pickDeityParticleVisual(
         gravity: 200,
         upBoost: 85,
       };
+    case 'aegis_bulwark':
+      return {
+        kind: index % 3 === 2 ? 'star' : 'prism',
+        color: index % 2 === 0 ? '#06B6D4' : '#FEF08A',
+        gravity: 110,
+        upBoost: 88,
+        swayAmp: 12,
+      };
+    case 'vaelor_bloodrage':
+      return {
+        kind: index % 2 === 0 ? 'slash' : 'flame',
+        color: index % 2 === 0 ? '#E11D48' : '#FDA4AF',
+        gravity: 80,
+        upBoost: 100,
+        swayAmp: 14,
+      };
+    case 'horsemen_charge':
+      return {
+        kind: index % 3 === 0 ? 'prism' : 'slash',
+        color: index % 2 === 0 ? '#E2E8F0' : '#DC2626',
+        gravity: 95,
+        upBoost: 110,
+        swayAmp: 10,
+      };
   }
 }
 

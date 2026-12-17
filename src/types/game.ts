@@ -29,6 +29,9 @@ export type TraitId =
   | 'contraband'
   | 'blessed'
   | 'doomsday_dice'
+  | 'aegis'
+  | 'bloodfury'
+  | 'four_horsemen'
   | 'exorcist'
   | 'archfiend'
   | 'sovereign';
@@ -47,7 +50,10 @@ export type PatternId =
   | 'wings'
   | 'eye'
   | 'frame'
-  | 'jackpot';
+  | 'jackpot'
+  | 'l_corner'
+  | 'l_small'
+  | 'l_grand';
 
 export type AugmentTier = 'silver' | 'gold' | 'prismatic';
 
@@ -106,6 +112,8 @@ export interface PatternDef {
   description: string;
   baseValue: number;
   tier: 'basic' | 'advanced' | 'grand' | 'jackpot';
+  /** If set, this pattern is exclusive to the given trait (e.g. L-shape patterns for four_horsemen) */
+  exclusiveTrait?: TraitId;
   previewCells: PatternCoord[];
   instances: PatternCoord[][];
 }
@@ -130,6 +138,8 @@ export interface CharmDef {
   name: string;
   rarity: Rarity;
   cost: number; // Ticket cost
+  /** Optional direct HP cost to purchase (can be pure HP when cost=0, or hybrid Ticket + HP) */
+  hpCost?: number;
   traits: TraitId[];
   description: string;
   consumable?: boolean;
@@ -230,6 +240,8 @@ export interface DeityDef {
   questDescription: string;
   questTarget: number;
   questUnit: string;
+  /** Trait breakpoint bonus granted when awakened (defaults to 2; Thanatos-IV grants 1) */
+  traitBonus?: number;
   powerName: string;
   powerSummary: string;
   animationStyle:
@@ -249,6 +261,9 @@ export interface DeityDef {
     | 'kraken_cannon'
     | 'seraphiel_beam'
     | 'azathoth_dice'
+    | 'aegis_bulwark'
+    | 'vaelor_bloodrage'
+    | 'horsemen_charge'
     | 'michaelis_purge'
     | 'lucifer_inferno'
     | 'imperator_crown';
@@ -267,6 +282,9 @@ export interface DeityProgress {
   blackCoinsSpent: number; // contraband (100)
   blessedPatternsHit: number; // blessed (28)
   doomsdayCellsConverted: number; // doomsday_dice (90)
+  aegisShieldGained: number; // aegis (180)
+  bloodfuryHpLost: number; // bloodfury (90)
+  horsemenLPatternsHit: number; // four_horsemen (45)
   exorcistSixesPurged: number; // exorcist (10)
   archfiend666Reversed: number; // archfiend (2)
   sovereignDeadlinesCleared: number; // sovereign (5)
@@ -318,6 +336,8 @@ export interface SpinResult {
   blackCoinsGained: number;
   /** Exact coin gain (positive) or loss (negative) from 6-6-6 trigger */
   sixSixSixCoinDelta?: number;
+  /** HP lost on this spin (13 when non-reversed 6-6-6 triggers) */
+  sixHpDamage?: number;
   /** Fortune RNG roll multiplier applied on winning spins (1 if inactive) */
   fortuneMultiplier?: number;
   /** Doomsday Dice (Xúc Xắc Tận Thế) roll & converted non-pattern cells metadata */
@@ -337,6 +357,10 @@ export interface SpinResult {
   /** Boss Chaos Die roll (1-6) & payout multiplier when fighting dice_chaos bosses */
   bossChaosRoll?: number;
   bossChaosMultiplier?: number;
+  /** Shield gained during this spin (e.g. from Aegis-Prime deity or charms) */
+  shieldGained?: number;
+  /** HP healed during this spin (e.g. from Vaelor bloodfury deity) */
+  hpHealed?: number;
 }
 
 export interface ActiveTraitState {
@@ -454,6 +478,27 @@ export interface ComputedStats {
   doomsdayJackpotBonus: number; // Extra multiplicative bonus on JACKPOT payouts (e.g. 0.5 = +50%)
   doomsdayTopSymbol: CoreSymbolId; // Highest-weight symbol currently targeted by Doomsday Dice
   multiTraitBoost: number; // +N count added to every multi-tier trait with >=3 unique charms
+  // HP & Shield mechanics (Thánh Giáp & Cuồng Huyết)
+  maxHp: number;
+  maxShield: number;
+  effectiveHp: number;
+  missingHp: number;
+  currentShield: number;
+  shieldPerDeadline: number;
+  shieldPerRound: number;
+  healOnPayoff: number;
+  hpCostDiscount: number; // 0..0.75 discount on HP-cost charm purchases
+  hpDamageReduction: number; // 0..0.75 reduction on HP damage from 6-6-6 & unpaid debt
+  aegisTier: number; // 0..5
+  bloodfuryTier: number; // 0..5
+  aegisCurrentHpBonusSym: number;
+  aegisCurrentHpBonusPat: number;
+  bloodfuryMissingHpBonusSym: number;
+  bloodfuryMissingHpBonusPat: number;
+  // Four Horsemen (Tứ Mã — L-shape exclusive mode)
+  fourHorsemenTier: number; // 0..4
+  fourHorsemenActive: boolean;
+  hasObsidianWarhorse: boolean;
   unlockedDeities: TraitId[];
   activeTraits: ActiveTraitState[];
 }
@@ -463,4 +508,28 @@ export interface BestRunRecord {
   highestBossDefeated: number;
   highestSingleSpin: number;
   victories: number;
+}
+
+export interface UnpaidDebtPenalty {
+  missingDebt: number;
+  missingRatio: number;
+  missingPercentExact: number;
+  missingPercentLabel: string;
+  /** Raw HP damage after damage reduction, before shield absorption */
+  rawHpLoss: number;
+  /** Damage absorbed by current Shield */
+  shieldAbsorbed: number;
+  /** Remaining Shield after absorption */
+  remainingShield: number;
+  /** Actual HP lost after Shield absorption */
+  hpLoss: number;
+  remainingHp: number;
+  isLethal: boolean;
+}
+
+export interface GameOverDetails {
+  reason: 'six_six_six' | 'unpaid_debt';
+  hpLoss: number;
+  missingDebt?: number;
+  missingPercentLabel?: string;
 }

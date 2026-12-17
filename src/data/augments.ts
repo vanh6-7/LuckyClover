@@ -146,6 +146,30 @@ export const AUGMENTS: AugmentDef[] = [
     detail: '+1 NL Nút Đỏ · Sạc đầy ngay · +0.25× KH',
     iconKey: 'battery',
   },
+  {
+    id: 'silver_iron_ward',
+    name: 'Tấm Giáp Khởi Nguyên',
+    tier: 'silver',
+    description: 'Tăng +15 Máu tối đa, tạo ngay +20 Khiên và cộng +8 Khiên mỗi Kỳ hạn mới.',
+    detail: '+15 Máu tối đa · +20 Khiên ngay · +8 Khiên/Kỳ',
+    iconKey: 'ironward',
+  },
+  {
+    id: 'silver_blood_dividend',
+    name: 'Cổ Tức Huyết Mạch',
+    tier: 'silver',
+    description: 'Hiến ngay 10 Máu (tối thiểu còn 1 HP) để nhận +4 Ticket và mỗi 10 Máu đã mất cộng +0.28× Ký hiệu.',
+    detail: '-10 Máu ngay · +4 Ticket · +0.28× KH / 10 Máu mất',
+    iconKey: 'blooddividend',
+  },
+  {
+    id: 'silver_vital_spring',
+    name: 'Suối Nguồn Sinh Lực',
+    tier: 'silver',
+    description: 'Hồi ngay +25 Máu · Tự hồi +6 Máu sau mỗi Kỳ hạn trả đủ nợ và mỗi 10 Máu hiện tại cộng +0.14× Pattern.',
+    detail: '+25 Máu ngay · +6 Máu/Kỳ · +0.14× Pat / 10 Máu hiện tại',
+    iconKey: 'vitalspring',
+  },
 
   // ============ GOLD (17 Augments) - Moderate Power & Synergy ============
   {
@@ -283,6 +307,30 @@ export const AUGMENTS: AugmentDef[] = [
     description: 'Cộng +2 lượt quay mỗi Hiệp, +1.35× Hệ số Pattern và tăng +20% Ticket hoàn trả khi bán Bùa.',
     detail: '+2 Lượt/Hiệp · +1.35× Pattern · +20% Hoàn Ticket bán',
     iconKey: 'chronos',
+  },
+  {
+    id: 'gold_aegis_fortress',
+    name: 'Pháo Đài Thánh Giáp',
+    tier: 'gold',
+    description: '+30 Máu tối đa, +20 Khiên/Kỳ hạn & +6 Khiên cuối Hiệp · Mỗi 10 điểm Khiên hiện có cộng +0.50× Ký hiệu & +0.40× Pattern.',
+    detail: '+30 Máu tối đa · +20 Khiên/Kỳ · +0.50× KH / 10 Khiên',
+    iconKey: 'aegisfortress',
+  },
+  {
+    id: 'gold_berserker_pact',
+    name: 'Huyết Khế Cuồng Chiến',
+    tier: 'gold',
+    description: 'Mỗi 10 Máu đã mất cộng +0.95× Ký hiệu, +0.76× Pattern & +5 May Mắn · Khi Máu ≤ 50% cộng thêm +1 lượt quay mỗi Hiệp.',
+    detail: '+0.95× KH & +0.76× Pat / 10 Máu mất · +1 Lượt khi ≤50% HP',
+    iconKey: 'berserkerpact',
+  },
+  {
+    id: 'gold_blood_market_vip',
+    name: 'Khách VIP Huyết Quán',
+    tier: 'gold',
+    description: 'Giảm 40% lượng Máu tiêu hao khi mua Bùa bằng Máu · Hồi ngay +20 Máu · Mở thêm +1 Ô Bùa & +1.25× Ký hiệu.',
+    detail: '-40% Giá Máu Shop · +20 Máu ngay · +1 Ô Bùa · +1.25× KH',
+    iconKey: 'bloodvip',
   },
 
   // ============ PRISMATIC (23 Augments) - Extreme Power & Extreme Risks ============
@@ -469,6 +517,30 @@ export const AUGMENTS: AugmentDef[] = [
     description: 'Cộng +8.00× Ký hiệu, +8.00× Pattern, +40 May Mắn, +1 ô chứa Bùa và +3 lượt quay mỗi Hiệp',
     detail: '+8.00× KH · +8.00× Pat · +40 Luck · +1 Ô · +3 Lượt',
     iconKey: 'chaoscrown',
+  },
+  {
+    id: 'prismatic_immortal_citadel',
+    name: 'Thành Trì Bất Tử',
+    tier: 'prismatic',
+    description: '+50 Máu tối đa, hồi đầy 100% Máu & tạo ngay +45 Khiên · +30 Khiên/Kỳ · Mỗi 10 Máu hiện tại cộng +0.70× KH & +0.56× Pat · Giảm 50% sát thương Máu từ 6-6-6 & thiếu nợ.',
+    detail: '+50 Max HP · Đầy Máu & +45 Khiên · -50% Sát thương Máu',
+    iconKey: 'immortalcitadel',
+  },
+  {
+    id: 'prismatic_crimson_ascension',
+    name: 'Thăng Hoa Huyết Thần',
+    tier: 'prismatic',
+    description: 'Đưa Máu hiện tại xuống còn 35% (tối thiểu 15 HP) & tạo ngay +35 Khiên · Mỗi 10 Máu đã mất cộng +2.50× KH, +2.00× Pat & +12 Luck · Nhân ×1.65 tổng thưởng cuối khi Máu ≤ 50%.',
+    detail: 'Còn 35% HP & +35 Khiên · +2.50× KH / 10 Máu mất · ×1.65',
+    iconKey: 'crimsonascension',
+  },
+  {
+    id: 'prismatic_soul_forged_vault',
+    name: 'Kho Báu Rèn Hồn',
+    tier: 'prismatic',
+    description: 'Mở ngay +2 Ô Bùa & nhận +5 Ticket · Giảm -20 Máu tối đa · Tự hồi +10 Máu & +15 Khiên sau mỗi Kỳ hạn · +5.80× Ký hiệu & +4.60× Pattern.',
+    detail: '+2 Ô Bùa · +5T · -20 Max HP · +10 HP & +15 Khiên/Kỳ',
+    iconKey: 'soulforgedvault',
   },
 ];
 

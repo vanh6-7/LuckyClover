@@ -474,6 +474,43 @@ export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
           <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
         </svg>
       );
+    case 'aegis':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            d="M12 3L4.5 6.2V12.2C4.5 16.8 7.8 20.1 12 21.5C16.2 20.1 19.5 16.8 19.5 12.2V6.2L12 3Z"
+            fill="currentColor"
+            fillOpacity="0.24"
+            strokeLinejoin="round"
+          />
+          <path d="M12 7.5V16.5M8.5 11.5H15.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bloodfury':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            d="M12 3C12 3 6 10.2 6 14.5C6 18 8.7 21 12 21C15.3 21 18 18 18 14.5C18 10.2 12 3 12 3Z"
+            fill="currentColor"
+            fillOpacity="0.28"
+            strokeLinejoin="round"
+          />
+          <path d="M10 14.5L12 11.5L14 14.5L12 17.5Z" fill="currentColor" />
+        </svg>
+      );
+    case 'four_horsemen':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            d="M7 20H18L16.8 14.2C17.8 12.2 18.2 9.4 16.5 6.8L14.5 4L12.5 5.6C10.5 5.4 8.2 6.6 6.8 8.6L5.5 11.4L8.5 12.2L10.4 10.4C10.2 12.6 8.4 14.4 7 16.5V20Z"
+            fill="currentColor"
+            fillOpacity="0.26"
+            strokeLinejoin="round"
+          />
+          <circle cx="11.2" cy="8.2" r="1" fill="currentColor" />
+          <path d="M5.5 20H19.5" strokeLinecap="round" />
+        </svg>
+      );
     case 'exorcist':
       return (
         <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2">

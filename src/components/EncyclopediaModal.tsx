@@ -22,7 +22,7 @@ import {
   MAX_LEVEL,
   TOTAL_BOSSES,
 } from '../data/deadlines';
-import { PATTERN_DISPLAY_LIST } from '../data/patterns';
+import { isLShapePattern, PATTERN_DISPLAY_LIST } from '../data/patterns';
 import { SYMBOL_LIST } from '../data/symbols';
 import { TRAITS, TRAIT_LIST } from '../data/traits';
 import { DEITY_LIST, evaluateDeityQuestStatus } from '../data/deities';
@@ -59,6 +59,8 @@ import {
   Skull,
   Flame,
   RotateCcw,
+  Heart,
+  Shield,
 } from 'lucide-react';
 
 export type EncyclopediaTab =
@@ -117,7 +119,7 @@ MiniGrid.displayName = 'MiniGrid';
 
 const TABS: { id: EncyclopediaTab; label: string; icon: React.ReactNode }[] = [
   { id: 'rules', label: 'Ký Hiệu & Số 6', icon: <Flame className="h-3.5 w-3.5" /> },
-  { id: 'patterns', label: '14 Mẫu Hình', icon: <Grid3X3 className="h-3.5 w-3.5" /> },
+  { id: 'patterns', label: `Mẫu Hình (${PATTERN_DISPLAY_LIST.length})`, icon: <Grid3X3 className="h-3.5 w-3.5" /> },
   { id: 'charms', label: `Bùa (${CHARMS.length})`, icon: <Sparkles className="h-3.5 w-3.5" /> },
   { id: 'traits', label: `Tộc Hệ (${TRAIT_LIST.length})`, icon: <Zap className="h-3.5 w-3.5" /> },
   { id: 'deities', label: `Thần (${DEITY_LIST.length})`, icon: <Crown className="h-3.5 w-3.5" /> },
@@ -237,9 +239,18 @@ const CharmCard = memo(({ charm, isOwned }: { charm: CharmDef; isOwned: boolean 
               </div>
             </div>
           </div>
-          <span className="font-mono-num text-xs font-bold text-[#4ADE80] shrink-0">
-            {charm.cost}T
-          </span>
+          <div className="inline-flex items-center gap-1 font-mono-num text-xs font-bold shrink-0">
+            {charm.cost > 0 && <span className="text-[#4ADE80]">{charm.cost}T</span>}
+            {charm.cost > 0 && (charm.hpCost ?? 0) > 0 && (
+              <span className="text-slate-500">+</span>
+            )}
+            {(charm.hpCost ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-rose-300">
+                <Heart className="h-3 w-3 fill-rose-400/50" />
+                {charm.hpCost} HP
+              </span>
+            )}
+          </div>
         </div>
 
         <p className="mt-2.5 text-xs leading-relaxed text-slate-300">{charm.description}</p>
@@ -434,7 +445,7 @@ const DeityCard = memo(
                     {deity.name}
                   </h4>
                   <span className="font-mono-num text-[10px] font-bold text-emerald-300">
-                    +2 {trait.name}
+                    +{deity.traitBonus ?? 2} {trait.name}
                   </span>
                 </div>
                 <div className="text-xs text-slate-300 font-medium">{deity.title}</div>
@@ -739,7 +750,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
               <p className="text-xs text-slate-400">
                 {currentDeadline > 0
                   ? `Đang ở Kỳ hạn ${currentDeadline} · Cấp ${currentLevel} · Đang đeo ${ownedCharmIds.length} Bùa · Sở hữu ${ownedAugmentIds.length} Lõi`
-                  : `Tra cứu toàn bộ Ký hiệu · 14 Mẫu Hình · ${CHARMS.length} Bùa · ${TRAIT_LIST.length} Tộc Hệ · ${DEITY_LIST.length} Vị Thần · ${AUGMENTS.length} Lõi · ${TOTAL_BOSSES} Boss`}
+                  : `Tra cứu toàn bộ Ký hiệu · ${PATTERN_DISPLAY_LIST.length} Mẫu Hình · ${CHARMS.length} Bùa · ${TRAIT_LIST.length} Tộc Hệ · ${DEITY_LIST.length} Vị Thần · ${AUGMENTS.length} Lõi · ${TOTAL_BOSSES} Boss`}
               </p>
             </div>
           </div>
@@ -782,6 +793,97 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
           {/* ============== TAB 1: RULES, SYMBOLS & 6-6-6 ============== */}
           {activeTab === 'rules' && (
             <div className="space-y-6">
+              {/* 100 HP Survival & Debt Penalty Guide */}
+              <div className="rounded-xl border border-rose-500/45 bg-gradient-to-br from-[#190B12] to-[#0E131D] p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+                      Cơ Chế Sinh Tồn Mới · Khởi Đầu 100/100 Máu
+                    </div>
+                    <h3 className="mt-0.5 font-display text-lg font-bold text-rose-50">
+                      Hệ Thống Máu (HP), Phạt Thiếu Nợ &amp; Sát Thương 6-6-6
+                    </h3>
+                  </div>
+                  <div className="rounded-lg border border-rose-400/40 bg-[#12070D] px-3 py-1.5 font-mono-num text-xs font-bold text-rose-200">
+                    Máu khởi đầu: 100 / 100 HP · Thua khi về 0 HP
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed text-slate-200">
+                  <div className="rounded-lg border border-white/10 bg-[#0B0F17] p-3.5 space-y-1">
+                    <div className="font-bold text-amber-300">1. Phạt Cuối Kỳ Hạn Thiếu Nợ</div>
+                    <p className="text-[11px] text-slate-300">
+                      Sau hết 3 hiệp mà chưa đủ Xu trả nợ, bạn <strong>không thua ngay</strong> nếu còn đủ
+                      Máu: hệ thống trừ thẳng{' '}
+                      <strong className="text-rose-300">phần trăm Máu tương ứng với phần trăm nợ còn thiếu</strong>{' '}
+                      (làm tròn gần nhất, tối thiểu 1 Máu), thu hồi Xu đang có và chuyển sang kỳ hạn mới với{' '}
+                      <strong className="font-mono-num text-amber-200">0 Φ</strong>.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-white/10 bg-[#0B0F17] p-3.5 space-y-1">
+                    <div className="font-bold text-rose-300">2. Lời Nguyền 6-6-6 (-13 Máu)</div>
+                    <p className="text-[11px] text-slate-300">
+                      Mỗi lần 3 ô giữa rơi đúng <strong className="text-rose-300">6-6-6</strong>, ngoài việc
+                      bị mất % tiền vừa quay trong hiệp, bạn chịu thêm{' '}
+                      <strong className="font-mono-num text-rose-200">-13 Máu</strong>. Nếu kích hoạt{' '}
+                      <strong className="text-emerald-300">Đảo Ngược 6-6-6</strong>, bạn được miễn trừ hoàn toàn
+                      sát thương Máu!
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-white/10 bg-[#0B0F17] p-3.5 space-y-1">
+                    <div className="font-bold text-cyan-300">3. Lật Kèo Khi Còn 0 Φ</div>
+                    <p className="text-[11px] text-slate-300">
+                      Sau khi chịu phạt nợ để sống sót sang kỳ mới với <strong>0 Φ</strong>, bạn có thể bấm{' '}
+                      <strong className="text-amber-300">Tín Dụng (0 Φ)</strong> để quay miễn phí kiếm vốn hoặc{' '}
+                      <strong>Bán Bùa</strong> xoay bài. Riêng Boss Chung Kết Kỳ hạn 52 nếu thiếu nợ vẫn phải
+                      tái đấu cho tới khi thắng.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed text-slate-200">
+                  <div className="rounded-lg border border-cyan-400/30 bg-[#071520] p-3.5 space-y-1">
+                    <div className="inline-flex items-center gap-1.5 font-bold text-cyan-300">
+                      <Shield className="h-3.5 w-3.5" />
+                      <span>Tộc Thánh Giáp · Khiên &amp; Máu Hiện Tại</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      <strong>Khiên (Shield)</strong> hấp thụ trực tiếp sát thương từ <strong>6-6-6</strong> và{' '}
+                      <strong>Phạt Thiếu Nợ</strong> trước khi chạm vào Máu. Tộc Thánh Giáp tạo Khiên đầu kỳ/cuối hiệp,
+                      tăng Máu Tối Đa và tăng Hệ Số tỉ lệ thuận với <strong>số Máu hiện có</strong>.
+                      Có thể mua <strong>Bùa Tiêu Hao</strong> để hồi Máu + tạo Khiên.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-rose-500/35 bg-[#1C0910] p-3.5 space-y-1">
+                    <div className="inline-flex items-center gap-1.5 font-bold text-rose-300">
+                      <Heart className="h-3.5 w-3.5" />
+                      <span>Tộc Cuồng Huyết · Máu Đã Mất &amp; Hiến Tế</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      Tộc Cuồng Huyết khuếch đại sức mạnh tỉ lệ thuận với <strong>lượng Máu đã mất</strong>{' '}
+                      (bùng nổ mạnh khi Máu ≤ 50%). Nhiều Bùa được mua bằng <strong>Máu</strong> hoặc{' '}
+                      <strong>Ticket + Máu</strong> (luôn chừa tối thiểu 1 HP).{' '}
+                      <strong className="text-amber-300">Khế Ước Khoét Hồn</strong> đổi -25 Máu Tối Đa lấy +1 ô Bùa!
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-300/35 bg-[#111726] p-3.5 space-y-1">
+                    <div className="inline-flex items-center gap-1.5 font-bold text-slate-100">
+                      <Grid3X3 className="h-3.5 w-3.5 text-rose-300" />
+                      <span>Tộc Tứ Mã · Độc Quyền Chữ L (1–2–3–★4)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      Gồm 3 Chiến Mã đơn hệ mua hoàn toàn bằng <strong>Máu</strong> (Thường · Rất Hiếm · Huyền Thoại) và Thần{' '}
+                      <strong className="text-amber-300">Thanatos-IV (+1 mốc duy nhất)</strong>. Khi kích hoạt,{' '}
+                      <strong>CHỈ 3 Mẫu Hình Chữ L (L-3 / L-4 / L-5)</strong> được tính tiền — toàn bộ 14 mẫu hình thường bị vô hiệu hóa!
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* 6-6-6 Dedicated Feature Guide */}
               <div className="rounded-xl border border-[#F43F5E]/40 bg-[#1B1014] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -810,10 +912,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         </li>
                         <li>
                           · <strong>Khi tạo thành 6-6-6:</strong> Nếu cả 3 ô giữa cùng hiển thị Số
-                          6, bạn sẽ{' '}
-                          <strong>mất toàn bộ số tiền vừa quay được trong hiệp hiện tại</strong>{' '}
-                          (không mất tiền đã có trước hiệp đó), nhưng{' '}
-                          <strong>vẫn tiếp tục quay các lượt còn lại</strong> của hiệp.
+                          6, bạn bị <strong className="text-[#FB7185]">trừ -13 Máu</strong> và{' '}
+                          <strong>mất số tiền vừa quay được trong hiệp hiện tại</strong>{' '}
+                          (không mất tiền đã có trước hiệp đó). Nếu Máu còn &gt; 0, bạn{' '}
+                          <strong>vẫn tiếp tục quay các lượt còn lại</strong>.
                         </li>
                         <li>
                           · <strong>Khắc chế & Khai thác:</strong> Dùng <em>Chuỗi Hạt Trừ Tà</em>,{' '}
@@ -821,7 +923,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                           <em>Thánh Tẩy</em> để chặn Số 6; hoặc xây đội hình{' '}
                           <strong>Huyết Ấn 666 (mốc 6)</strong> / <strong>Mặt Nạ Tam Lục</strong> /
                           Lõi <strong>Phản Chuyển Định Mệnh 666</strong> để đảo ngược 6-6-6 thành
-                          mưa tiền & Ticket.
+                          mưa tiền, Ticket &amp; <strong>miễn trừ -13 Máu</strong>.
                         </li>
                       </ul>
                     </div>
@@ -979,9 +1081,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   </p>
                   <p>
                     Cuối mỗi hiệp nhận sẵn <strong>1.5% Lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi
-                    qua kỳ mới, Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi.{' '}
-                    <strong>Đặc Quyền:</strong> Trả nợ sớm thưởng ticket và nới rộng trần két kỳ hạn
-                    sau.
+                    qua kỳ mới, Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi. Nếu hết
+                    3 hiệp vẫn thiếu nợ, bạn chịu phạt trừ <strong>% Máu = % nợ còn thiếu</strong> để sống
+                    sót tiếp nếu Máu &gt; 0. <strong>Đặc Quyền:</strong> Trả nợ sớm thưởng ticket và nới rộng
+                    trần két kỳ hạn sau.
                   </p>
                   <div className="grid grid-cols-3 gap-2 pt-1 font-mono-num text-[11px] text-center">
                     <div className="rounded-lg bg-[#080F18] border border-white/8 p-2">
@@ -1110,13 +1213,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
             </div>
           )}
 
-          {/* ============== TAB 2: 14 PATTERNS ============== */}
+          {/* ============== TAB 2: PATTERNS (14 STANDARD + 3 TỨ MÃ L-SHAPE) ============== */}
           {activeTab === 'patterns' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-slate-400">
                 <span>
-                  14 mẫu hình hợp lệ trên bảng 3×5. Mẫu con nằm gọn bên trong mẫu lớn cùng ký hiệu
-                  sẽ không bị tính trùng.
+                  14 mẫu hình chuẩn + 3 Mẫu Hình Chữ L độc quyền Tộc Tứ Mã trên bảng 3×5. Mẫu con
+                  nằm gọn bên trong mẫu lớn cùng ký hiệu sẽ không bị tính trùng.
                 </span>
                 {stats && (
                   <span className="font-mono-num text-[#5EEAD4]">
@@ -1125,21 +1228,40 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 )}
               </div>
 
+              {stats?.fourHorsemenActive && (
+                <div className="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 text-xs text-rose-100">
+                  <strong className="text-rose-300">Chế Độ Tứ Mã Đang Kích Hoạt:</strong> Chỉ 3 Mẫu
+                  Hình Chữ L (L-3, L-4, L-5) được tính tiền — toàn bộ 14 mẫu hình thông thường tạm
+                  thời bị vô hiệu hóa.
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {PATTERN_DISPLAY_LIST.map((p) => {
                   const liveVal = stats ? stats.patternValues[p.id] : p.baseValue;
                   const tStyle = PATTERN_TIER_STYLE[p.tier];
+                  const isL = isLShapePattern(p.id);
+                  const disabledByHorsemen = Boolean(stats?.fourHorsemenActive && !isL);
+                  const lockedUntilHorsemen = Boolean(isL && stats && !stats.fourHorsemenActive);
                   return (
                     <div
                       key={p.id}
-                      className={`flex items-center gap-3.5 rounded-xl border p-3.5 ${tStyle.border} ${tStyle.bg}`}
+                      className={`flex items-center gap-3.5 rounded-xl border p-3.5 transition-opacity ${
+                        isL
+                          ? 'border-slate-300/45 bg-[#121927]'
+                          : `${tStyle.border} ${tStyle.bg}`
+                      } ${disabledByHorsemen ? 'opacity-45 grayscale-[35%]' : lockedUntilHorsemen ? 'opacity-70' : ''}`}
                     >
                       <MiniGrid cells={p.previewCells} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider">
-                          <span className={tStyle.labelColor}>{tStyle.label}</span>
+                          <span className={isL ? 'text-slate-200' : tStyle.labelColor}>
+                            {isL ? 'Độc quyền Tứ Mã' : tStyle.label}
+                          </span>
                           <span className="font-mono-num text-slate-400">
-                            {p.previewCells.length} ô
+                            {disabledByHorsemen
+                              ? 'BỊ KHÓA'
+                              : `${p.previewCells.length} ô`}
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-baseline justify-between gap-2">
@@ -1394,8 +1516,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       Mỗi ván chỉ triệu hồi được tối đa 1 Thần duy nhất
                     </strong>{' '}
                     (vị thần đầu tiên hoàn thành nhiệm vụ sẽ giáng lâm), cộng thẳng{' '}
-                    <strong className="text-emerald-300">+2 mốc Tộc</strong>, bám lấy máy quay và
-                    kích hoạt quyền năng.
+                    <strong className="text-emerald-300">+2 mốc Tộc</strong> (riêng Thần Tứ Mã{' '}
+                    <strong className="text-slate-100">Thanatos-IV</strong> cộng{' '}
+                    <strong className="text-amber-300">+1 mốc</strong>), bám lấy máy quay và kích
+                    hoạt quyền năng.
                   </p>
                 </div>
 

@@ -13,7 +13,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 8, summary: '+7 Giá trị Trái Cây · +8 trọng số · +11.50× Ký hiệu · +8.80× Pattern · +32 May Mắn · +110% thưởng cuối' },
       { count: 10, summary: '+11 Giá trị Trái Cây · +11 trọng số · +20.00× KH · +16.00× Pat · +45 Luck · +210% thưởng cuối' },
       { count: 12, summary: '+16 Giá trị Trái Cây · +16 trọng số · +36.00× KH · +28.00× Pat · +60 Luck · +380% thưởng cuối' },
-      { count: 14, capstone: true, summary: 'TỐI THƯỢNG (Đủ 12 Bùa + Sylvanis): +28 Giá trị Trái Cây · +24 trọng số · +75.00× KH · +60.00× Pat · +85 Luck · +1300% thưởng cuối' },
+      { count: 15, capstone: true, summary: 'TỐI THƯỢNG (Đủ 13 Bùa + Sylvanis): +28 Giá trị Trái Cây · +24 trọng số · +75.00× KH · +60.00× Pat · +85 Luck · +1300% thưởng cuối' },
     ],
   },
   gilded: {
@@ -28,7 +28,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 8, summary: '+15 Giá trị ký hiệu quý (+9/+11/+13/+15 trọng số) · +13.50× KH · +10.80× Pat · +36 Luck · +150% thưởng cuối' },
       { count: 11, summary: '+22 Giá trị ký hiệu quý (+12/+15/+18/+20 trọng số) · +22.00× KH · +17.60× Pat · +50 Luck · +280% thưởng cuối' },
       { count: 14, summary: '+34 Giá trị ký hiệu quý (+16/+20/+22/+26 trọng số) · +42.00× KH · +33.60× Pat · +68 Luck · +450% thưởng cuối' },
-      { count: 18, capstone: true, summary: 'TỐI THƯỢNG (Đủ 16 Bùa + Midas-09): +55 Giá trị ký hiệu quý (+24/+28/+32/+38 trọng số) · +85.0× KH · +68.0× Pat · +100 Luck · +1450% thưởng cuối' },
+      { count: 19, capstone: true, summary: 'TỐI THƯỢNG (Đủ 17 Bùa + Midas-09): +55 Giá trị ký hiệu quý (+24/+28/+32/+38 trọng số) · +85.0× KH · +68.0× Pat · +100 Luck · +1450% thưởng cuối' },
     ],
   },
   geometer: {
@@ -43,7 +43,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 8, summary: '+14.00× Ký hiệu · +24.00× Pattern · +40 Luck · +22.0 mọi Pattern ≥ 4 ô & Jackpot · +210% thưởng cuối' },
       { count: 10, summary: '+22.00× KH · +38.00× Pat · +55 Luck · +38.0 mọi Pattern ≥ 4 ô & Jackpot · +350% thưởng cuối' },
       { count: 13, summary: '+42.00× KH · +68.00× Pat · +70 Luck · +72.0 mọi Pattern ≥ 4 ô & Jackpot · +650% thưởng cuối' },
-      { count: 16, capstone: true, summary: 'TỐI THƯỢNG (Đủ 14 Bùa + Euclidon): +85.0× KH · +140.0× Pat · +95 Luck · +140.0 mọi Pattern ≥ 4 ô & Jackpot · +1400% thưởng cuối' },
+      { count: 17, capstone: true, summary: 'TỐI THƯỢNG (Đủ 15 Bùa + Euclidon): +85.0× KH · +140.0× Pat · +95 Luck · +140.0 mọi Pattern ≥ 4 ô & Jackpot · +1400% thưởng cuối' },
     ],
   },
   fortune: {
@@ -58,7 +58,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 8, summary: '+60 May Mắn · +18.00× K.hiệu · +14.40× Pattern · +3 Cỏ/K.Cương & +4 Số 7 · 35% +1T · +200% thưởng cuối · Định Mệnh: 50% ×3.40 / 50% ×0.85' },
       { count: 11, summary: '+85 Luck · +32.00× KH · +25.60× Pat · +5 Cỏ/K.Cương & +7 Số 7 · 50% +1T · +380% thưởng cuối · Định Mệnh CRIT ×4.10' },
       { count: 15, summary: '+115 Luck · +60.00× KH · +48.00× Pat · +7 Cỏ/K.Cương & +10 Số 7 · 65% +1T · +750% thưởng cuối · Định Mệnh CRIT ×5.00' },
-      { count: 19, capstone: true, summary: 'TỐI THƯỢNG (Đủ 17 Bùa + Tyche-X): +160 Luck · +120.0× KH · +96.0× Pat · +12 Cỏ/K.Cương & +16 Số 7 · 90% +1T · +1600% thưởng cuối · Định Mệnh CRIT ×6.50' },
+      { count: 20, capstone: true, summary: 'TỐI THƯỢNG (Đủ 18 Bùa + Tyche-X): +160 Luck · +120.0× KH · +96.0× Pat · +12 Cỏ/K.Cương & +16 Số 7 · 90% +1T · +1600% thưởng cuối · Định Mệnh CRIT ×6.50' },
     ],
   },
   clockwork: {
@@ -72,10 +72,9 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 6, summary: '+4 lượt quay/Hiệp · +3 NL Nút Đỏ · +8.00× Ký hiệu · +6.40× Pattern · +20 Luck · +100% thưởng cuối' },
       { count: 9, summary: '+6 lượt quay/Hiệp · +4 NL Nút Đỏ · +18.00× KH · +14.40× Pat · +35 Luck · +250% thưởng cuối' },
       { count: 12, summary: '+8 lượt quay/Hiệp · +5 NL Nút Đỏ · +38.00× KH · +30.40× Pat · +55 Luck · +550% thưởng cuối' },
-      { count: 16, capstone: true, summary: 'TỐI THƯỢNG (Đủ 14 Bùa + Chronos-Prime): +12 lượt quay/Hiệp · +7 NL Nút Đỏ · +85.0× KH · +68.0× Pat · +80 Luck · +1350% thưởng cuối' },
+      { count: 17, capstone: true, summary: 'TỐI THƯỢNG (Đủ 15 Bùa + Chronos-Prime): +12 lượt quay/Hiệp · +7 NL Nút Đỏ · +85.0× KH · +68.0× Pat · +80 Luck · +1350% thưởng cuối' },
     ],
   },
-  // THƯƠNG BUÔN BỊ NEFT RẤT MẠNH LÃI SUẤT VÀ TRẦN THƯỞNG CUỐI
   tycoon: {
     id: 'tycoon',
     name: 'Thương Buôn',
@@ -87,7 +86,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 6, summary: 'Lãi +15% Xu · Giảm 32% XP & Shop · +2T trả sớm · Trần Két 65% Nợ kế · +3 mọi Ký hiệu · +18.5× KH · +14.8× Pat · +32 Luck · +180% thưởng cuối' },
       { count: 9, summary: 'Lãi +22% Xu · Giảm 42% XP & Shop · +3T trả sớm · Trần Két 90% Nợ kế · +6 mọi Ký hiệu · +38.0× KH · +30.4× Pat · +48 Luck · +350% thưởng cuối' },
       { count: 12, summary: 'Lãi +30% Xu · Giảm 55% XP & Shop · +4T trả sớm · Trần Két 125% Nợ kế · +10 mọi Ký hiệu · +72.0× KH · +57.6× Pat · +66 Luck · +680% thưởng cuối' },
-      { count: 15, capstone: true, summary: 'TỐI THƯỢNG (Đủ 13 Bùa + Plutus-Rex): Lãi +45% Xu · Giảm 65% XP & Shop · +5T trả sớm · Trần Két 180% Nợ kế · +18 mọi KH · +110× KH · +88× Pat · +95 Luck · +1500% thưởng cuối' },
+      { count: 16, capstone: true, summary: 'TỐI THƯỢNG (Đủ 14 Bùa + Plutus-Rex): Lãi +45% Xu · Giảm 65% XP & Shop · +5T trả sớm · Trần Két 180% Nợ kế · +18 mọi KH · +110× KH · +88× Pat · +95 Luck · +1500% thưởng cuối' },
     ],
   },
   cursed: {
@@ -100,8 +99,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 4, summary: '+7.50× Ký hiệu & +6.00× Pattern · +22 May Mắn · Chịu thêm 12% thuế' },
       { count: 6, summary: '+22.50× Ký hiệu & +18.00× Pattern · +42 May Mắn · +280% thưởng cuối · Chịu thêm 16% thuế' },
       { count: 8, summary: '+48.00× KH & +38.40× Pat · +60 Luck · +520% thưởng cuối · Chịu thêm 22% thuế' },
-      { count: 10, summary: '+85.0× KH & +68.00× Pat · +80 Luck · +980% thưởng cuối · Chịu thêm 28% thuế' },
-      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Baal-Vex): +145.0× KH & +116.0× Pat · +110 Luck · +1600% thưởng cuối · Chịu thêm 35% thuế' },
+      { count: 11, summary: '+85.0× KH & +68.00× Pat · +80 Luck · +980% thưởng cuối · Chịu thêm 28% thuế' },
+      { count: 15, capstone: true, summary: 'TỐI THƯỢNG (Đủ 13 Bùa + Baal-Vex): +145.0× KH & +116.0× Pat · +110 Luck · +1600% thưởng cuối · Chịu thêm 35% thuế' },
     ],
   },
   hex666: {
@@ -115,7 +114,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 6, summary: '+4.0% Số 6 (KH10+) · +85.0× KH (+3.00×/Số 6) · +68.0× Pat (+2.40×/Số 6) · +65 Luck · +950% thưởng cuối · ĐẢO NGƯỢC 6-6-6' },
       { count: 8, summary: '+5.5% Số 6 (KH10+) · +145.0× KH (+4.50×/Số 6) · +116.0× Pat (+3.60×/Số 6) · +85 Luck · +1550% thưởng cuối · ĐẢO NGƯỢC 6-6-6' },
       { count: 10, summary: '+7.0% Số 6 (KH10+) · +245.0× KH (+7.50×/Số 6) · +196.0× Pat (+6.00×/Số 6) · +110 Luck · +2650% thưởng cuối · ĐẢO NGƯỢC 6-6-6' },
-      { count: 12, capstone: true, summary: 'TỐI THƯỢNG (Đủ 10 Bùa + Abaddon-666): +9.0% Số 6 · +450.0× KH (+12.0×/Số 6) · +360.0× Pat (+9.60×/Số 6) · +145 Luck · +5000% thưởng cuối · ĐẢO NGƯỢC 6-6-6' },
+      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Abaddon-666): +9.0% Số 6 · +450.0× KH (+12.0×/Số 6) · +360.0× Pat (+9.60×/Số 6) · +145 Luck · +5000% thưởng cuối · ĐẢO NGƯỢC 6-6-6' },
     ],
   },
   scholar: {
@@ -128,7 +127,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 4, summary: 'Giảm 25% giá XP · +4 XP/Kỳ hạn · +5.50× KH (+0.50×/Cấp) · +4.40× Pat (+0.40×/Cấp) · +2.0 Luck/Cấp' },
       { count: 6, summary: 'Giảm 45% giá XP · +7 XP/Kỳ hạn · +12.0× KH (+1.00×/Cấp) · +9.60× Pat (+0.80×/Cấp) · +3.5 Luck/Cấp · +200% thưởng cuối' },
       { count: 8, summary: 'Giảm 55% giá XP · +12 XP/Kỳ hạn · +28.0× KH (+2.20×/Cấp) · +22.4× Pat (+1.76×/Cấp) · +5.0 Luck/Cấp · +500% thưởng cuối' },
-      { count: 11, capstone: true, summary: 'TỐI THƯỢNG (Đủ 9 Bùa + Thoth-AI): Giảm 70% giá XP · +20 XP/Kỳ hạn · +75.0× KH (+6.0×/Cấp) · +60.0× Pat (+4.8×/Cấp) · +8.0 Luck/Cấp · +1450% thưởng cuối' },
+      { count: 12, capstone: true, summary: 'TỐI THƯỢNG (Đủ 10 Bùa + Thoth-AI): Giảm 70% giá XP · +20 XP/Kỳ hạn · +75.0× KH (+6.0×/Cấp) · +60.0× Pat (+4.8×/Cấp) · +8.0 Luck/Cấp · +1450% thưởng cuối' },
     ],
   },
   alchemist: {
@@ -142,11 +141,11 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 6, summary: '+10.5× Ký hiệu (+1.80×/Lõi), +8.40× Pattern (+1.44×/Lõi), +16 (+5/Lõi) Luck · +4 mọi Ký hiệu · +180% thưởng cuối' },
       { count: 8, summary: '+22.0× KH (+3.60×/Lõi), +17.6× Pat (+2.88×/Lõi), +28 (+8/Lõi) Luck · +8 mọi Ký hiệu · +400% thưởng cuối' },
       { count: 10, summary: '+45.0× KH (+6.50×/Lõi), +36.0× Pat (+5.20×/Lõi), +45 (+11/Lõi) Luck · +12 mọi Ký hiệu · +820% thưởng cuối' },
-      { count: 12, capstone: true, summary: 'TỐI THƯỢNG (Đủ 10 Bùa + Hermes-Core): +95.0× KH (+12.5×/Lõi), +76.0× Pat (+10.0×/Lõi), +75 (+16/Lõi) Luck · +20 mọi KH · +1950% thưởng cuối' },
+      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Hermes-Core): +95.0× KH (+12.5×/Lõi), +76.0× Pat (+10.0×/Lõi), +75 (+16/Lõi) Luck · +20 mọi KH · +1950% thưởng cuối' },
     ],
   },
 
-  // ============ 6 SPECIAL MECHANIC TRAITS ============
+  // ============ 8 SPECIAL MECHANIC TRAITS ============
   ambush: {
     id: 'ambush',
     name: 'Phục Kích',
@@ -157,7 +156,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 4, summary: '+6.50× K.hiệu · +5.20× Pattern · Mỗi lượt trượt +18 Luck & +2.4× bùng nổ · 28% hoàn +1 lượt khi trượt' },
       { count: 6, summary: '+19.50× K.hiệu · +15.60× Pattern · +235% thưởng cuối · +28 Luck & +3.8× bùng nổ/trượt · 42% hoàn lượt · Giữ 50% chuỗi' },
       { count: 8, summary: '+45.00× KH · +36.00× Pat · +560% thưởng cuối · +42 Luck & +6.5× bùng nổ/trượt · 55% hoàn lượt · Giữ 70% chuỗi' },
-      { count: 10, capstone: true, summary: 'TỐI THƯỢNG (Đủ 8 Bùa + Nyx-Shadow): +110.0× KH · +88.0× Pat · +1550% thưởng cuối · +65 Luck & +12.0× bùng nổ/trượt · 70% hoàn lượt · Giữ 90% chuỗi' },
+      { count: 11, capstone: true, summary: 'TỐI THƯỢNG (Đủ 9 Bùa + Nyx-Shadow): +110.0× KH · +88.0× Pat · +1550% thưởng cuối · +65 Luck & +12.0× bùng nổ/trượt · 70% hoàn lượt · Giữ 90% chuỗi' },
     ],
   },
   harmony: {
@@ -171,7 +170,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 6, summary: '+22.0× KH, +17.6× Pat · Mỗi Tộc/Hệ kích hoạt +14.5× KH, +11.6× Pat, +15 Luck · +220% (+80%/tộc) thưởng cuối' },
       { count: 8, summary: '+45.0× KH, +36.0× Pat · Mỗi Tộc/Hệ kích hoạt +28.0× KH, +22.4× Pat, +22 Luck · +450% (+140%/tộc) thưởng cuối' },
       { count: 10, summary: '+85.0× KH, +68.0× Pat · Mỗi Tộc/Hệ kích hoạt +48.0× KH, +38.4× Pat, +32 Luck · +850% (+240%/tộc) thưởng cuối' },
-      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Orpheus-∞): +160× KH, +128× Pat · Mỗi Tộc/Hệ kích hoạt +95× KH, +76× Pat, +45 Luck · +1600% (+480%/tộc) thưởng cuối' },
+      { count: 14, capstone: true, summary: 'TỐI THƯỢNG (Đủ 12 Bùa + Orpheus-∞): +160× KH, +128× Pat · Mỗi Tộc/Hệ kích hoạt +95× KH, +76× Pat, +45 Luck · +1600% (+480%/tộc) thưởng cuối' },
     ],
   },
   tribute: {
@@ -184,7 +183,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 4, summary: 'Tốc độ điểm +33% (+11%/Chuỗi) · +0.20× KH, +0.16× Pat · Hào Quang: +0.12× KH, +0.09× Pat, +1 Luck mỗi 100Đ (tối đa 6 tầng)' },
       { count: 6, summary: 'Tốc độ điểm +60% (+13%/Chuỗi) · +0.40× KH, +0.32× Pat · Hào Quang: +0.20× KH, +0.16× Pat, +1 Luck/100Đ · Giữ ≥450Đ: +8% thưởng cuối' },
       { count: 8, summary: 'Tốc độ điểm +100% (+18%/Chuỗi) · +14.0× KH, +11.2× Pat, +28 Luck · Hào Quang: +0.45× KH, +0.36× Pat, +2 Luck/100Đ · +280% thưởng cuối' },
-      { count: 10, capstone: true, summary: 'TỐI THƯỢNG (Đủ 8 Bùa + Caishen-Vault): Tốc độ điểm +180% (+25%/Chuỗi) · +60.0× KH, +48.0× Pat, +60 Luck · Hào Quang: +1.20× KH, +0.96× Pat, +4 Luck/100Đ · +1050% thưởng cuối' },
+      { count: 11, capstone: true, summary: 'TỐI THƯỢNG (Đủ 9 Bùa + Caishen-Vault): Tốc độ điểm +180% (+25%/Chuỗi) · +60.0× KH, +48.0× Pat, +60 Luck · Hào Quang: +1.20× KH, +0.96× Pat, +4 Luck/100Đ · +1050% thưởng cuối' },
     ],
   },
   contraband: {
@@ -196,8 +195,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 2, summary: 'Mở Vũ Khí Tác Chiến & Hàng Lậu Bậc 1 · +0.40× KH, +0.32× Pat · +1 HHĐ/trúng & Pat≥4 · +3/Hiệp · +8/Boss · +6 Trả sớm' },
       { count: 4, summary: '-10% giá Kho · Mở Bậc 2 (Mỏ Neo & Đại Bác) · +2.50× KH, +2.00× Pat, +10 Luck · +2/trúng & Pat≥4 · +5/Hiệp · +14/Boss · +12 Trả sớm' },
       { count: 6, summary: '-20% giá Kho · Mở Bậc 3 (Khế Ước Đô Đốc) · +8.80× KH, +7.04× Pat, +20 Luck · +110% thưởng cuối · +3/trúng, +4/Pat≥4, +8/Hiệp, +22/Boss, +20 Trả sớm' },
-      { count: 7, summary: '-30% giá Kho · +26.0× KH, +20.8× Pat, +35 Luck · +340% thưởng cuối · +5/trúng, +6/Pat≥4, +14/Hiệp, +34/Boss, +30 Trả sớm' },
-      { count: 9, capstone: true, summary: 'TỐI THƯỢNG (Đủ 7 Bùa + Kraken-Black): -45% giá Kho · +75.0× KH, +60.0× Pat, +65 Luck · +1150% thưởng cuối · +8/trúng, +10/Pat≥4, +24/Hiệp, +55/Boss, +45 Trả sớm' },
+      { count: 8, summary: '-32% giá Kho · +28.0× KH, +22.4× Pat, +38 Luck · +360% thưởng cuối · +5/trúng, +6/Pat≥4, +14/Hiệp, +36/Boss, +32 Trả sớm' },
+      { count: 10, capstone: true, summary: 'TỐI THƯỢNG (Đủ 8 Bùa + Kraken-Black): -45% giá Kho · +75.0× KH, +60.0× Pat, +65 Luck · +1150% thưởng cuối · +8/trúng, +10/Pat≥4, +24/Hiệp, +55/Boss, +45 Trả sớm' },
     ],
   },
   blessed: {
@@ -213,7 +212,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 5, summary: 'Ký hiệu Ban Phước nhận +13 trọng số · +7 Giá trị gốc · +28.00× Ký hiệu · +22.40× Pattern · +35 Luck · +380% thưởng cuối' },
       { count: 6, summary: 'Ký hiệu Ban Phước nhận +18 trọng số · +14 Giá trị gốc · +65.00× Ký hiệu · +52.00× Pattern · +55 Luck · +820% thưởng cuối' },
       { count: 7, summary: 'Ký hiệu Ban Phước nhận +24 trọng số · +22 Giá trị gốc · +115.0× KH · +92.0× Pat · +75 Luck · +1400% thưởng cuối' },
-      { count: 9, capstone: true, summary: 'TỐI THƯỢNG (Đủ 7 Bùa + Seraphiel): Ký hiệu Ban Phước nhận +36 trọng số · +40 Giá trị gốc · +230.0× KH · +184.0× Pat · +110 Luck · +2800% thưởng cuối' },
+      { count: 8, summary: 'Ký hiệu Ban Phước nhận +30 trọng số · +30 Giá trị gốc · +165.0× KH · +132.0× Pat · +92 Luck · +2050% thưởng cuối' },
+      { count: 10, capstone: true, summary: 'TỐI THƯỢNG (Đủ 8 Bùa + Seraphiel): Ký hiệu Ban Phước nhận +38 trọng số · +42 Giá trị gốc · +240.0× KH · +192.0× Pat · +115 Luck · +2900% thưởng cuối' },
     ],
   },
   doomsday_dice: {
@@ -225,7 +225,45 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 3, summary: 'Tung 1 Xúc Xắc (1–6): biến 1–6 ô chưa thuộc Mẫu Hình thành Ký hiệu % cao nhất · +2.0× KH, +1.6× Pat, +10 Luck · +15 Giá trị & +40% thưởng JACKPOT' },
       { count: 5, summary: 'Tung 1 Xúc Xắc (1–6) +2 ô: biến 3–8 ô thành Ký hiệu % cao nhất · +8.5× KH, +6.8× Pat, +22 Luck, +120% thưởng cuối · +40 Giá trị & +120% thưởng JACKPOT' },
       { count: 7, summary: 'Tung 2 Xúc Xắc (2–12 ô): biến 2–12 ô thành Ký hiệu % cao nhất · +22.0× KH, +17.6× Pat, +40 Luck, +300% thưởng cuối · +90 Giá trị & +250% thưởng JACKPOT' },
-      { count: 9, capstone: true, summary: 'TỐI THƯỢNG (Đủ 7 Bùa + Azathoth-D6): Tung 3 Xúc Xắc (mặt tối thiểu 3, 9–18 ô): +75.0× KH, +60.0× Pat, +80 Luck, +1150% thưởng cuối · +220 Giá trị & +700% thưởng JACKPOT' },
+      { count: 10, capstone: true, summary: 'TỐI THƯỢNG (Đủ 8 Bùa + Azathoth-D6): Tung 3 Xúc Xắc (mặt tối thiểu 3, 9–18 ô): +80.0× KH, +64.0× Pat, +85 Luck, +1200% thưởng cuối · +240 Giá trị & +750% thưởng JACKPOT' },
+    ],
+  },
+  aegis: {
+    id: 'aegis',
+    name: 'Thánh Giáp',
+    tagline: 'Tạo Khiên hấp thụ sát thương 6-6-6 / thiếu nợ & khuếch đại chỉ số dựa trên lượng Máu hiện tại',
+    accentHex: '#06B6D4',
+    breakpoints: [
+      { count: 2, summary: '+12 Khiên/Kỳ hạn & +3 Khiên/Hiệp · Mỗi 10 Máu hiện tại cộng +0.18× KH & +0.14× Pat · +6 May Mắn' },
+      { count: 4, summary: '+22 Khiên/Kỳ & +6 Khiên/Hiệp · +10 Máu tối đa · Mỗi 10 Máu hiện tại cộng +0.55× KH, +0.44× Pat & +1.5 Luck' },
+      { count: 6, summary: '+36 Khiên/Kỳ & +10 Khiên/Hiệp · +20 Máu tối đa · Mỗi 10 Máu hiện tại cộng +1.45× KH, +1.16× Pat, +2.5 Luck · +160% thưởng cuối' },
+      { count: 9, summary: '+55 Khiên/Kỳ & +16 Khiên/Hiệp · +35 Máu tối đa · Mỗi 10 Máu hiện tại cộng +3.60× KH, +2.88× Pat, +4.0 Luck · +480% thưởng cuối' },
+      { count: 12, capstone: true, summary: 'TỐI THƯỢNG (Đủ 10 Bùa + Aegis-Prime): +90 Khiên/Kỳ & +28 Khiên/Hiệp · +60 Máu tối đa · Mỗi 10 Máu hiện tại cộng +8.50× KH, +6.80× Pat, +6.5 Luck · Giảm 35% sát thương Máu · +1450% thưởng cuối' },
+    ],
+  },
+  bloodfury: {
+    id: 'bloodfury',
+    name: 'Cuồng Huyết',
+    tagline: 'Sức mạnh bùng nổ theo lượng Máu đã mất — càng cận kề tử thần, hệ số nhân càng điên cuồng',
+    accentHex: '#E11D48',
+    breakpoints: [
+      { count: 2, summary: 'Mỗi 10 Máu đã mất cộng +0.55× Ký hiệu, +0.44× Pattern & +3 May Mắn · +0.60× KH gốc' },
+      { count: 4, summary: 'Mỗi 10 Máu đã mất cộng +1.85× Ký hiệu, +1.48× Pattern & +6 May Mắn · Khi Máu ≤ 60% cộng +1 lượt/Hiệp' },
+      { count: 6, summary: 'Mỗi 10 Máu đã mất cộng +4.80× KH, +3.84× Pat & +10 Luck · +240% thưởng cuối · Khi Máu ≤ 50% nhân thêm ×1.35' },
+      { count: 8, summary: 'Mỗi 10 Máu đã mất cộng +10.50× KH, +8.40× Pat & +16 Luck · +620% thưởng cuối · Khi Máu ≤ 50% nhân thêm ×1.60' },
+      { count: 11, capstone: true, summary: 'TỐI THƯỢNG (Đủ 9 Bùa + Vaelor-Huyết Đế): Mỗi 10 Máu đã mất cộng +24.0× KH, +19.2× Pat & +25 Luck · +1650% thưởng cuối · Khi Máu ≤ 50% nhân thêm ×2.10' },
+    ],
+  },
+  four_horsemen: {
+    id: 'four_horsemen',
+    name: 'Tứ Mã',
+    tagline: 'CHỈ tính tiền với Mẫu Hình Chữ L (L-3 / L-4 / L-5) — toàn bộ 14 mẫu hình thường bị vô hiệu hóa khi kích hoạt',
+    accentHex: '#CBD5E1',
+    breakpoints: [
+      { count: 1, summary: 'KHÓA CHỮ L: Mở 3 Mẫu Chữ L (L-3 / L-4 / L-5) & vô hiệu hóa toàn bộ 14 mẫu thường · +1.20× Ký hiệu · +1.50× Pattern · +15 May Mắn' },
+      { count: 2, summary: 'Song Kỵ Xung Phong: +1.5 L-3, +3.0 L-4, +6.5 L-5 · +3.80× Ký hiệu · +4.40× Pattern · +28 Luck · +1 lượt quay/Hiệp' },
+      { count: 3, summary: 'Tam Kỵ Tận Thế: +3.5 L-3, +7.5 L-4, +16.0 L-5 · +10.50× KH · +12.00× Pat · +45 Luck · +2 lượt/Hiệp · +320% thưởng cuối' },
+      { count: 4, capstone: true, summary: 'TỐI THƯỢNG (Đủ 3 Chiến Mã + Thần Thanatos-IV [+1]): +8.0 L-3, +18.0 L-4, +40.0 L-5 · +32.0× KH · +36.0× Pat · +80 Luck · +3 lượt/Hiệp · +1550% thưởng cuối' },
     ],
   },
 

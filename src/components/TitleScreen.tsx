@@ -113,10 +113,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </p>
 
           <p className="mt-5 text-[15px] leading-relaxed text-slate-300 max-w-lg mb-3.5">
-            Bị giam cầm dưới căn hầm ngầm neon, thứ duy nhất đứng giữa bạn và khoản nợ chết người là một cỗ máy quay 3D 3×5. Gạt cần cơ khí, xoay chuyển vận may bằng những lá Bùa kỳ dị, kết hợp sức mạnh các Tộc Hệ và đánh bại {TOTAL_BOSSES} kẻ gác ngục.
+            Bị giam cầm dưới căn hầm ngầm neon với <strong className="text-rose-300">100 Máu</strong> sinh lực, thứ duy nhất đứng giữa bạn và khoản nợ chết người là cỗ máy quay 3D 3×5. Gạt cần cơ khí, xoay chuyển vận may bằng Bùa kỳ dị, kích hoạt sức mạnh các Tộc Hệ và đánh bại {TOTAL_BOSSES} kẻ gác ngục.
           </p>
           <p className="text-xs leading-relaxed text-slate-400 max-w-lg mb-8">
-            Gạt cần hoặc bấm phím [3] / [7] · Rê chuột để xem chiếu Hologram mọi chỉ số · Mở khóa Kho Ngoại Binh, Hòm Phúc Lộc, Ban Phước và đảo ngược Lời Nguyền 6-6-6.
+            Thiếu nợ cuối kỳ trừ thẳng % Máu tương ứng · Trúng 6-6-6 mất 13 Máu · Rê chuột để xem chiếu Hologram mọi chỉ số · Mở khóa Kho Ngoại Binh, Hòm Phúc Lộc, Ban Phước.
           </p>
 
           <div className="flex flex-wrap items-center gap-4">

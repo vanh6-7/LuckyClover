@@ -14,6 +14,9 @@ export function createEmptyDeityProgress(): DeityProgress {
     blackCoinsSpent: 0,
     blessedPatternsHit: 0,
     doomsdayCellsConverted: 0,
+    aegisShieldGained: 0,
+    bloodfuryHpLost: 0,
+    horsemenLPatternsHit: 0,
     exorcistSixesPurged: 0,
     archfiend666Reversed: 0,
     sovereignDeadlinesCleared: 0,
@@ -261,6 +264,36 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     powerSummary: '+2 mốc Xúc Xắc Tận Thế · Cộng thêm +1 viên D6 (lên tới 3 viên), khóa mặt tối thiểu ≥ 4 và mọi cú JACKPOT được nhân thêm ×2.50 thưởng + 1 Ticket',
     animationStyle: 'azathoth_dice',
   },
+  aegis: {
+    traitId: 'aegis',
+    name: 'Aegis-Prime',
+    title: 'Vệ Thần Thánh Giáp Bất Hoại',
+    accentHex: '#06B6D4',
+    secondaryHex: '#A5F3FC',
+    handMotion: 'grip',
+    questTitle: 'Pháo Đài Thánh Giáp',
+    questDescription: 'Kích Thánh Giáp ≥ (4) và tích lũy tổng cộng 180 điểm Khiên trong ván.',
+    questTarget: 180,
+    questUnit: 'Khiên tích lũy',
+    powerName: 'Thành Lũy Quang Thuẫn',
+    powerSummary: '+2 mốc Thánh Giáp · +30 Máu tối đa, mỗi lượt quay tạo +4 Khiên, chuyển 50% Khiên hiện có thành điểm cộng Ký hiệu & khi Khiên ≥ 30 hóa 2 ô yếu nhất thành Kim Cương / Số 7.',
+    animationStyle: 'aegis_bulwark',
+  },
+  bloodfury: {
+    traitId: 'bloodfury',
+    name: 'Vaelor-Huyết Đế',
+    title: 'Chiến Thần Cuồng Huyết',
+    accentHex: '#E11D48',
+    secondaryHex: '#FDA4AF',
+    handMotion: 'flame',
+    questTitle: 'Hiến Tế Không Khoan Nhượng',
+    questDescription: 'Kích Cuồng Huyết ≥ (4) và đã tiêu hao hoặc gánh chịu tổng cộng 90 điểm Máu trong ván.',
+    questTarget: 90,
+    questUnit: 'Máu đã mất',
+    powerName: 'Huyết Tế Tối Thượng',
+    powerSummary: '+2 mốc Cuồng Huyết · Nhân đôi (×2) toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu ≤ 35, hóa 2 ô thành Số 7 khi Máu ≤ 65% & nhân ×1.55 tổng thưởng cuối.',
+    animationStyle: 'vaelor_bloodrage',
+  },
   exorcist: {
     traitId: 'exorcist',
     name: 'Michaelis',
@@ -306,6 +339,22 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     powerSummary: '+2 mốc Đế Vương · Cộng +1 mốc cho MỌI Tộc/Hệ đa mốc đang có, biến ô tâm (Hàng 2, Cột 3) thành ký hiệu khớp bảng tốt nhất mỗi lượt và ×1.75 tổng thưởng cuối',
     animationStyle: 'imperator_crown',
   },
+  four_horsemen: {
+    traitId: 'four_horsemen',
+    name: 'Thanatos-IV',
+    title: 'Kỵ Sĩ Thứ Tư · Chúa Tể Tứ Mã',
+    accentHex: '#CBD5E1',
+    secondaryHex: '#DC2626',
+    handMotion: 'eldritch',
+    traitBonus: 1,
+    questTitle: 'Khải Huyền Chữ L',
+    questDescription: 'Kích Tứ Mã ≥ (2) và trúng tổng cộng 45 Mẫu Hình Chữ L (L-3 / L-4 / L-5) trong ván.',
+    questTarget: 45,
+    questUnit: 'mẫu Chữ L',
+    powerName: 'Vó Ngựa Khải Huyền',
+    powerSummary: '+1 mốc Tứ Mã (vị thần duy nhất cộng +1 mốc) · Mỗi lượt quay khắc 1 hình Đại Chữ L (5 ô) thành Kim Cương hoặc Số 7 ngay trên bảng, và nhân ×1.85 mọi Mẫu Hình Chữ L.',
+    animationStyle: 'horsemen_charge',
+  },
 };
 
 export const DEITY_LIST: DeityDef[] = Object.values(DEITIES);
@@ -340,9 +389,11 @@ export function evaluateDeityQuestStatus(
   const minReq =
     traitId === 'exorcist' || traitId === 'archfiend' || traitId === 'sovereign'
       ? 1
-      : traitId === 'doomsday_dice'
-        ? 3
-        : 4;
+      : traitId === 'four_horsemen'
+        ? 2
+        : traitId === 'doomsday_dice'
+          ? 3
+          : 4;
   const traitGateMet = count >= minReq;
   const gateLabel = `Yêu cầu Tộc ≥ (${minReq})`;
 
@@ -395,6 +446,15 @@ export function evaluateDeityQuestStatus(
       break;
     case 'doomsday_dice':
       current = ctx.progress.doomsdayCellsConverted;
+      break;
+    case 'aegis':
+      current = ctx.progress.aegisShieldGained;
+      break;
+    case 'bloodfury':
+      current = ctx.progress.bloodfuryHpLost;
+      break;
+    case 'four_horsemen':
+      current = ctx.progress.horsemenLPatternsHit;
       break;
     case 'exorcist':
       current = ctx.progress.exorcistSixesPurged;

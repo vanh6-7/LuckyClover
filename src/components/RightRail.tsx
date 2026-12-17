@@ -1,11 +1,11 @@
 import React from 'react';
 import { CHARM_MAP, RARITY_META } from '../data/charms';
 import { TRAITS } from '../data/traits';
-import { formatMoney, getMaxEnergyForCharm } from '../engine/slotEngine';
+import { formatMoney, getEffectiveHpCost, getMaxEnergyForCharm } from '../engine/slotEngine';
 import { ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
-import { Lock, Unlock, RefreshCw, Zap, Trash2, Sparkles, PackageOpen, Check } from 'lucide-react';
+import { Lock, Unlock, RefreshCw, Zap, Trash2, Sparkles, PackageOpen, Check, Heart } from 'lucide-react';
 
 interface RightRailProps {
   ownedCharms: OwnedCharm[];
@@ -14,6 +14,7 @@ interface RightRailProps {
   shopLocked: boolean;
   tickets: number;
   coins: number;
+  hp: number;
   rerollCost: number;
   deadline: number;
   stats: ComputedStats;
@@ -31,9 +32,16 @@ export function getSellRefund(
 ): { tickets: number; coins: number } {
   const def = CHARM_MAP[charmId];
   if (!def) return { tickets: 0, coins: 0 };
+  if (def.cost <= 0) {
+    // Pure-HP charm: 0 Ticket refund (prevents heal-and-sell infinite Ticket loop), fair Coin payout
+    const hpBase = Math.max(4, Math.round((def.hpCost ?? 6) * 0.65));
+    const coins = Math.round(hpBase * (3 + deadline * deadline * 2));
+    return { tickets: 0, coins };
+  }
   const ticketRate = Math.min(1, 0.72 + sellRefundBonus * 0.28);
   const tickets = Math.max(1, Math.round(def.cost * ticketRate));
-  const coins = Math.round(def.cost * (3 + deadline * deadline * 2));
+  const coinBase = def.cost + Math.round((def.hpCost ?? 0) * 0.4);
+  const coins = Math.round(coinBase * (3 + deadline * deadline * 2));
   return { tickets, coins };
 }
 
@@ -52,6 +60,7 @@ export const RightRail: React.FC<RightRailProps> = ({
   shopLocked,
   tickets,
   coins,
+  hp,
   rerollCost,
   deadline,
   stats,
@@ -241,7 +250,8 @@ export const RightRail: React.FC<RightRailProps> = ({
                   <div className="flex items-center justify-between border-t border-white/10 pt-1.5 text-[10px] font-mono-num text-slate-300">
                     <span>Giá bán lại:</span>
                     <span className="font-bold text-amber-300">
-                      +{refund.tickets}T · +{formatMoney(refund.coins)} Φ
+                      {refund.tickets > 0 ? `+${refund.tickets}T · ` : ''}
+                      +{formatMoney(refund.coins)} Φ
                     </span>
                   </div>
                 </div>
@@ -312,11 +322,13 @@ export const RightRail: React.FC<RightRailProps> = ({
                         onClick={() => onSellCharm(owned.uid)}
                         disabled={disabled}
                         className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#080E18] px-1.5 py-1 text-[10px] font-medium text-slate-300 transition-colors hover:border-rose-400/70 hover:text-rose-300 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
-                        title={`Bán thu hồi +${refund.tickets}T & +${formatMoney(refund.coins)} Φ`}
+                        title={`Bán thu hồi ${refund.tickets > 0 ? `+${refund.tickets}T & ` : ''}+${formatMoney(refund.coins)} Φ`}
                       >
                         <Trash2 className="h-3 w-3" />
                         <span className="font-mono-num">
-                          +{refund.tickets}T·{formatMoney(refund.coins)}Φ
+                          {refund.tickets > 0
+                            ? `+${refund.tickets}T·${formatMoney(refund.coins)}Φ`
+                            : `+${formatMoney(refund.coins)}Φ`}
                         </span>
                       </button>
                     </div>
@@ -336,7 +348,7 @@ export const RightRail: React.FC<RightRailProps> = ({
               Cửa Hàng Bùa (5 Ô)
             </h2>
             <div className="text-[10px] text-slate-400">
-              Mua bằng Ticket · Đổi bằng Xu (D)
+              Mua bằng Ticket / Máu · Đổi bằng Xu (D)
             </div>
           </div>
 
@@ -418,7 +430,14 @@ export const RightRail: React.FC<RightRailProps> = ({
             const needsSlot = !def.consumable;
             const alreadyOwned = !def.consumable && (ownedCharmCounts[def.id] || 0) > 0;
             const cannotFit = needsSlot && slotsFull;
-            const canAfford = tickets >= def.cost;
+            const effectiveHpCost = getEffectiveHpCost(def.hpCost, stats.hpCostDiscount);
+            const hasTicketCost = def.cost > 0;
+            const hasHpCost = effectiveHpCost > 0;
+            const isPureHp = !hasTicketCost && hasHpCost;
+            const isHybridCost = hasTicketCost && hasHpCost;
+            const canAffordTickets = tickets >= def.cost;
+            const canAffordHp = !hasHpCost || hp > effectiveHpCost;
+            const canAfford = canAffordTickets && canAffordHp;
             const canBuy = !disabled && canAfford && !cannotFit;
 
             // Check if buying unlocks a new trait breakpoint for a subtle visual cue
@@ -452,20 +471,44 @@ export const RightRail: React.FC<RightRailProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span
-                    className={`rounded px-2 py-0.5 font-pixel text-xs shrink-0 ${
-                      canAfford
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                        : 'bg-rose-950/60 text-rose-300 border border-rose-500/40'
-                    }`}
-                  >
-                    {def.cost}T
-                  </span>
+                  <div className="flex flex-col items-end gap-0.5 shrink-0">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono-num text-[11px] font-bold ${
+                        !canAfford
+                          ? 'bg-rose-950/60 text-rose-300 border border-rose-500/40'
+                          : isPureHp
+                            ? 'bg-rose-500/20 text-rose-200 border border-rose-400/50'
+                            : isHybridCost
+                              ? 'bg-amber-500/20 text-amber-200 border border-rose-400/45'
+                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                      }`}
+                    >
+                      {hasTicketCost && <span>{def.cost}T</span>}
+                      {isHybridCost && <span className="text-slate-400">+</span>}
+                      {hasHpCost && (
+                        <span className="inline-flex items-center gap-0.5 text-rose-300">
+                          <Heart className="h-3 w-3 fill-rose-400/60" />
+                          {effectiveHpCost} HP
+                        </span>
+                      )}
+                    </span>
+                    {def.hpCost && effectiveHpCost < def.hpCost && (
+                      <span className="font-mono-num text-[9px] text-rose-300/80 line-through">
+                        Gốc {def.hpCost} HP (-{Math.round(stats.hpCostDiscount * 100)}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <p className="text-[11px] leading-relaxed text-slate-200">
                   {def.description}
                 </p>
+
+                {hasHpCost && (
+                  <div className="rounded bg-rose-950/45 border border-rose-500/35 px-2 py-1 text-[10px] text-rose-200 leading-snug">
+                    Hiến tế trực tiếp <strong className="font-mono-num">{effectiveHpCost} Máu</strong> (bỏ qua Khiên, cần giữ tối thiểu 1 HP).
+                  </div>
+                )}
 
                 {def.redButton && (
                   <div className="rounded bg-rose-950/55 border border-rose-400/35 px-2.5 py-1.5 text-[11px]">
@@ -490,12 +533,16 @@ export const RightRail: React.FC<RightRailProps> = ({
                   <span className="text-slate-400">
                     {cannotFit
                       ? 'Đầy ô Bùa — cần lên cấp hoặc bán bớt'
-                      : !canAfford
+                      : !canAffordTickets
                         ? `Thiếu ${def.cost - tickets} Ticket`
-                        : 'Sẵn sàng trang bị'}
+                        : !canAffordHp
+                          ? `Cần > ${effectiveHpCost} Máu để mua`
+                          : 'Sẵn sàng trang bị'}
                   </span>
                   <span className="font-mono-num text-cyan-300">
-                    Ticket hiện có: {tickets}T
+                    {hasHpCost
+                      ? `${hp}/${stats.maxHp} HP${hasTicketCost ? ` · ${tickets}T` : ''}`
+                      : `Ticket: ${tickets}T`}
                   </span>
                 </div>
               </div>
@@ -505,7 +552,13 @@ export const RightRail: React.FC<RightRailProps> = ({
               <HologramAnchor
                 key={slot.uid}
                 placement="left"
-                tone={unlocksTraitMilestone ? 'emerald' : rarityToHoloTone(def.rarity)}
+                tone={
+                  unlocksTraitMilestone
+                    ? 'emerald'
+                    : hasHpCost
+                      ? 'crimson'
+                      : rarityToHoloTone(def.rarity)
+                }
                 widthClass="w-80"
                 content={shopHolo}
               >
@@ -513,7 +566,9 @@ export const RightRail: React.FC<RightRailProps> = ({
                   className={`rounded-lg border ${
                     unlocksTraitMilestone
                       ? 'border-emerald-400/65 bg-gradient-to-r from-emerald-950/35 to-[#0F1826]'
-                      : `${rarityMeta.borderClass} bg-[#0F1826]`
+                      : hasHpCost
+                        ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#0F1826]'
+                        : `${rarityMeta.borderClass} bg-[#0F1826]`
                   } p-2 transition-all hover:bg-[#152236]`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -572,13 +627,32 @@ export const RightRail: React.FC<RightRailProps> = ({
                       type="button"
                       onClick={() => onBuyCharm(slot.uid)}
                       disabled={!canBuy}
-                      className={`rounded-lg px-2.5 py-1.5 font-mono-num text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-mono-num text-xs font-bold transition-all duration-150 whitespace-nowrap shrink-0 ${
                         canBuy
-                          ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#04140D] shadow-[0_0_12px_rgba(52,211,153,0.3)] hover:brightness-110 active:scale-[0.97] cursor-pointer'
+                          ? isPureHp
+                            ? 'bg-gradient-to-b from-rose-500 to-rose-700 text-rose-50 shadow-[0_0_12px_rgba(244,63,94,0.35)] hover:brightness-110 active:scale-[0.97] cursor-pointer'
+                            : isHybridCost
+                              ? 'bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-600 text-white shadow-[0_0_12px_rgba(244,63,94,0.3)] hover:brightness-110 active:scale-[0.97] cursor-pointer'
+                              : 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#04140D] shadow-[0_0_12px_rgba(52,211,153,0.3)] hover:brightness-110 active:scale-[0.97] cursor-pointer'
                           : 'bg-[#141D2B] text-slate-500 cursor-not-allowed'
                       }`}
                     >
-                      {cannotFit ? 'Đầy ô' : `${def.cost}T`}
+                      {cannotFit ? (
+                        'Đầy ô'
+                      ) : isPureHp ? (
+                        <>
+                          <Heart className="h-3 w-3 fill-current" />
+                          <span>{effectiveHpCost} HP</span>
+                        </>
+                      ) : isHybridCost ? (
+                        <>
+                          <span>{def.cost}T+</span>
+                          <Heart className="h-3 w-3 fill-current" />
+                          <span>{effectiveHpCost}</span>
+                        </>
+                      ) : (
+                        `${def.cost}T`
+                      )}
                     </button>
                   </div>
                 </div>

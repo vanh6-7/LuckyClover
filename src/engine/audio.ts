@@ -17,6 +17,7 @@ export function getEffectMusicCategory(traitId?: TraitId): EffectMusicCategory {
     case 'blessed':
     case 'exorcist':
     case 'sovereign':
+    case 'aegis':
       return 'celestial';
     case 'orchard':
     case 'harmony':
@@ -36,6 +37,8 @@ export function getEffectMusicCategory(traitId?: TraitId): EffectMusicCategory {
     case 'hex666':
     case 'archfiend':
     case 'contraband':
+    case 'bloodfury':
+    case 'four_horsemen':
       return 'shadow';
     case 'doomsday_dice':
     default:
@@ -564,7 +567,56 @@ class VaultAudioEngine {
         });
         break;
       }
+      case 'aegis': {
+        this.playNoiseBurst(0.1, 0.16, 0, 2200, 'bandpass');
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          this.playTone(n, 0.38, 'triangle', 0.2, i * 0.055, undefined, 0.45);
+          this.playTone(n * 1.5, 0.28, 'sine', 0.1, 0.02 + i * 0.055, undefined, 0.45);
+        });
+        break;
+      }
+      case 'bloodfury': {
+        this.playNoiseBurst(0.18, 0.24, 0, 520, 'lowpass');
+        this.playTone(98, 0.42, 'sawtooth', 0.24, 0, 72, 0.5);
+        [246.94, 311.13, 392, 493.88].forEach((n, i) => {
+          this.playTone(n, 0.36, 'sawtooth', 0.16, 0.06 + i * 0.05, undefined, 0.5);
+        });
+        break;
+      }
+      case 'four_horsemen': {
+        // Galloping hoofbeats + apocalyptic war-horn fifths
+        [0, 0.065, 0.115, 0.21, 0.275].forEach((t, i) => {
+          this.playNoiseBurst(0.04, 0.22, t, 680 + (i % 2) * 260, 'bandpass');
+        });
+        [146.83, 220, 293.66, 349.23, 440].forEach((n, i) => {
+          this.playTone(n, 0.42, 'sawtooth', 0.15, 0.08 + i * 0.055, undefined, 0.5);
+        });
+        break;
+      }
     }
+  }
+
+  public playShieldGain() {
+    this.playTone(587.33, 0.16, 'triangle', 0.16, 0, 783.99);
+    this.playTone(1174.66, 0.22, 'sine', 0.12, 0.06, 1318.51);
+  }
+
+  public playShieldBlock() {
+    this.playNoiseBurst(0.08, 0.22, 0, 2400, 'bandpass');
+    this.playTone(440, 0.16, 'triangle', 0.2, 0, 659.25);
+    this.playTone(880, 0.22, 'sine', 0.15, 0.04, 1046.5);
+  }
+
+  public playHeal() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      this.playTone(n, 0.22, 'sine', 0.15, i * 0.045);
+    });
+  }
+
+  public playBloodPact() {
+    this.playNoiseBurst(0.09, 0.18, 0, 420, 'lowpass');
+    this.playTone(146.83, 0.22, 'sawtooth', 0.18, 0, 98);
+    this.playTone(220, 0.18, 'triangle', 0.13, 0.05, 164.81);
   }
 
   public playLevelUp() {
@@ -725,6 +777,21 @@ class VaultAudioEngine {
 
   public playDiceRoll() {
     this.playRhythmicEffect('doomsday', 0);
+  }
+
+  /** Unmistakable visceral impact + metallic alarm chime when losing HP */
+  public playHpDamage(lethal: boolean = false) {
+    this.duckBgm(lethal ? 1500 : 950);
+    // Heavy low sub-bass thump
+    this.playTone(115, lethal ? 0.55 : 0.34, 'sawtooth', 0.28, 0, lethal ? 38 : 48);
+    // Crisp high impact transient crack
+    this.playNoiseBurst(lethal ? 0.24 : 0.14, 0.24, 0.01, 1450, 'bandpass');
+    // Sharp dissonant downward warning tones
+    this.playTone(392, 0.18, 'square', 0.14, 0.03, 220);
+    this.playTone(277.18, 0.24, 'sawtooth', 0.16, 0.11, 146.83);
+    if (lethal) {
+      this.playTone(146.83, 0.65, 'sawtooth', 0.22, 0.22, 65.41);
+    }
   }
 }
 

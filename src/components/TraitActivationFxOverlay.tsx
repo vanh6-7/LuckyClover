@@ -930,6 +930,79 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
           }
           break;
         }
+        case 'aegis': {
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.46,
+            radius: 26,
+            maxRadius: 480,
+            life: 0,
+            maxLife: 0.92,
+            color: '#06B6D4',
+            shape: 'circle',
+          });
+          for (let i = 0; i < count + 6; i++) {
+            pushParticle(i % 3 === 0 ? 'prism' : i % 3 === 1 ? 'halo' : 'spark', {
+              x: vw * (0.2 + Math.random() * 0.6),
+              y: vh * 0.85,
+              vx: (Math.random() - 0.5) * 420,
+              vy: -(620 + Math.random() * 420),
+              gravity: 700,
+              color: i % 2 === 0 ? '#06B6D4' : '#FEF08A',
+              size: 26 + Math.random() * 12,
+            });
+          }
+          break;
+        }
+        case 'bloodfury': {
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 24,
+            maxRadius: 460,
+            life: 0,
+            maxLife: 0.88,
+            color: '#E11D48',
+            shape: 'diamond',
+          });
+          for (let i = 0; i < count + 8; i++) {
+            pushParticle(i % 2 === 0 ? 'blade' : 'spark', {
+              x: vw * (0.2 + Math.random() * 0.6),
+              y: vh * 0.88,
+              vx: (Math.random() - 0.5) * 580,
+              vy: -(680 + Math.random() * 460),
+              gravity: 780,
+              color: i % 2 === 0 ? '#E11D48' : '#FDA4AF',
+              size: 28 + Math.random() * 13,
+            });
+          }
+          break;
+        }
+        case 'four_horsemen': {
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 26,
+            maxRadius: 500,
+            life: 0,
+            maxLife: 0.9,
+            color: '#CBD5E1',
+            shape: 'diamond',
+          });
+          for (let i = 0; i < count + 10; i++) {
+            const fromLeft = i % 2 === 0;
+            pushParticle(i % 3 === 0 ? 'crown' : i % 3 === 1 ? 'blade' : 'spark', {
+              x: fromLeft ? vw * 0.08 : vw * 0.92,
+              y: vh * (0.25 + Math.random() * 0.5),
+              vx: (fromLeft ? 1 : -1) * (540 + Math.random() * 440),
+              vy: -(240 + Math.random() * 320),
+              gravity: 540,
+              color: i % 3 === 0 ? '#F8FAFC' : i % 3 === 1 ? '#DC2626' : '#CBD5E1',
+              size: 28 + Math.random() * 14,
+            });
+          }
+          break;
+        }
       }
 
       if (list.length > 220) {
