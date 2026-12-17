@@ -253,7 +253,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                           · <strong>Vị trí xuất hiện:</strong> Số 6 <strong>chỉ có thể rơi ở 3 ô giữa</strong> (Hàng 2 · Cột 2, 3, 4). Không bao giờ xuất hiện ở 12 ô viền ngoài.
                         </li>
                         <li>
-                          · <strong>Tỉ lệ khởi điểm & leo thang:</strong> Kỳ hạn 1–9 là <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 chính thức mở khóa ở <strong className="font-mono-num text-[#FB7185]">2.0%</strong>, tăng thêm <strong className="font-mono-num">+0.40%</strong> mỗi kỳ hạn (lên tới 10.8% ở Kỳ hạn 32 và tối đa 12% ở Vô Tận), và có thể bị Boss hoặc Bùa Huyết Ấn tăng thêm.
+                          · <strong>Tỉ lệ khởi điểm & leo thang:</strong> Kỳ hạn 1–9 là <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 chính thức mở khóa ở <strong className="font-mono-num text-[#FB7185]">2.0%</strong>, tăng thêm <strong className="font-mono-num">+0.45%</strong> mỗi kỳ hạn, và có thể bị Boss hoặc Bùa Huyết Ấn tăng thêm.
                         </li>
                         <li>
                           · <strong>Khi tạo thành 6-6-6:</strong> Nếu cả 3 ô giữa cùng hiển thị Số 6, bạn sẽ <strong>mất toàn bộ số tiền vừa quay được trong hiệp hiện tại</strong> (không mất tiền đã có trước hiệp đó), nhưng <strong>vẫn tiếp tục quay các lượt còn lại</strong> của hiệp!
