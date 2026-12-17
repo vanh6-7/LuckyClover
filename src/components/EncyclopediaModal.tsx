@@ -79,6 +79,8 @@ interface EncyclopediaModalProps {
   ownedCharmIds?: string[];
   ownedAugmentIds?: string[];
   discoveredCharmIds?: string[];
+  encounteredAugmentIds?: string[];
+  encounteredBossIds?: string[];
   awakenedDeityIds?: string[];
   deityProgress?: DeityProgress;
   unlockedDeities?: TraitId[];
@@ -592,38 +594,79 @@ const DeityCard = memo(
 );
 DeityCard.displayName = 'DeityCard';
 
-const AugmentCard = memo(({ aug, owned }: { aug: AugmentDef; owned: boolean }) => {
-  const tMeta = AUGMENT_TIER_META[aug.tier];
-  return (
-    <div
-      className={`cv-card-aug rounded-xl border ${tMeta.borderClass} bg-gradient-to-b ${tMeta.bgGlow} bg-[#0F1824] p-4 flex flex-col justify-between`}
-    >
-      <div>
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-[#070C14]">
-              <AugmentCoreIcon tier={aug.tier} className="h-7 w-7" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider font-bold">
-                <span style={{ color: tMeta.colorHex }}>{tMeta.label}</span>
-                {owned && <span className="text-emerald-400">· Đang sở hữu</span>}
+const AugmentCard = memo(
+  ({
+    aug,
+    owned,
+    discovered,
+  }: {
+    aug: AugmentDef;
+    owned: boolean;
+    discovered: boolean;
+  }) => {
+    if (!discovered) {
+      return (
+        <div className="cv-card-aug rounded-xl border border-slate-800/90 bg-[#0A101A] p-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 bg-[#060A12] font-mono-num text-lg font-bold text-slate-400">
+                  ?
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
+                    Lõi chưa từng gặp
+                  </div>
+                  <h4 className="font-display text-sm font-bold text-slate-300 truncate">
+                    ???
+                  </h4>
+                </div>
               </div>
-              <h4 className="font-display text-sm font-bold text-[#F5EFE2] truncate">
-                {aug.name}
-              </h4>
             </div>
+            <p className="mt-2.5 text-xs italic leading-relaxed text-slate-500">
+              Bắt gặp Lõi Công Nghệ này khi vượt Kỳ hạn để mở khóa thông tin trong Bách Khoa Toàn Thư.
+            </p>
+          </div>
+
+          <div className="mt-3 rounded-md border border-white/6 bg-[#070B12] px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-slate-500">
+            ?
           </div>
         </div>
-        <p className="mt-2.5 text-xs leading-relaxed text-slate-300">{aug.description}</p>
-      </div>
+      );
+    }
 
-      <div className="mt-3 rounded-md border border-white/8 bg-[#080E16] px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-amber-300">
-        {aug.detail}
+    const tMeta = AUGMENT_TIER_META[aug.tier];
+    return (
+      <div
+        className={`cv-card-aug rounded-xl border ${tMeta.borderClass} bg-gradient-to-b ${tMeta.bgGlow} bg-[#0F1824] p-4 flex flex-col justify-between`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-[#070C14]">
+                <AugmentCoreIcon tier={aug.tier} className="h-7 w-7" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider font-bold">
+                  <span style={{ color: tMeta.colorHex }}>{tMeta.label}</span>
+                  {owned && <span className="text-emerald-400">· Đang sở hữu</span>}
+                </div>
+                <h4 className="font-display text-sm font-bold text-[#F5EFE2] truncate">
+                  {aug.name}
+                </h4>
+              </div>
+            </div>
+          </div>
+          <p className="mt-2.5 text-xs leading-relaxed text-slate-300">{aug.description}</p>
+        </div>
+
+        <div className="mt-3 rounded-md border border-white/8 bg-[#080E16] px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-amber-300">
+          {aug.detail}
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  },
+);
 AugmentCard.displayName = 'AugmentCard';
 
 const BossCard = memo(
@@ -631,11 +674,49 @@ const BossCard = memo(
     boss,
     defeated,
     isCurrent,
+    encountered,
   }: {
     boss: BossDef;
     defeated: boolean;
     isCurrent: boolean;
+    encountered: boolean;
   }) => {
+    if (!encountered) {
+      return (
+        <div className="cv-card-boss rounded-xl border border-slate-800/90 bg-[#0A101A] p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-slate-700/80 bg-[#060A12] font-mono-num text-2xl font-bold text-slate-500">
+                ?
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="font-mono-num font-bold text-slate-400">
+                    Boss #{boss.index} · Kỳ hạn {boss.deadline}
+                  </span>
+                </div>
+                <h4 className="mt-0.5 font-display text-sm font-bold text-slate-300 truncate">
+                  ???
+                </h4>
+                <p className="mt-1 text-xs italic leading-snug text-slate-500">
+                  Chạm trán Boss này tại Kỳ hạn {boss.deadline} để mở khóa thông tin trong Bách Khoa Toàn Thư.
+                </p>
+              </div>
+            </div>
+            <div className="text-right font-mono-num text-[11px] shrink-0">
+              <div className="font-bold text-slate-500">Nợ: ?</div>
+              <div className="text-slate-600">Số 6: ?</div>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between border-t border-white/6 pt-2 font-mono-num text-[11px] text-slate-500">
+            <span>Phí quay: ?</span>
+            <span>Thưởng hạ: ?</span>
+          </div>
+        </div>
+      );
+    }
+
     const cfg = getDeadlineConfig(boss.deadline);
     return (
       <div
@@ -700,6 +781,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   ownedCharmIds = [],
   ownedAugmentIds = [],
   discoveredCharmIds = [],
+  encounteredAugmentIds = [],
+  encounteredBossIds = [],
   awakenedDeityIds = [],
   deityProgress,
   unlockedDeities = [],
@@ -747,6 +830,11 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
     [discoveredCharmIds, ownedCharmIds],
   );
   const ownedAugmentSet = useMemo(() => new Set(ownedAugmentIds), [ownedAugmentIds]);
+  const discoveredAugmentSet = useMemo(
+    () => new Set([...encounteredAugmentIds, ...ownedAugmentIds]),
+    [encounteredAugmentIds, ownedAugmentIds],
+  );
+  const encounteredBossSet = useMemo(() => new Set(encounteredBossIds), [encounteredBossIds]);
 
   const filteredCharms = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
@@ -766,12 +854,17 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
 
   const filteredAugments = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
+    const hasFilterOrSearch = q.length > 0 || deferredAugTier !== 'all';
     return AUGMENTS.filter((a) => {
+      const isDiscovered = discoveredAugmentSet.has(a.id);
+      if (!isDiscovered) {
+        return !hasFilterOrSearch;
+      }
       if (deferredAugTier !== 'all' && a.tier !== deferredAugTier) return false;
       if (q && !(AUGMENT_SEARCH_HAYSTACK.get(a.id) ?? '').includes(q)) return false;
       return true;
     });
-  }, [deferredSearch, deferredAugTier]);
+  }, [deferredSearch, deferredAugTier, discoveredAugmentSet]);
 
   const filteredDeities = useMemo(() => {
     return DEITY_LIST.filter((d) => {
@@ -1677,7 +1770,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {filteredAugments.map((aug) => (
-                    <AugmentCard key={aug.id} aug={aug} owned={ownedAugmentSet.has(aug.id)} />
+                    <AugmentCard
+                      key={aug.id}
+                      aug={aug}
+                      owned={ownedAugmentSet.has(aug.id)}
+                      discovered={discoveredAugmentSet.has(aug.id)}
+                    />
                   ))}
                 </div>
               )}
@@ -1721,14 +1819,21 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
 
               {bossSubView === 'bosses' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {BOSS_LIST.map((boss) => (
-                    <BossCard
-                      key={boss.id}
-                      boss={boss}
-                      defeated={currentDeadline > boss.deadline}
-                      isCurrent={currentDeadline === boss.deadline}
-                    />
-                  ))}
+                  {BOSS_LIST.map((boss) => {
+                    const defeated = currentDeadline > boss.deadline;
+                    const isCurrent = currentDeadline === boss.deadline;
+                    const encountered =
+                      defeated || isCurrent || encounteredBossSet.has(boss.id);
+                    return (
+                      <BossCard
+                        key={boss.id}
+                        boss={boss}
+                        defeated={defeated}
+                        isCurrent={isCurrent}
+                        encountered={encountered}
+                      />
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0F1824]">

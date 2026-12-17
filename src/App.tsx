@@ -58,6 +58,7 @@ import {
 } from './data/deities';
 import { isLShapePattern } from './data/patterns';
 import { SYMBOL_LIST, SYMBOLS } from './data/symbols';
+import { TRAITS } from './data/traits';
 import {
   audioEngine,
   EffectMusicCategory,
@@ -991,9 +992,14 @@ export default function App() {
       setShopLocked(false);
 
       updateBestRun({ highestDeadline: nextDeadlineNum });
+      const bossId = nextCfg.boss?.id;
       recordCareerStats((s) => ({
         ...s,
         maxDeadlineReached: Math.max(s.maxDeadlineReached, nextDeadlineNum),
+        encounteredBossIds:
+          bossId && !s.encounteredBossIds.includes(bossId)
+            ? [...s.encounteredBossIds, bossId]
+            : s.encounteredBossIds,
       }));
 
       if (nextDeadlineNum === 10) {
@@ -1295,6 +1301,14 @@ export default function App() {
       let updatedRoundEarned = roundEarnedRef.current + result.netPayout;
       let sixSixSixCoinDelta: number | undefined;
 
+      // Apply Deity / Spin Shield & Heal BEFORE evaluating 6-6-6 lethality (preSteps resolve before 6-6-6)
+      if ((result.shieldGained ?? 0) > 0) {
+        gainShield(result.shieldGained ?? 0);
+      }
+      if ((result.hpHealed ?? 0) > 0) {
+        healHp(result.hpHealed ?? 0);
+      }
+
       // Handle 6-6-6 Strike economy & HP atomically (audio/shake/damage FX fire on scoring beat!)
       let sixSixSixToast: string | null = null;
       let sixSixSixWipeAmount = 0;
@@ -1316,7 +1330,14 @@ export default function App() {
             (t) => t.trait.id === 'archfiend' && t.activeTierIndex >= 0
           );
           const hasLuciferDeity = unlockedDeities.includes('archfiend');
-          const bonusRate = hasLuciferDeity ? 3.5 : hasArchfiend ? 1.8 : 1.5;
+          const hasFateReversal = augmentIds.includes('prismatic_fate_reversal');
+          const bonusRate = hasLuciferDeity
+            ? 3.5
+            : hasFateReversal
+              ? 2.0
+              : hasArchfiend
+                ? 1.8
+                : 1.5;
           const reversalGain = Math.max(
             Math.round(deadlineConfig.debt * (hasLuciferDeity ? 0.35 : 0.15)),
             Math.round(updatedRoundEarned * bonusRate)
@@ -1365,12 +1386,6 @@ export default function App() {
       }
       if (result.blackCoinsGained > 0) {
         setBlackCoins((prev) => prev + result.blackCoinsGained);
-      }
-      if (!willBeFatal666 && (result.shieldGained ?? 0) > 0) {
-        gainShield(result.shieldGained ?? 0);
-      }
-      if (!willBeFatal666 && (result.hpHealed ?? 0) > 0) {
-        healHp(result.hpHealed ?? 0);
       }
       const extraSpinRefunds =
         (result.ambushFreeSpinRefunded ? 1 : 0) + (result.deityFreeSpinRefunded ? 1 : 0);
@@ -1488,6 +1503,57 @@ export default function App() {
         preSteps.push({ kind: 'doomsday', category: 'doomsday' });
       }
 
+      const finalizeRoundEnd = (isFatal: boolean) => {
+        if (!roundEnded) return;
+        setRoundInProgress(false);
+        setRoundBuffs(createEmptyRoundBuffs());
+        setContrabandWeapons((prev) =>
+          prev.roundOverdriveActive ? { ...prev, roundOverdriveActive: false } : prev
+        );
+
+        if (!isFatal) {
+          // Chronos-Prime Deity: recharge +1 Red Button energy after EVERY round!
+          if (unlockedDeities.includes('clockwork')) {
+            setOwnedCharms((prev) =>
+              prev.map((oc) => {
+                const maxE = getMaxEnergyForCharm(oc.charmId, stats.redButtonBonusCharges);
+                if (maxE <= 0) return oc;
+                return { ...oc, energy: Math.min(maxE, oc.energy + 1) };
+              })
+            );
+          }
+
+          if (endBlackTokens > 0) {
+            setBlackCoins((b) => b + endBlackTokens);
+          }
+
+          if (stats.shieldPerRound > 0) {
+            gainShield(stats.shieldPerRound);
+          }
+
+          if (interest > 0) {
+            setCoins((c) => c + interest);
+            if (!result.triggered666) {
+              showToast(
+                `Hết Hiệp ${currentRoundNumber}: Nhận +${formatMoney(interest)}$ lãi suất${
+                  stats.shieldPerRound > 0 ? ` · +${stats.shieldPerRound} Khiên` : ''
+                }${endBlackTokens > 0 ? ` & +${endBlackTokens} Huy Hiệu Đen.` : '.'}`
+              );
+            }
+          } else if (endBlackTokens > 0 && !result.triggered666) {
+            showToast(
+              `Hết Hiệp ${currentRoundNumber}: Thu về +${endBlackTokens} Huy Hiệu Đen${
+                stats.shieldPerRound > 0 ? ` & +${stats.shieldPerRound} Khiên.` : '.'
+              }`
+            );
+          } else if (stats.shieldPerRound > 0 && !result.triggered666) {
+            showToast(
+              `Hết Hiệp ${currentRoundNumber}: Thánh Giáp tạo +${stats.shieldPerRound} Khiên.`
+            );
+          }
+        }
+      };
+
       const startScoringPhase = () => {
         setActivePreEffectIndex(-1);
         if (result.triggered666) {
@@ -1501,6 +1567,7 @@ export default function App() {
                 `${sixSixSixToast}${interest > 0 ? ` · Lãi hiệp +${formatMoney(interest)} Φ` : ''}`
               );
             }
+            finalizeRoundEnd(false);
           } else {
             const dmgRes = triggerHpDamage(
               effective666Dmg,
@@ -1549,6 +1616,7 @@ export default function App() {
                     : `Mất ${dmgRes.actualHpLoss} Máu (còn ${dmgRes.nextHp}/${maxHp} HP)`;
               showToast(`6-6-6! ${dmgText}${wipeSuffix}${interestSuffix}.`);
             }
+            finalizeRoundEnd(dmgRes.isLethal);
           }
           return;
         }
@@ -1565,6 +1633,7 @@ export default function App() {
           } else if (result.ambushFreeSpinRefunded) {
             showToast('Phụ trợ Phục Kích: Quay trượt nhưng được hoàn lại +1 lượt quay.');
           }
+          finalizeRoundEnd(false);
           return;
         }
 
@@ -1614,6 +1683,7 @@ export default function App() {
           if (result.netPayout > 0 && !result.jackpotTriggered) {
             audioEngine.playCoinGain();
           }
+          finalizeRoundEnd(false);
         }, maxSteps * stepMs + 140);
       };
 
@@ -1668,57 +1738,6 @@ export default function App() {
         setGrid(settledGrid);
         startScoringPhase();
       }
-
-      // End of Round -> Apply Interest, Chronos Red Button Recharge & Contraband End-of-Round Black Tokens
-      if (roundEnded) {
-        setRoundInProgress(false);
-        setRoundBuffs(createEmptyRoundBuffs());
-        setContrabandWeapons((prev) =>
-          prev.roundOverdriveActive ? { ...prev, roundOverdriveActive: false } : prev
-        );
-
-        if (!willBeFatal666) {
-          // Chronos-Prime Deity: recharge +1 Red Button energy after EVERY round!
-          if (unlockedDeities.includes('clockwork')) {
-            setOwnedCharms((prev) =>
-              prev.map((oc) => {
-                const maxE = getMaxEnergyForCharm(oc.charmId, stats.redButtonBonusCharges);
-                if (maxE <= 0) return oc;
-                return { ...oc, energy: Math.min(maxE, oc.energy + 1) };
-              })
-            );
-          }
-
-          if (endBlackTokens > 0) {
-            setBlackCoins((b) => b + endBlackTokens);
-          }
-
-          if (stats.shieldPerRound > 0) {
-            gainShield(stats.shieldPerRound);
-          }
-
-          if (interest > 0) {
-            setCoins((c) => c + interest);
-            if (!result.triggered666) {
-              showToast(
-                `Hết Hiệp ${currentRoundNumber}: Nhận +${formatMoney(interest)}$ lãi suất${
-                  stats.shieldPerRound > 0 ? ` · +${stats.shieldPerRound} Khiên` : ''
-                }${endBlackTokens > 0 ? ` & +${endBlackTokens} Huy Hiệu Đen.` : '.'}`
-              );
-            }
-          } else if (endBlackTokens > 0 && !result.triggered666) {
-            showToast(
-              `Hết Hiệp ${currentRoundNumber}: Thu về +${endBlackTokens} Huy Hiệu Đen${
-                stats.shieldPerRound > 0 ? ` & +${stats.shieldPerRound} Khiên.` : '.'
-              }`
-            );
-          } else if (stats.shieldPerRound > 0 && !result.triggered666) {
-            showToast(
-              `Hết Hiệp ${currentRoundNumber}: Thánh Giáp tạo +${stats.shieldPerRound} Khiên.`
-            );
-          }
-        }
-      }
     }, settleTotalMs);
   }, [
     isSpinBusy,
@@ -1744,6 +1763,7 @@ export default function App() {
     gainShield,
     healHp,
     unlockedDeities,
+    augmentIds,
     recordCareerStats,
   ]);
 
@@ -1759,7 +1779,17 @@ export default function App() {
       return;
     }
 
+    const RED_BUTTON_HP_COSTS: Partial<Record<string, number>> = {
+      crimson_fang: 6,
+      hemorrhage_chalice: 10,
+      heart_of_crimson_abyss: 12,
+      crimson_warhorse: 8,
+      obsidian_warhorse: 12,
+    };
+
     const activatedNames: string[] = [];
+    const skippedForHp: string[] = [];
+    let remainingHpBudget = Math.max(0, hpRef.current - 1);
     let extraSpinsGranted = 0;
     let bonusXpGranted = 0;
     let dryStreakAdd = 0;
@@ -1779,6 +1809,14 @@ export default function App() {
     const nextOwnedCharms = ownedCharms.map((oc) => {
       const def = CHARM_MAP[oc.charmId];
       if (!def?.redButton || oc.energy <= 0) return oc;
+      const sacrificeCost = RED_BUTTON_HP_COSTS[oc.charmId] ?? 0;
+      if (sacrificeCost > 0) {
+        if (remainingHpBudget < sacrificeCost) {
+          skippedForHp.push(def.name);
+          return oc;
+        }
+        remainingHpBudget -= sacrificeCost;
+      }
       activatedNames.push(def.name);
 
       switch (oc.charmId) {
@@ -1870,7 +1908,14 @@ export default function App() {
       return { ...oc, energy: oc.energy - 1 };
     });
 
-    if (activatedNames.length === 0) return;
+    if (activatedNames.length === 0) {
+      if (skippedForHp.length > 0) {
+        showToast(
+          `Không đủ Máu để hiến tế Nút Đỏ (${skippedForHp.join(', ')}) — cần giữ tối thiểu 1 HP.`
+        );
+      }
+      return;
+    }
 
     setOwnedCharms(nextOwnedCharms);
     setRoundBuffs((prev) => {
@@ -1920,7 +1965,11 @@ export default function App() {
       totalRedButtonPresses: s.totalRedButtonPresses + 1,
     }));
     audioEngine.playRedButton();
-    showToast(`Kích hoạt Nút Đỏ: ${activatedNames.join(', ')}.`);
+    showToast(
+      skippedForHp.length > 0
+        ? `Kích hoạt Nút Đỏ: ${activatedNames.join(', ')} (bỏ qua ${skippedForHp.join(', ')} do không đủ Máu).`
+        : `Kích hoạt Nút Đỏ: ${activatedNames.join(', ')}.`
+    );
   }, [
     isSpinBusy,
     roundInProgress,
@@ -2081,6 +2130,10 @@ export default function App() {
           defeatedBossId && !s.defeatedBossIds.includes(defeatedBossId)
             ? [...s.defeatedBossIds, defeatedBossId]
             : s.defeatedBossIds,
+        encounteredBossIds:
+          defeatedBossId && !s.encounteredBossIds.includes(defeatedBossId)
+            ? [...s.encounteredBossIds, defeatedBossId]
+            : s.encounteredBossIds,
         wonRunCapstoneTraitIds:
           wonCapstones.length > 0
             ? Array.from(new Set([...s.wonRunCapstoneTraitIds, ...wonCapstones]))
@@ -2107,6 +2160,10 @@ export default function App() {
         defeatedBossId && !s.defeatedBossIds.includes(defeatedBossId)
           ? [...s.defeatedBossIds, defeatedBossId]
           : s.defeatedBossIds,
+      encounteredBossIds:
+        defeatedBossId && !s.encounteredBossIds.includes(defeatedBossId)
+          ? [...s.encounteredBossIds, defeatedBossId]
+          : s.encounteredBossIds,
       exactZeroLeftoverPayoff: s.exactZeroLeftoverPayoff || wasExactZero,
       clearedDeadlineAtOneHp: s.clearedDeadlineAtOneHp || wasAtOneHp,
       oneSpinBossKill: s.oneSpinBossKill || wasOneSpinBossKill,
@@ -2124,6 +2181,18 @@ export default function App() {
     if (deadlineConfig.grantAugmentAfter) {
       const choices = rollAugmentChoices(deadline, augmentIds);
       if (choices.length > 0) {
+        const offeredIds = choices.map((c) => c.id);
+        recordCareerStats((s) => {
+          const missing = offeredIds.filter(
+            (id) => !s.encounteredAugmentIds.includes(id)
+          );
+          return missing.length > 0
+            ? {
+                ...s,
+                encounteredAugmentIds: [...s.encounteredAugmentIds, ...missing],
+              }
+            : s;
+        });
         setAugmentChoices(choices);
         setAugmentRerolled([false, false, false]);
         setPendingNextDeadline(nextDeadlineNum);
@@ -2179,6 +2248,9 @@ export default function App() {
         discoveredAugmentIds: s.discoveredAugmentIds.includes(aug.id)
           ? s.discoveredAugmentIds
           : [...s.discoveredAugmentIds, aug.id],
+        encounteredAugmentIds: s.encounteredAugmentIds.includes(aug.id)
+          ? s.encounteredAugmentIds
+          : [...s.encounteredAugmentIds, aug.id],
       }));
       audioEngine.playLevelUp();
 
@@ -2196,28 +2268,28 @@ export default function App() {
       } else if (aug.id === 'silver_ticket_windfall') {
         setTickets((t) => t + 3);
       } else if (aug.id === 'silver_merchant_ledger') {
-        setCoins((c) => c + 250);
+        setCoins((c) => c + 200);
       } else if (aug.id === 'gold_compound_vault') {
-        setCoins((c) => c + 400);
+        setCoins((c) => c + 300);
       } else if (aug.id === 'gold_overclocked_lever') {
         setTickets((t) => t + 2);
       } else if (aug.id === 'gold_ticket_mint') {
         setTickets((t) => t + 5);
       } else if (aug.id === 'gold_academy_grant') {
-        bonusXp = 24;
+        bonusXp = 20;
       } else if (aug.id === 'prismatic_golden_expansion') {
-        setTickets((t) => t + 4);
-        bonusXp = 28;
-      } else if (aug.id === 'prismatic_level13_ascension') {
-        bonusXp = 40;
-      } else if (aug.id === 'prismatic_mythic_forge') {
         setTickets((t) => t + 6);
+        bonusXp = 35;
+      } else if (aug.id === 'prismatic_level13_ascension') {
+        bonusXp = 50;
+      } else if (aug.id === 'prismatic_mythic_forge') {
+        setTickets((t) => t + 8);
       } else if (aug.id === 'silver_smuggler_stash') {
-        setBlackCoins((b) => b + 24);
+        setBlackCoins((b) => b + 20);
       } else if (aug.id === 'prismatic_black_armada') {
-        setBlackCoins((b) => b + 60);
+        setBlackCoins((b) => b + 80);
       } else if (aug.id === 'prismatic_tribute_overflow') {
-        setTributePoints((p) => p + 120);
+        setTributePoints((p) => p + 180);
       } else if (aug.id === 'silver_iron_ward') {
         extraMaxHpDelta = 15;
         instantShield = 20;
@@ -2229,13 +2301,14 @@ export default function App() {
         instantHeal = 25;
       } else if (aug.id === 'gold_aegis_fortress') {
         extraMaxHpDelta = 30;
-        extraDeadlineShield = 22;
+        extraDeadlineShield = 20;
       } else if (aug.id === 'gold_blood_market_vip') {
         instantHeal = 20;
       } else if (aug.id === 'prismatic_immortal_citadel') {
         extraMaxHpDelta = 50;
         fullHeal = true;
         instantShield = 45;
+        extraDeadlineShield = 30;
       } else if (aug.id === 'prismatic_crimson_ascension') {
         const targetHp = Math.max(15, Math.round(maxHpRef.current * 0.35));
         if (hpRef.current > targetHp) {
@@ -2243,11 +2316,21 @@ export default function App() {
         }
         instantShield = 35;
       } else if (aug.id === 'prismatic_soul_forged_vault') {
+        extraMaxHpDelta = -20;
+        extraDeadlineShield = 15;
         setTickets((t) => t + 5);
       }
 
       const nextMaxHpCap = Math.max(25, maxHpRef.current + extraMaxHpDelta);
       const nextMaxShieldCap = Math.max(100, nextMaxHpCap);
+      if (hpRef.current > nextMaxHpCap) {
+        hpRef.current = nextMaxHpCap;
+        setHp(nextMaxHpCap);
+      }
+      if (shieldRef.current > nextMaxShieldCap) {
+        shieldRef.current = nextMaxShieldCap;
+        setShield(nextMaxShieldCap);
+      }
       if (fullHeal) {
         healHp(nextMaxHpCap, nextMaxHpCap);
       } else if (instantHeal > 0) {
@@ -2259,9 +2342,9 @@ export default function App() {
 
       const addedRedCharges =
         aug.id === 'silver_crimson_battery'
-          ? 2
+          ? 1
           : aug.id === 'prismatic_red_overdrive'
-            ? 3
+            ? 5
             : 0;
       let nextOwnedCharms = ownedCharms;
       if (addedRedCharges > 0) {
@@ -2315,6 +2398,14 @@ export default function App() {
         currentIds
       );
       if (!replacement) return;
+      recordCareerStats((s) =>
+        s.encounteredAugmentIds.includes(replacement.id)
+          ? s
+          : {
+              ...s,
+              encounteredAugmentIds: [...s.encounteredAugmentIds, replacement.id],
+            }
+      );
       setAugmentChoices((prev) =>
         prev.map((item, idx) => (idx === index ? replacement : item))
       );
@@ -2323,7 +2414,7 @@ export default function App() {
       );
       audioEngine.playBuy();
     },
-    [augmentRerolled, augmentChoices, deadline, augmentIds]
+    [augmentRerolled, augmentChoices, deadline, augmentIds, recordCareerStats]
   );
 
   // Shop Actions (5 slots)
@@ -2560,16 +2651,19 @@ export default function App() {
     const nextMaxSlots =
       getLevelConfig(nextLevel).slots + stats.extraCharmSlots + slotDelta;
     let extraCharmMsg = '';
+    let grantedCharmId: string | null = null;
     if (preview.grantsFreeRarity) {
       const ownedSet = new Set(ownedCharms.map((o) => o.charmId));
       const pool = CHARMS.filter(
         (c) =>
           c.rarity === preview.grantsFreeRarity &&
+          !c.consumable &&
           !c.exclusive &&
           !ownedSet.has(c.id)
       );
       if (ownedCharms.length < nextMaxSlots && pool.length > 0) {
         const picked = pool[Math.floor(Math.random() * pool.length)];
+        grantedCharmId = picked.id;
         setOwnedCharms((prev) => [
           ...prev,
           {
@@ -2593,6 +2687,10 @@ export default function App() {
       totalTributeCashouts: s.totalTributeCashouts + 1,
       maxTributeCashoutPoints: Math.max(s.maxTributeCashoutPoints, cashedOutPoints),
       totalCoinsEarned: s.totalCoinsEarned + Math.max(0, preview.coins),
+      discoveredCharmIds:
+        grantedCharmId && !s.discoveredCharmIds.includes(grantedCharmId)
+          ? [...s.discoveredCharmIds, grantedCharmId]
+          : s.discoveredCharmIds,
     }));
     audioEngine.playLevelUp();
     showToast(
@@ -2725,6 +2823,10 @@ export default function App() {
         totalBlackCoinsSpent: s.totalBlackCoinsSpent + effectiveCost,
         totalContrabandWeaponsUsed:
           s.totalContrabandWeaponsUsed + (item.category === 'tactical' ? 1 : 0),
+        discoveredCharmIds:
+          item.charmGrantId && !s.discoveredCharmIds.includes(item.charmGrantId)
+            ? [...s.discoveredCharmIds, item.charmGrantId]
+            : s.discoveredCharmIds,
       }));
       audioEngine.playCharmBuy(
         item.charmGrantId ? 'legendary' : item.category === 'tactical' ? 'epic' : 'rare'
@@ -2904,8 +3006,13 @@ export default function App() {
       setPinnedDeityId((cur) => {
         const next = cur === traitId ? null : traitId;
         if (next) {
+          const isKnownDeity =
+            achievementSaveRef.current.stats.awakenedDeityIds.includes(next);
+          const deityLabel = isKnownDeity
+            ? DEITIES[next].name
+            : `Thần ??? (${TRAITS[next].name})`;
           showToast(
-            `Đã ghim Thần mục tiêu: ${DEITIES[next].name}. Các Thần khác sẽ bị khóa triệu hồi cho tới khi bỏ ghim.`
+            `Đã ghim Thần mục tiêu: ${deityLabel}. Các Thần khác sẽ bị khóa triệu hồi cho tới khi bỏ ghim.`
           );
         } else {
           showToast('Đã bỏ ghim Thần mục tiêu — mọi Thần đạt nhiệm vụ đều có thể giáng lâm.');
@@ -3330,6 +3437,8 @@ export default function App() {
           <EncyclopediaModal
             initialTab={encyclopediaTab}
             discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+            encounteredAugmentIds={achievementSave.stats.encounteredAugmentIds}
+            encounteredBossIds={achievementSave.stats.encounteredBossIds}
             awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
             onClose={() => setEncyclopediaTab(null)}
           />
@@ -3821,6 +3930,8 @@ export default function App() {
           ownedCharmIds={ownedCharmIds}
           ownedAugmentIds={augmentIds}
           discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+          encounteredAugmentIds={achievementSave.stats.encounteredAugmentIds}
+          encounteredBossIds={achievementSave.stats.encounteredBossIds}
           awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
           deityProgress={deityProgress}
           unlockedDeities={unlockedDeities}

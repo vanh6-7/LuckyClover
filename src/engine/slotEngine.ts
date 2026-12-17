@@ -979,19 +979,19 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const blessedTierIdx = getTraitTier('blessed');
   if (blessedTierIdx === 0) {
-    blessedTier = 1; symbolWeights[blessedSymbol] += 2; symbolValues[blessedSymbol] += 1; symbolMult += 0.3; patternMult += 0.28;
+    blessedTier = 1; symbolWeights[blessedSymbol] += 2; symbolValues[blessedSymbol] += 1; symbolMult += 0.4; patternMult += 0.32;
   } else if (blessedTierIdx === 1) {
-    blessedTier = 2; symbolWeights[blessedSymbol] += 4; symbolValues[blessedSymbol] += 2; symbolMult += 1.2; patternMult += 1;
+    blessedTier = 2; symbolWeights[blessedSymbol] += 4; symbolValues[blessedSymbol] += 2; symbolMult += 1.5; patternMult += 1.2;
   } else if (blessedTierIdx === 2) {
     blessedTier = 3; symbolWeights[blessedSymbol] += 7; symbolValues[blessedSymbol] += 3; symbolMult += 4.2; patternMult += 3.36; luck += 15;
   } else if (blessedTierIdx === 3) {
-    blessedTier = 4; symbolWeights[blessedSymbol] += 10; symbolValues[blessedSymbol] += 4; symbolMult += 10.5; patternMult += 8.4; luck += 22; traitFinalBonus += 1.6;
+    blessedTier = 4; symbolWeights[blessedSymbol] += 10; symbolValues[blessedSymbol] += 5; symbolMult += 10.5; patternMult += 8.4; luck += 22; traitFinalBonus += 1.6;
   } else if (blessedTierIdx === 4) {
-    blessedTier = 5; symbolWeights[blessedSymbol] += 13; symbolValues[blessedSymbol] += 5; symbolMult += 28.0; patternMult += 22.4; luck += 35; traitFinalBonus += 3.8;
+    blessedTier = 5; symbolWeights[blessedSymbol] += 13; symbolValues[blessedSymbol] += 7; symbolMult += 28.0; patternMult += 22.4; luck += 35; traitFinalBonus += 3.8;
   } else if (blessedTierIdx === 5) {
-    blessedTier = 6; symbolWeights[blessedSymbol] += 18; symbolValues[blessedSymbol] += 10; symbolMult += 65.0; patternMult += 52.0; luck += 55; traitFinalBonus += 8.2;
+    blessedTier = 6; symbolWeights[blessedSymbol] += 18; symbolValues[blessedSymbol] += 14; symbolMult += 65.0; patternMult += 52.0; luck += 55; traitFinalBonus += 8.2;
   } else if (blessedTierIdx === 6) {
-    blessedTier = 7; symbolWeights[blessedSymbol] += 24; symbolValues[blessedSymbol] += 20; symbolMult += 115.0; patternMult += 92.0; luck += 75; traitFinalBonus += 14.0;
+    blessedTier = 7; symbolWeights[blessedSymbol] += 24; symbolValues[blessedSymbol] += 22; symbolMult += 115.0; patternMult += 92.0; luck += 75; traitFinalBonus += 14.0;
   } else if (blessedTierIdx === 7) {
     blessedTier = 8; symbolWeights[blessedSymbol] += 30; symbolValues[blessedSymbol] += 30; symbolMult += 165.0; patternMult += 132.0; luck += 92; traitFinalBonus += 20.5;
   } else if (blessedTierIdx >= 8) {

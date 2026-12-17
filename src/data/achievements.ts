@@ -102,7 +102,9 @@ export interface AchievementCareerStats {
   // Unique collection sets (stored as deduplicated string arrays)
   discoveredCharmIds: string[];
   discoveredAugmentIds: string[];
+  encounteredAugmentIds: string[];
   defeatedBossIds: string[];
+  encounteredBossIds: string[];
   awakenedDeityIds: string[];
   capstoneTraitIds: string[];
   wonRunCapstoneTraitIds: string[];
@@ -282,7 +284,9 @@ export function createEmptyCareerStats(): AchievementCareerStats {
 
     discoveredCharmIds: [],
     discoveredAugmentIds: [],
+    encounteredAugmentIds: [],
     defeatedBossIds: [],
+    encounteredBossIds: [],
     awakenedDeityIds: [],
     capstoneTraitIds: [],
     wonRunCapstoneTraitIds: [],
@@ -1482,13 +1486,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_greed_is_good',
     title: 'Greed Is Good',
-    description: 'Đập Hòm Phúc Lộc ở mốc tối đa (từ 750 điểm Phúc Lộc trở lên).',
+    description: 'Đập Hòm Phúc Lộc ở mốc tối đa (Hòm Thần Tài · từ 2.200 điểm trở lên).',
     quote: 'Nhịn ăn nhịn mặc tích rương mấy kỳ liền chỉ để nghe một tiếng vỡ tung trời.',
     referenceTag: 'Wall Street',
     category: 'pop_culture',
     difficulty: 'medium',
-    check: (s) => s.maxTributeCashoutPoints >= 750,
-    progress: (s) => ({ current: s.maxTributeCashoutPoints, target: 750 }),
+    check: (s) => s.maxTributeCashoutPoints >= 2200,
+    progress: (s) => ({ current: s.maxTributeCashoutPoints, target: 2200 }),
   },
   {
     id: 'ref_lets_go_gambling',
@@ -1715,8 +1719,8 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_thanos_50',
     title: 'Perfectly Balanced, As All Things Should Be',
-    description: 'Mở khóa ít nhất 50 Thành Tựu (chính xác một nửa hành trình).',
-    quote: 'Nửa đã xong, nửa còn lại... chuẩn bị tinh thần đi vì nửa sau ác mộng lắm.',
+    description: 'Mở khóa cột mốc 50 Thành Tựu đầu tiên.',
+    quote: 'Cột mốc 50 Thành Tựu vừa mở — một cú búng tay gọn gàng trên hành trình chinh phục Hầm Cỏ Bốn Lá.',
     referenceTag: 'Avengers: Infinity War',
     category: 'pop_culture',
     difficulty: 'hard',
@@ -1847,18 +1851,38 @@ export function loadAchievementSave(): AchievementSaveState {
     if (!raw) return createEmptyAchievementSave();
     const parsed = JSON.parse(raw) as Partial<AchievementSaveState>;
     const baseStats = createEmptyCareerStats();
+    const discoveredAugmentIds = Array.isArray(parsed.stats?.discoveredAugmentIds)
+      ? Array.from(new Set(parsed.stats.discoveredAugmentIds))
+      : [];
+    const defeatedBossIds = Array.isArray(parsed.stats?.defeatedBossIds)
+      ? Array.from(new Set(parsed.stats.defeatedBossIds))
+      : [];
+    const encounteredAugmentIds = Array.from(
+      new Set([
+        ...(Array.isArray(parsed.stats?.encounteredAugmentIds)
+          ? parsed.stats.encounteredAugmentIds
+          : []),
+        ...discoveredAugmentIds,
+      ])
+    );
+    const encounteredBossIds = Array.from(
+      new Set([
+        ...(Array.isArray(parsed.stats?.encounteredBossIds)
+          ? parsed.stats.encounteredBossIds
+          : []),
+        ...defeatedBossIds,
+      ])
+    );
     const mergedStats: AchievementCareerStats = {
       ...baseStats,
       ...(parsed.stats ?? {}),
       discoveredCharmIds: Array.isArray(parsed.stats?.discoveredCharmIds)
         ? Array.from(new Set(parsed.stats.discoveredCharmIds))
         : [],
-      discoveredAugmentIds: Array.isArray(parsed.stats?.discoveredAugmentIds)
-        ? Array.from(new Set(parsed.stats.discoveredAugmentIds))
-        : [],
-      defeatedBossIds: Array.isArray(parsed.stats?.defeatedBossIds)
-        ? Array.from(new Set(parsed.stats.defeatedBossIds))
-        : [],
+      discoveredAugmentIds,
+      encounteredAugmentIds,
+      defeatedBossIds,
+      encounteredBossIds,
       awakenedDeityIds: Array.isArray(parsed.stats?.awakenedDeityIds)
         ? Array.from(new Set(parsed.stats.awakenedDeityIds))
         : [],
