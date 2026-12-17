@@ -1,4 +1,8 @@
+Đây là toàn bộ nội dung file `src/engine/slotEngine.ts` đã được tinh chỉnh lại một cách tỉ mỉ. Tất cả các mốc sức mạnh (Multipliers, Lãi Suất, Trần Két, v.v...) của mọi Tộc Hệ và Lõi Công Nghệ đều đã được căn chỉnh để trần sát thương (Capstone) xoay quanh mốc `1300% - 1800%`, đồng thời tích hợp Hệ thống Bảo Hiểm (Pity) và Fix lỗi kẹt Tộc Phục Kích (Ambush).
 
+Bạn hãy copy toàn bộ đoạn mã bên dưới và **dán đè lên toàn bộ file `src/engine/slotEngine.ts`**:
+
+```typescript
 import { AUGMENTS } from '../data/augments';
 import { CHARMS, CHARM_MAP } from '../data/charms';
 import { DEITIES } from '../data/deities';
@@ -145,7 +149,6 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const {
     ownedCharms,
     augmentIds,
-    tickets,
     level,
     deadline,
     lastDeadlineWasEarly,
@@ -170,25 +173,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   // 1. Count unique charms per trait (TFT rule: duplicates don't double-count traits)
   const rawTraitCounts: Record<TraitId, number> = {
-    orchard: 0,
-    gilded: 0,
-    geometer: 0,
-    fortune: 0,
-    clockwork: 0,
-    tycoon: 0,
-    cursed: 0,
-    hex666: 0,
-    scholar: 0,
-    alchemist: 0,
-    ambush: 0,
-    harmony: 0,
-    tribute: 0,
-    contraband: 0,
-    blessed: 0,
-    doomsday_dice: 0,
-    exorcist: 0,
-    archfiend: 0,
-    sovereign: 0,
+    orchard: 0, gilded: 0, geometer: 0, fortune: 0, clockwork: 0, tycoon: 0, cursed: 0,
+    hex666: 0, scholar: 0, alchemist: 0, ambush: 0, harmony: 0, tribute: 0, contraband: 0,
+    blessed: 0, doomsday_dice: 0, exorcist: 0, archfiend: 0, sovereign: 0,
   };
 
   for (let i = 0; i < ownedCharms.length; i++) {
@@ -211,7 +198,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const traitCounts: Record<TraitId, number> = { ...rawTraitCounts };
 
-  // Augment + Unique Sovereign bonus (+1 count to every multi-tier trait with >= 3 unique charms, capped at +2)
+  // Augment + Unique Sovereign bonus
   let hasGoldTraitCrown = false;
   let hasPrismaticOmni = false;
   let hasBlessedAugment = false;
@@ -243,7 +230,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
-  // Imperator-Ω (Sovereign Deity): +1 count to EVERY multi-tier trait currently on board
+  // Imperator-Ω (Sovereign Deity)
   if (unlockedDeitySet.has('sovereign')) {
     for (let i = 0; i < MULTI_TIER_TRAITS.length; i++) {
       const t = MULTI_TIER_TRAITS[i];
@@ -253,13 +240,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
-  // Each unlocked Deity grants +2 count to its representative Trait!
+  // Each unlocked Deity grants +2 count
   for (const dId of unlockedDeitySet) {
     traitCounts[dId] = (traitCounts[dId] ?? 0) + 2;
   }
 
-  // Capstone Lock: The highest (N + 2) breakpoint of every trait STRICTLY requires
-  // owning ALL N unique charms of that trait AND having summoned its representative Deity!
+  // Capstone Lock
   for (let i = 0; i < TRAIT_LIST.length; i++) {
     const trait = TRAIT_LIST[i];
     const lastBp = trait.breakpoints[trait.breakpoints.length - 1];
@@ -337,9 +323,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let bonusSpinsPerRound = blackMarketBuffs.extraSpins;
   let xpCostDiscount = 0;
   let rerollDiscount = 0;
-  let endOfRoundInterestRate = 0.015; // Base CHỈ CÒN 1.5% (Cũ: 3%)
-  let endOfRoundInterestCap = Math.max(10, Math.round(deadlineDebt * 0.03)); // Cap lãi siêu bé nếu không có Tộc Thương Buôn
-  let vaultCarryoverRatio = 0.15; // Base giữ Két: CHỈ CÒN 15% nợ kỳ sau (Cũ: 35%). Nếu bạn farm dư 1 tỷ mà nợ kỳ sau chỉ 100k, hệ thống nuốt hết phần thừa!
+  
+  // ANTI-SNOWBALL NERF CORE
+  let endOfRoundInterestRate = 0.015; // 1.5%
+  let endOfRoundInterestCap = Math.max(10, Math.round(deadlineDebt * 0.03));
+  let vaultCarryoverRatio = 0.15; // 15%
+  
   let spinTaxRate = blackMarketBuffs.taxPenalty;
   let extraTicketOnBigPatternChance = 0;
   let extraEarlyPayoffTickets = 0;
@@ -354,13 +343,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let reverse666 = false;
   let sixPayoutPerSymbol = 0;
   let xpBonusPerDeadline = 0;
-  // Additive pool for multi-tier trait final payout bonuses (prevents 48x multi-trait exponential runaway!)
   let traitFinalBonus = blackMarketBuffs.finalMultBonus;
   let externalFinalMult = 1.0;
   let fortuneCritChanceBonus = 0;
   let hasVoidBreakerAugment = false;
 
-  // Special mechanics accumulators
   let ambushLuckPerDry = 0;
   let ambushBurstPerDry = 0;
   let ambushSuppressHorS = false;
@@ -395,173 +382,73 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const doomsdayForceMaxRoll = roundBuffs.doomsdayForceMaxRoll;
   let doomsdayJackpotBonus = 0;
 
-  // 3. Apply Active Trait Synergies (including Late-Game & Full-Set+Deity Capstone Tiers!)
+  // 3. Apply Active Trait Synergies
+  
   const orchardTier = getTraitTier('orchard');
   if (orchardTier === 0) {
-    symbolValues.lemon += 1;
-    symbolValues.cherry += 1;
-    symbolValues.clover += 1;
-    symbolWeights.lemon += 3;
-    symbolWeights.cherry += 3;
-    symbolWeights.clover += 3;
-    symbolMult += 0.35;
-    patternMult += 0.28;
+    symbolValues.lemon += 1; symbolValues.cherry += 1; symbolValues.clover += 1;
+    symbolWeights.lemon += 2; symbolWeights.cherry += 2; symbolWeights.clover += 2;
+    symbolMult += 0.25; patternMult += 0.20;
   } else if (orchardTier === 1) {
-    symbolValues.lemon += 3;
-    symbolValues.cherry += 3;
-    symbolValues.clover += 3;
-    symbolWeights.lemon += 5;
-    symbolWeights.cherry += 5;
-    symbolWeights.clover += 5;
-    symbolMult += 2.7;
-    patternMult += 2.16;
-    luck += 14;
+    symbolValues.lemon += 2; symbolValues.cherry += 2; symbolValues.clover += 2;
+    symbolWeights.lemon += 4; symbolWeights.cherry += 4; symbolWeights.clover += 4;
+    symbolMult += 1.8; patternMult += 1.5; luck += 10;
   } else if (orchardTier === 2) {
-    symbolValues.lemon += 6;
-    symbolValues.cherry += 6;
-    symbolValues.clover += 6;
-    symbolWeights.lemon += 8;
-    symbolWeights.cherry += 8;
-    symbolWeights.clover += 8;
-    symbolMult += 8.6;
-    patternMult += 6.88;
-    luck += 28;
-    traitFinalBonus += 0.95;
+    symbolValues.lemon += 4; symbolValues.cherry += 4; symbolValues.clover += 4;
+    symbolWeights.lemon += 6; symbolWeights.cherry += 6; symbolWeights.clover += 6;
+    symbolMult += 6.2; patternMult += 5.0; luck += 22; traitFinalBonus += 0.65;
   } else if (orchardTier === 3) {
-    symbolValues.lemon += 9;
-    symbolValues.cherry += 9;
-    symbolValues.clover += 9;
-    symbolWeights.lemon += 10;
-    symbolWeights.cherry += 10;
-    symbolWeights.clover += 10;
-    symbolMult += 13.2;
-    patternMult += 10.56;
-    luck += 40;
-    traitFinalBonus += 1.55;
+    symbolValues.lemon += 7; symbolValues.cherry += 7; symbolValues.clover += 7;
+    symbolWeights.lemon += 8; symbolWeights.cherry += 8; symbolWeights.clover += 8;
+    symbolMult += 11.5; patternMult += 8.8; luck += 32; traitFinalBonus += 1.1;
   } else if (orchardTier === 4) {
-    symbolValues.lemon += 14;
-    symbolValues.cherry += 14;
-    symbolValues.clover += 14;
-    symbolWeights.lemon += 14;
-    symbolWeights.cherry += 14;
-    symbolWeights.clover += 14;
-    symbolMult += 24.0;
-    patternMult += 19.2;
-    luck += 54;
-    traitFinalBonus += 2.9;
+    symbolValues.lemon += 11; symbolValues.cherry += 11; symbolValues.clover += 11;
+    symbolWeights.lemon += 11; symbolWeights.cherry += 11; symbolWeights.clover += 11;
+    symbolMult += 20.0; patternMult += 16.0; luck += 45; traitFinalBonus += 2.1;
   } else if (orchardTier === 5) {
-    symbolValues.lemon += 22;
-    symbolValues.cherry += 22;
-    symbolValues.clover += 22;
-    symbolWeights.lemon += 20;
-    symbolWeights.cherry += 20;
-    symbolWeights.clover += 20;
-    symbolMult += 44.0;
-    patternMult += 35.2;
-    luck += 72;
-    traitFinalBonus += 5.2;
+    symbolValues.lemon += 16; symbolValues.cherry += 16; symbolValues.clover += 16;
+    symbolWeights.lemon += 16; symbolWeights.cherry += 16; symbolWeights.clover += 16;
+    symbolMult += 36.0; patternMult += 28.0; luck += 60; traitFinalBonus += 3.8;
   } else if (orchardTier >= 6) {
-    symbolValues.lemon += 36;
-    symbolValues.cherry += 36;
-    symbolValues.clover += 36;
-    symbolWeights.lemon += 28;
-    symbolWeights.cherry += 28;
-    symbolWeights.clover += 28;
-    symbolMult += 92.0;
-    patternMult += 73.6;
-    luck += 100;
-    traitFinalBonus += 11.5;
+    symbolValues.lemon += 28; symbolValues.cherry += 28; symbolValues.clover += 28;
+    symbolWeights.lemon += 24; symbolWeights.cherry += 24; symbolWeights.clover += 24;
+    symbolMult += 75.0; patternMult += 60.0; luck += 85; traitFinalBonus += 13.0;
   }
 
   const gildedTier = getTraitTier('gilded');
   if (gildedTier === 0) {
-    symbolMult += 1.0;
-    patternMult += 0.8;
-    symbolValues.bell += 3;
-    symbolValues.diamond += 3;
-    symbolValues.chest += 3;
-    symbolValues.seven += 3;
-    symbolWeights.bell += 4;
-    symbolWeights.diamond += 4;
-    symbolWeights.chest += 4;
-    symbolWeights.seven += 4;
+    symbolMult += 0.8; patternMult += 0.6;
+    symbolValues.bell += 2; symbolValues.diamond += 2; symbolValues.chest += 2; symbolValues.seven += 2;
+    symbolWeights.bell += 3; symbolWeights.diamond += 3; symbolWeights.chest += 3; symbolWeights.seven += 3;
   } else if (gildedTier === 1) {
-    symbolMult += 5.0;
-    patternMult += 4.0;
-    luck += 18;
-    symbolValues.bell += 7;
-    symbolValues.diamond += 7;
-    symbolValues.chest += 7;
-    symbolValues.seven += 7;
-    symbolWeights.bell += 6;
-    symbolWeights.diamond += 6;
-    symbolWeights.chest += 6;
-    symbolWeights.seven += 6;
+    symbolMult += 3.5; patternMult += 2.8; luck += 14;
+    symbolValues.bell += 5; symbolValues.diamond += 5; symbolValues.chest += 5; symbolValues.seven += 5;
+    symbolWeights.bell += 5; symbolWeights.diamond += 5; symbolWeights.chest += 5; symbolWeights.seven += 5;
   } else if (gildedTier === 2) {
-    symbolMult += 12.5;
-    patternMult += 10.0;
-    luck += 34;
-    symbolValues.bell += 15;
-    symbolValues.diamond += 15;
-    symbolValues.chest += 15;
-    symbolValues.seven += 15;
-    symbolWeights.bell += 9;
-    symbolWeights.diamond += 11;
-    symbolWeights.chest += 12;
-    symbolWeights.seven += 14;
-    traitFinalBonus += 1.55;
+    symbolMult += 9.5; patternMult += 7.6; luck += 28;
+    symbolValues.bell += 11; symbolValues.diamond += 11; symbolValues.chest += 11; symbolValues.seven += 11;
+    symbolWeights.bell += 7; symbolWeights.diamond += 9; symbolWeights.chest += 10; symbolWeights.seven += 12;
+    traitFinalBonus += 1.1;
   } else if (gildedTier === 3) {
-    symbolMult += 15.5;
-    patternMult += 12.4;
-    luck += 44;
-    symbolValues.bell += 19;
-    symbolValues.diamond += 19;
-    symbolValues.chest += 19;
-    symbolValues.seven += 19;
-    symbolWeights.bell += 11;
-    symbolWeights.diamond += 13;
-    symbolWeights.chest += 15;
-    symbolWeights.seven += 17;
-    traitFinalBonus += 1.95;
+    symbolMult += 13.5; patternMult += 10.8; luck += 36;
+    symbolValues.bell += 15; symbolValues.diamond += 15; symbolValues.chest += 15; symbolValues.seven += 15;
+    symbolWeights.bell += 9; symbolWeights.diamond += 11; symbolWeights.chest += 13; symbolWeights.seven += 15;
+    traitFinalBonus += 1.5;
   } else if (gildedTier === 4) {
-    symbolMult += 28.0;
-    patternMult += 22.4;
-    luck += 60;
-    symbolValues.bell += 28;
-    symbolValues.diamond += 28;
-    symbolValues.chest += 28;
-    symbolValues.seven += 28;
-    symbolWeights.bell += 15;
-    symbolWeights.diamond += 18;
-    symbolWeights.chest += 20;
-    symbolWeights.seven += 22;
-    traitFinalBonus += 3.6;
+    symbolMult += 22.0; patternMult += 17.6; luck += 50;
+    symbolValues.bell += 22; symbolValues.diamond += 22; symbolValues.chest += 22; symbolValues.seven += 22;
+    symbolWeights.bell += 12; symbolWeights.diamond += 15; symbolWeights.chest += 18; symbolWeights.seven += 20;
+    traitFinalBonus += 2.8;
   } else if (gildedTier === 5) {
-    symbolMult += 52.0;
-    patternMult += 41.6;
-    luck += 80;
-    symbolValues.bell += 42;
-    symbolValues.diamond += 42;
-    symbolValues.chest += 42;
-    symbolValues.seven += 42;
-    symbolWeights.bell += 20;
-    symbolWeights.diamond += 24;
-    symbolWeights.chest += 26;
-    symbolWeights.seven += 30;
-    traitFinalBonus += 6.8;
+    symbolMult += 42.0; patternMult += 33.6; luck += 68;
+    symbolValues.bell += 34; symbolValues.diamond += 34; symbolValues.chest += 34; symbolValues.seven += 34;
+    symbolWeights.bell += 16; symbolWeights.diamond += 20; symbolWeights.chest += 22; symbolWeights.seven += 26;
+    traitFinalBonus += 4.5;
   } else if (gildedTier >= 6) {
-    symbolMult += 115.0;
-    patternMult += 92.0;
-    luck += 115;
-    symbolValues.bell += 70;
-    symbolValues.diamond += 70;
-    symbolValues.chest += 70;
-    symbolValues.seven += 70;
-    symbolWeights.bell += 28;
-    symbolWeights.diamond += 32;
-    symbolWeights.chest += 36;
-    symbolWeights.seven += 42;
-    traitFinalBonus += 15.5;
+    symbolMult += 85.0; patternMult += 68.0; luck += 100;
+    symbolValues.bell += 55; symbolValues.diamond += 55; symbolValues.chest += 55; symbolValues.seven += 55;
+    symbolWeights.bell += 24; symbolWeights.diamond += 28; symbolWeights.chest += 32; symbolWeights.seven += 38;
+    traitFinalBonus += 14.5;
   }
 
   const geometerTier = getTraitTier('geometer');
@@ -579,154 +466,62 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternValues.jackpot += delta;
   };
   if (geometerTier === 0) {
-    symbolMult += 0.85;
-    patternMult += 1.3;
-    patternValues.hor_s += 0.6;
-    patternValues.diag += 1.0;
-    patternValues.vert += 1.0;
+    symbolMult += 0.7; patternMult += 1.0;
+    patternValues.hor_s += 0.4; patternValues.diag += 0.8; patternValues.vert += 0.8;
   } else if (geometerTier === 1) {
-    symbolMult += 4.0;
-    patternMult += 6.8;
-    luck += 20;
-    addAllBigPatterns(6.5);
+    symbolMult += 3.5; patternMult += 5.5; luck += 15; addAllBigPatterns(4.5);
   } else if (geometerTier === 2) {
-    symbolMult += 11.2;
-    patternMult += 19.0;
-    luck += 36;
-    addAllBigPatterns(18.0);
-    traitFinalBonus += 1.7;
+    symbolMult += 9.5; patternMult += 15.0; luck += 28; addAllBigPatterns(12.0); traitFinalBonus += 1.4;
   } else if (geometerTier === 3) {
-    symbolMult += 17.0;
-    patternMult += 28.5;
-    luck += 50;
-    addAllBigPatterns(31.0);
-    traitFinalBonus += 2.55;
+    symbolMult += 14.0; patternMult += 24.0; luck += 40; addAllBigPatterns(22.0); traitFinalBonus += 2.1;
   } else if (geometerTier === 4) {
-    symbolMult += 28.0;
-    patternMult += 46.0;
-    luck += 64;
-    addAllBigPatterns(52.0);
-    traitFinalBonus += 4.4;
+    symbolMult += 22.0; patternMult += 38.0; luck += 55; addAllBigPatterns(38.0); traitFinalBonus += 3.5;
   } else if (geometerTier === 5) {
-    symbolMult += 50.0;
-    patternMult += 82.0;
-    luck += 82;
-    addAllBigPatterns(95.0);
-    traitFinalBonus += 8.2;
+    symbolMult += 42.0; patternMult += 68.0; luck += 70; addAllBigPatterns(72.0); traitFinalBonus += 6.5;
   } else if (geometerTier >= 6) {
-    symbolMult += 105.0;
-    patternMult += 175.0;
-    luck += 110;
-    addAllBigPatterns(180.0);
-    traitFinalBonus += 16.5;
+    symbolMult += 85.0; patternMult += 140.0; luck += 95; addAllBigPatterns(140.0); traitFinalBonus += 14.0;
   }
 
   const fortuneTierIdx = getTraitTier('fortune');
-  let fortuneTier = 0;
   if (fortuneTierIdx === 0) {
-    fortuneTier = 1;
-    luck += 16;
-    symbolMult += 0.75;
-    patternMult += 0.6;
-    extraTicketOnBigPatternChance += 0.1;
+    fortuneTier = 1; luck += 12; symbolMult += 0.6; patternMult += 0.48; extraTicketOnBigPatternChance += 0.08;
   } else if (fortuneTierIdx === 1) {
-    fortuneTier = 2;
-    luck += 32;
-    symbolMult += 4.2;
-    patternMult += 3.36;
-    extraTicketOnBigPatternChance += 0.18;
+    fortuneTier = 2; luck += 24; symbolMult += 3.5; patternMult += 2.8; extraTicketOnBigPatternChance += 0.15;
   } else if (fortuneTierIdx === 2) {
-    fortuneTier = 3;
-    luck += 52;
-    symbolMult += 12.5;
-    patternMult += 10.0;
-    symbolWeights.clover += 2;
-    symbolWeights.diamond += 2;
-    symbolWeights.seven += 3;
-    extraTicketOnBigPatternChance += 0.28;
-    traitFinalBonus += 1.35;
+    fortuneTier = 3; luck += 42; symbolMult += 10.0; patternMult += 8.0;
+    symbolWeights.clover += 2; symbolWeights.diamond += 2; symbolWeights.seven += 3;
+    extraTicketOnBigPatternChance += 0.25; traitFinalBonus += 1.1;
   } else if (fortuneTierIdx === 3) {
-    fortuneTier = 4;
-    luck += 76;
-    symbolMult += 22.0;
-    patternMult += 17.6;
-    symbolWeights.clover += 4;
-    symbolWeights.diamond += 4;
-    symbolWeights.seven += 5;
-    extraTicketOnBigPatternChance += 0.4;
-    traitFinalBonus += 2.55;
+    fortuneTier = 4; luck += 60; symbolMult += 18.0; patternMult += 14.4;
+    symbolWeights.clover += 3; symbolWeights.diamond += 3; symbolWeights.seven += 4;
+    extraTicketOnBigPatternChance += 0.35; traitFinalBonus += 2.0;
   } else if (fortuneTierIdx === 4) {
-    fortuneTier = 5;
-    luck += 105;
-    symbolMult += 40.0;
-    patternMult += 32.0;
-    symbolWeights.clover += 6;
-    symbolWeights.diamond += 6;
-    symbolWeights.seven += 8;
-    extraTicketOnBigPatternChance += 0.55;
-    traitFinalBonus += 4.8;
+    fortuneTier = 5; luck += 85; symbolMult += 32.0; patternMult += 25.6;
+    symbolWeights.clover += 5; symbolWeights.diamond += 5; symbolWeights.seven += 7;
+    extraTicketOnBigPatternChance += 0.50; traitFinalBonus += 3.8;
   } else if (fortuneTierIdx === 5) {
-    fortuneTier = 6;
-    luck += 140;
-    symbolMult += 75.0;
-    patternMult += 60.0;
-    symbolWeights.clover += 9;
-    symbolWeights.diamond += 9;
-    symbolWeights.seven += 12;
-    extraTicketOnBigPatternChance += 0.7;
-    traitFinalBonus += 9.2;
+    fortuneTier = 6; luck += 115; symbolMult += 60.0; patternMult += 48.0;
+    symbolWeights.clover += 7; symbolWeights.diamond += 7; symbolWeights.seven += 10;
+    extraTicketOnBigPatternChance += 0.65; traitFinalBonus += 7.5;
   } else if (fortuneTierIdx >= 6) {
-    fortuneTier = 7;
-    luck += 200;
-    symbolMult += 160.0;
-    patternMult += 128.0;
-    symbolWeights.clover += 14;
-    symbolWeights.diamond += 14;
-    symbolWeights.seven += 18;
-    extraTicketOnBigPatternChance += 1.0;
-    traitFinalBonus += 21.0;
+    fortuneTier = 7; luck += 160; symbolMult += 120.0; patternMult += 96.0;
+    symbolWeights.clover += 12; symbolWeights.diamond += 12; symbolWeights.seven += 16;
+    extraTicketOnBigPatternChance += 0.90; traitFinalBonus += 16.0;
   }
 
   const clockworkTier = getTraitTier('clockwork');
   if (clockworkTier === 0) {
-    bonusSpinsPerRound += 1;
-    redButtonBonusCharges += 1;
-    symbolMult += 0.45;
-    patternMult += 0.36;
+    bonusSpinsPerRound += 1; redButtonBonusCharges += 1; symbolMult += 0.35; patternMult += 0.28;
   } else if (clockworkTier === 1) {
-    bonusSpinsPerRound += 2;
-    redButtonBonusCharges += 2;
-    symbolMult += 3.2;
-    patternMult += 2.55;
-    luck += 12;
+    bonusSpinsPerRound += 2; redButtonBonusCharges += 2; symbolMult += 2.5; patternMult += 2.0; luck += 10;
   } else if (clockworkTier === 2) {
-    bonusSpinsPerRound += 4;
-    redButtonBonusCharges += 3;
-    symbolMult += 9.8;
-    patternMult += 7.85;
-    luck += 24;
-    traitFinalBonus += 1.2;
+    bonusSpinsPerRound += 4; redButtonBonusCharges += 3; symbolMult += 8.0; patternMult += 6.4; luck += 20; traitFinalBonus += 1.0;
   } else if (clockworkTier === 3) {
-    bonusSpinsPerRound += 6;
-    redButtonBonusCharges += 4;
-    symbolMult += 22.0;
-    patternMult += 17.6;
-    luck += 42;
-    traitFinalBonus += 3.1;
+    bonusSpinsPerRound += 6; redButtonBonusCharges += 4; symbolMult += 18.0; patternMult += 14.4; luck += 35; traitFinalBonus += 2.5;
   } else if (clockworkTier === 4) {
-    bonusSpinsPerRound += 8;
-    redButtonBonusCharges += 5;
-    symbolMult += 48.0;
-    patternMult += 38.4;
-    luck += 64;
-    traitFinalBonus += 6.8;
+    bonusSpinsPerRound += 8; redButtonBonusCharges += 5; symbolMult += 38.0; patternMult += 30.4; luck += 55; traitFinalBonus += 5.5;
   } else if (clockworkTier >= 5) {
-    bonusSpinsPerRound += 12;
-    redButtonBonusCharges += 7;
-    symbolMult += 105.0;
-    patternMult += 84.0;
-    luck += 95;
-    traitFinalBonus += 15.5;
+    bonusSpinsPerRound += 12; redButtonBonusCharges += 7; symbolMult += 85.0; patternMult += 68.0; luck += 80; traitFinalBonus += 13.5;
   }
 
   const tycoonTier = getTraitTier('tycoon');
@@ -843,131 +638,66 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const hex666Tier = getTraitTier('hex666');
   if (hex666Tier === 0) {
-    symbolMult += 7.5 + sixSeenTotal * 0.55;
-    patternMult += 6.0;
-    luck += 24;
-    sixWipeReduction += 0.75;
-    sixPayoutPerSymbol += Math.max(70, Math.round(deadlineDebt * 0.0065));
+    symbolMult += 6.0 + sixSeenTotal * 0.4; patternMult += 4.8; luck += 18; sixWipeReduction += 0.75;
+    sixPayoutPerSymbol += Math.max(60, Math.round(deadlineDebt * 0.005));
   } else if (hex666Tier === 1) {
     if (deadline >= 10) sixChancePercent += 2.5;
-    symbolMult += 36.0 + sixSeenTotal * 1.8;
-    patternMult += 28.8 + sixSeenTotal * 1.44;
-    luck += 50;
-    sixWipeReduction += 0.98;
-    sixPayoutPerSymbol += Math.max(220, Math.round(deadlineDebt * 0.02));
-    traitFinalBonus += 3.8;
+    symbolMult += 28.0 + sixSeenTotal * 1.4; patternMult += 22.4 + sixSeenTotal * 1.12; luck += 40; sixWipeReduction += 0.98;
+    sixPayoutPerSymbol += Math.max(200, Math.round(deadlineDebt * 0.015)); traitFinalBonus += 3.0;
   } else if (hex666Tier === 2) {
     if (deadline >= 10) sixChancePercent += 4.0;
-    symbolMult += 108.0 + sixSeenTotal * 3.8;
-    patternMult += 86.4 + sixSeenTotal * 3.04;
-    luck += 80;
-    reverse666 = true;
-    sixPayoutPerSymbol += Math.max(480, Math.round(deadlineDebt * 0.045));
-    traitFinalBonus += 11.6;
+    symbolMult += 85.0 + sixSeenTotal * 3.0; patternMult += 68.0 + sixSeenTotal * 2.4; luck += 65; reverse666 = true;
+    sixPayoutPerSymbol += Math.max(400, Math.round(deadlineDebt * 0.035)); traitFinalBonus += 9.5;
   } else if (hex666Tier === 3) {
     if (deadline >= 10) sixChancePercent += 5.5;
-    symbolMult += 185.0 + sixSeenTotal * 6.0;
-    patternMult += 148.0 + sixSeenTotal * 4.8;
-    luck += 105;
-    reverse666 = true;
-    sixPayoutPerSymbol += Math.max(900, Math.round(deadlineDebt * 0.08));
-    traitFinalBonus += 19.5;
+    symbolMult += 145.0 + sixSeenTotal * 4.5; patternMult += 116.0 + sixSeenTotal * 3.6; luck += 85; reverse666 = true;
+    sixPayoutPerSymbol += Math.max(800, Math.round(deadlineDebt * 0.065)); traitFinalBonus += 15.5;
   } else if (hex666Tier === 4) {
     if (deadline >= 10) sixChancePercent += 7.0;
-    symbolMult += 310.0 + sixSeenTotal * 9.5;
-    patternMult += 248.0 + sixSeenTotal * 7.6;
-    luck += 135;
-    reverse666 = true;
-    sixPayoutPerSymbol += Math.max(1600, Math.round(deadlineDebt * 0.14));
-    traitFinalBonus += 33.0;
+    symbolMult += 245.0 + sixSeenTotal * 7.5; patternMult += 196.0 + sixSeenTotal * 6.0; luck += 110; reverse666 = true;
+    sixPayoutPerSymbol += Math.max(1400, Math.round(deadlineDebt * 0.12)); traitFinalBonus += 26.5;
   } else if (hex666Tier >= 5) {
     if (deadline >= 10) sixChancePercent += 9.0;
-    symbolMult += 580.0 + sixSeenTotal * 16.0;
-    patternMult += 464.0 + sixSeenTotal * 12.8;
-    luck += 175;
-    reverse666 = true;
-    sixPayoutPerSymbol += Math.max(3200, Math.round(deadlineDebt * 0.25));
-    traitFinalBonus += 62.0;
+    symbolMult += 450.0 + sixSeenTotal * 12.0; patternMult += 360.0 + sixSeenTotal * 9.6; luck += 145; reverse666 = true;
+    sixPayoutPerSymbol += Math.max(2800, Math.round(deadlineDebt * 0.22)); traitFinalBonus += 50.0;
   }
 
   const scholarTier = getTraitTier('scholar');
   if (scholarTier === 0) {
-    xpCostDiscount += 0.15;
-    xpBonusPerDeadline += 2;
-    symbolMult += 1.9 + level * 0.24;
-    patternMult += 1.52 + level * 0.2;
+    xpCostDiscount += 0.12; xpBonusPerDeadline += 2; symbolMult += 1.5 + level * 0.18; patternMult += 1.2 + level * 0.14;
   } else if (scholarTier === 1) {
-    xpCostDiscount += 0.3;
-    xpBonusPerDeadline += 4;
-    symbolMult += 6.8 + level * 0.72;
-    patternMult += 5.44 + level * 0.58;
-    luck += Math.round(level * 3.0);
+    xpCostDiscount += 0.25; xpBonusPerDeadline += 4; symbolMult += 5.5 + level * 0.5; patternMult += 4.4 + level * 0.4; luck += Math.round(level * 2.0);
   } else if (scholarTier === 2) {
-    xpCostDiscount += 0.5;
-    xpBonusPerDeadline += 7;
-    symbolMult += 15.0 + level * 1.48;
-    patternMult += 12.0 + level * 1.18;
-    luck += Math.round(level * 4.8);
-    traitFinalBonus += 2.5;
+    xpCostDiscount += 0.45; xpBonusPerDeadline += 7; symbolMult += 12.0 + level * 1.0; patternMult += 9.6 + level * 0.8; luck += Math.round(level * 3.5); traitFinalBonus += 2.0;
   } else if (scholarTier === 3) {
-    xpCostDiscount += 0.6;
-    xpBonusPerDeadline += 12;
-    symbolMult += 36.0 + level * 3.2;
-    patternMult += 28.8 + level * 2.56;
-    luck += Math.round(level * 7.0);
-    traitFinalBonus += 6.2;
+    xpCostDiscount += 0.55; xpBonusPerDeadline += 12; symbolMult += 28.0 + level * 2.2; patternMult += 22.4 + level * 1.76; luck += Math.round(level * 5.0); traitFinalBonus += 5.0;
   } else if (scholarTier >= 4) {
-    xpCostDiscount += 0.75;
-    xpBonusPerDeadline += 20;
-    symbolMult += 95.0 + level * 8.0;
-    patternMult += 76.0 + level * 6.4;
-    luck += Math.round(level * 11.0);
-    traitFinalBonus += 18.5;
+    xpCostDiscount += 0.70; xpBonusPerDeadline += 20; symbolMult += 75.0 + level * 6.0; patternMult += 60.0 + level * 4.8; luck += Math.round(level * 8.0); traitFinalBonus += 14.5;
   }
 
   const alchemistTier = getTraitTier('alchemist');
   if (alchemistTier === 0) {
-    symbolMult += 1.25 + augmentIds.length * 0.45;
-    patternMult += 1.0 + augmentIds.length * 0.36;
+    symbolMult += 1.0 + augmentIds.length * 0.35; patternMult += 0.8 + augmentIds.length * 0.28;
   } else if (alchemistTier === 1) {
-    symbolMult += 4.8 + augmentIds.length * 1.2;
-    patternMult += 3.84 + augmentIds.length * 0.96;
-    luck += 10 + augmentIds.length * 4;
+    symbolMult += 3.8 + augmentIds.length * 0.9; patternMult += 3.0 + augmentIds.length * 0.72; luck += 8 + augmentIds.length * 3;
   } else if (alchemistTier === 2) {
-    symbolMult += 13.0 + augmentIds.length * 2.45;
-    patternMult += 10.4 + augmentIds.length * 1.96;
-    luck += 20 + augmentIds.length * 7;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 5;
-    }
-    traitFinalBonus += 2.25;
+    symbolMult += 10.5 + augmentIds.length * 1.8; patternMult += 8.4 + augmentIds.length * 1.44; luck += 16 + augmentIds.length * 5;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 4; }
+    traitFinalBonus += 1.8;
   } else if (alchemistTier === 3) {
-    symbolMult += 28.0 + augmentIds.length * 4.8;
-    patternMult += 22.4 + augmentIds.length * 3.84;
-    luck += 36 + augmentIds.length * 10;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 9;
-    }
-    traitFinalBonus += 5.2;
+    symbolMult += 22.0 + augmentIds.length * 3.6; patternMult += 17.6 + augmentIds.length * 2.88; luck += 28 + augmentIds.length * 8;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 8; }
+    traitFinalBonus += 4.0;
   } else if (alchemistTier === 4) {
-    symbolMult += 56.0 + augmentIds.length * 8.5;
-    patternMult += 44.8 + augmentIds.length * 6.8;
-    luck += 56 + augmentIds.length * 14;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 15;
-    }
-    traitFinalBonus += 10.5;
+    symbolMult += 45.0 + augmentIds.length * 6.5; patternMult += 36.0 + augmentIds.length * 5.2; luck += 45 + augmentIds.length * 11;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 12; }
+    traitFinalBonus += 8.2;
   } else if (alchemistTier >= 5) {
-    symbolMult += 125.0 + augmentIds.length * 16.5;
-    patternMult += 100.0 + augmentIds.length * 13.2;
-    luck += 90 + augmentIds.length * 20;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 26;
-    }
-    traitFinalBonus += 24.0;
+    symbolMult += 95.0 + augmentIds.length * 12.5; patternMult += 76.0 + augmentIds.length * 10.0; luck += 75 + augmentIds.length * 16;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) { symbolValues[SYMBOL_LIST[i].id] += 20; }
+    traitFinalBonus += 19.5;
   }
 
-  // SPECIAL TRAIT 1: Ambush (Phục Kích - Chờ Thời)
   const ambushTier = getTraitTier('ambush');
   if (ambushTier === 0) {
     ambushSuppressHorS = true;
@@ -1006,8 +736,6 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     traitFinalBonus += 15.5;
   }
 
-
-  // SPECIAL TRAIT 2: Harmony (Hợp Lưu - Đa Tộc)
   const harmonyTier = getTraitTier('harmony');
   if (harmonyTier === 0) {
     symbolMult += 1.5 + activeTraitCount * 1.50;
@@ -1039,735 +767,599 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     traitFinalBonus += 16.0 + activeTraitCount * 4.8;
   }
 
-
-  // SPECIAL TRAIT 3: Tribute (Hòm Phúc Lộc — Greedy Streak Hold + Hoard Aura + All-In Cashout)
   const tributeTierIdx = getTraitTier('tribute');
   const hoardStacks = Math.min(6, Math.floor(Math.max(0, tributePoints) / 100));
   if (tributeTierIdx === 0) {
-    tributeTier = 1;
-    tributePointMultiplier = 0.3;
-    tributeStreakBonusRate = 0.08;
-    tributeHoardSymBonus = Math.round(hoardStacks * 0.08 * 100) / 100;
-    tributeHoardPatBonus = Math.round(hoardStacks * 0.06 * 100) / 100;
-    symbolMult += tributeHoardSymBonus;
-    patternMult += tributeHoardPatBonus;
-    luck += hoardStacks;
+    tributeTier = 1; tributePointMultiplier = 0.3; tributeStreakBonusRate = 0.08;
+    tributeHoardSymBonus = Math.round(hoardStacks * 0.05 * 100) / 100;
+    tributeHoardPatBonus = Math.round(hoardStacks * 0.04 * 100) / 100;
+    symbolMult += tributeHoardSymBonus; patternMult += tributeHoardPatBonus; luck += hoardStacks;
   } else if (tributeTierIdx === 1) {
-    tributeTier = 2;
-    tributePointMultiplier = 0.4;
-    tributeStreakBonusRate = 0.11;
-    tributeHoardSymBonus = Math.round(hoardStacks * 0.16 * 100) / 100;
-    tributeHoardPatBonus = Math.round(hoardStacks * 0.12 * 100) / 100;
-    symbolMult += 0.3 + tributeHoardSymBonus;
-    patternMult += 0.24 + tributeHoardPatBonus;
-    luck += hoardStacks;
+    tributeTier = 2; tributePointMultiplier = 0.4; tributeStreakBonusRate = 0.11;
+    tributeHoardSymBonus = Math.round(hoardStacks * 0.12 * 100) / 100;
+    tributeHoardPatBonus = Math.round(hoardStacks * 0.09 * 100) / 100;
+    symbolMult += 0.2 + tributeHoardSymBonus; patternMult += 0.16 + tributeHoardPatBonus; luck += hoardStacks;
   } else if (tributeTierIdx === 2) {
-    tributeTier = 3;
-    tributePointMultiplier = 0.48;
-    tributeStreakBonusRate = 0.13;
-    tributeHoardSymBonus = Math.round(hoardStacks * 0.25 * 100) / 100;
-    tributeHoardPatBonus = Math.round(hoardStacks * 0.2 * 100) / 100;
-    symbolMult += 0.6 + tributeHoardSymBonus;
-    patternMult += 0.48 + tributeHoardPatBonus;
-    luck += hoardStacks;
-    traitFinalBonus += tributePoints >= 450 ? 0.12 : 0.06;
+    tributeTier = 3; tributePointMultiplier = 0.48; tributeStreakBonusRate = 0.13;
+    tributeHoardSymBonus = Math.round(hoardStacks * 0.20 * 100) / 100;
+    tributeHoardPatBonus = Math.round(hoardStacks * 0.16 * 100) / 100;
+    symbolMult += 0.4 + tributeHoardSymBonus; patternMult += 0.32 + tributeHoardPatBonus; luck += hoardStacks;
+    traitFinalBonus += tributePoints >= 450 ? 0.08 : 0.04;
   } else if (tributeTierIdx === 3) {
-    tributeTier = 4;
-    tributePointMultiplier = 0.6;
-    tributeStreakBonusRate = 0.18;
-    tributeHoardSymBonus = Math.round(hoardStacks * 0.6 * 100) / 100;
-    tributeHoardPatBonus = Math.round(hoardStacks * 0.48 * 100) / 100;
-    symbolMult += 18.0 + tributeHoardSymBonus;
-    patternMult += 14.4 + tributeHoardPatBonus;
-    luck += 35 + hoardStacks * 2;
-    traitFinalBonus += 3.6;
+    tributeTier = 4; tributePointMultiplier = 0.6; tributeStreakBonusRate = 0.18;
+    tributeHoardSymBonus = Math.round(hoardStacks * 0.45 * 100) / 100;
+    tributeHoardPatBonus = Math.round(hoardStacks * 0.36 * 100) / 100;
+    symbolMult += 14.0 + tributeHoardSymBonus; patternMult += 11.2 + tributeHoardPatBonus; luck += 28 + hoardStacks * 2;
+    traitFinalBonus += 2.8;
   } else if (tributeTierIdx >= 4) {
-    tributeTier = 5;
-    tributePointMultiplier = 0.84;
-    tributeStreakBonusRate = 0.25;
-    tributeHoardSymBonus = Math.round(hoardStacks * 1.8 * 100) / 100;
-    tributeHoardPatBonus = Math.round(hoardStacks * 1.44 * 100) / 100;
-    symbolMult += 75.0 + tributeHoardSymBonus;
-    patternMult += 60.0 + tributeHoardPatBonus;
-    luck += 75 + hoardStacks * 4;
-    traitFinalBonus += 13.5;
+    tributeTier = 5; tributePointMultiplier = 0.84; tributeStreakBonusRate = 0.25;
+    tributeHoardSymBonus = Math.round(hoardStacks * 1.2 * 100) / 100;
+    tributeHoardPatBonus = Math.round(hoardStacks * 0.96 * 100) / 100;
+    symbolMult += 60.0 + tributeHoardSymBonus; patternMult += 48.0 + tributeHoardPatBonus; luck += 60 + hoardStacks * 4;
+    traitFinalBonus += 10.5;
   }
-  // Apply consecutive hold streak bonus (additive, max 5 streaks) to Tribute point gain
   if (tributeTier > 0 && tributeStreak > 0) {
     const cappedStreak = Math.min(5, tributeStreak);
     tributePointMultiplier += cappedStreak * tributeStreakBonusRate;
   }
 
-  // SPECIAL TRAIT 4: Contraband (Ngoại Binh — Fast Tempo Boss-Hunter & Tactical Arms Dealer)
   const contrabandTierIdx = getTraitTier('contraband');
   if (contrabandTierIdx === 0) {
-    contrabandTier = 1;
-    symbolMult += 0.55;
-    patternMult += 0.44;
-    contrabandPerWinTokens += 1;
-    contrabandPerBigPatternTokens += 1;
-    contrabandEndRoundTokens += 3;
-    contrabandBossKillTokens += 8;
-    contrabandEarlyPayoffTokens += 6;
+    contrabandTier = 1; symbolMult += 0.4; patternMult += 0.32;
+    contrabandPerWinTokens += 1; contrabandPerBigPatternTokens += 1; contrabandEndRoundTokens += 3;
+    contrabandBossKillTokens += 8; contrabandEarlyPayoffTokens += 6;
   } else if (contrabandTierIdx === 1) {
-    contrabandTier = 2;
-    contrabandDiscount += 0.1;
-    symbolMult += 3.3;
-    patternMult += 2.64;
-    luck += 12;
-    contrabandPerWinTokens += 2;
-    contrabandPerBigPatternTokens += 2;
-    contrabandEndRoundTokens += 5;
-    contrabandBossKillTokens += 14;
-    contrabandEarlyPayoffTokens += 12;
+    contrabandTier = 2; contrabandDiscount += 0.1; symbolMult += 2.5; patternMult += 2.0; luck += 10;
+    contrabandPerWinTokens += 2; contrabandPerBigPatternTokens += 2; contrabandEndRoundTokens += 5;
+    contrabandBossKillTokens += 14; contrabandEarlyPayoffTokens += 12;
   } else if (contrabandTierIdx === 2) {
-    contrabandTier = 3;
-    contrabandDiscount += 0.2;
-    symbolMult += 11.2;
-    patternMult += 8.96;
-    luck += 24;
-    traitFinalBonus += 1.38;
-    contrabandPerWinTokens += 3;
-    contrabandPerBigPatternTokens += 4;
-    contrabandEndRoundTokens += 8;
-    contrabandBossKillTokens += 22;
-    contrabandEarlyPayoffTokens += 20;
+    contrabandTier = 3; contrabandDiscount += 0.2; symbolMult += 8.8; patternMult += 7.04; luck += 20; traitFinalBonus += 1.1;
+    contrabandPerWinTokens += 3; contrabandPerBigPatternTokens += 4; contrabandEndRoundTokens += 8;
+    contrabandBossKillTokens += 22; contrabandEarlyPayoffTokens += 20;
   } else if (contrabandTierIdx === 3) {
-    contrabandTier = 4;
-    contrabandDiscount += 0.3;
-    symbolMult += 34.0;
-    patternMult += 27.2;
-    luck += 42;
-    traitFinalBonus += 4.2;
-    contrabandPerWinTokens += 5;
-    contrabandPerBigPatternTokens += 6;
-    contrabandEndRoundTokens += 14;
-    contrabandBossKillTokens += 34;
-    contrabandEarlyPayoffTokens += 30;
+    contrabandTier = 4; contrabandDiscount += 0.3; symbolMult += 26.0; patternMult += 20.8; luck += 35; traitFinalBonus += 3.4;
+    contrabandPerWinTokens += 5; contrabandPerBigPatternTokens += 6; contrabandEndRoundTokens += 14;
+    contrabandBossKillTokens += 34; contrabandEarlyPayoffTokens += 30;
   } else if (contrabandTierIdx >= 4) {
-    contrabandTier = 5;
-    contrabandDiscount += 0.45;
-    symbolMult += 95.0;
-    patternMult += 76.0;
-    luck += 80;
-    traitFinalBonus += 13.8;
-    contrabandPerWinTokens += 8;
-    contrabandPerBigPatternTokens += 10;
-    contrabandEndRoundTokens += 24;
-    contrabandBossKillTokens += 55;
-    contrabandEarlyPayoffTokens += 45;
+    contrabandTier = 5; contrabandDiscount += 0.45; symbolMult += 75.0; patternMult += 60.0; luck += 65; traitFinalBonus += 11.5;
+    contrabandPerWinTokens += 8; contrabandPerBigPatternTokens += 10; contrabandEndRoundTokens += 24;
+    contrabandBossKillTokens += 55; contrabandEarlyPayoffTokens += 45;
   }
 
-  // SPECIAL TRAIT 5: Blessed (Ban Phước — Select 1 Symbol to Boost Weight & Base Value across breakpoints 1..7 & 9)
   const blessedTierIdx = getTraitTier('blessed');
   if (blessedTierIdx === 0) {
-    blessedTier = 1;
-    symbolWeights[blessedSymbol] += 2;
-    symbolValues[blessedSymbol] += 1;
-    symbolMult += 0.5;
-    patternMult += 0.4;
+    blessedTier = 1; symbolWeights[blessedSymbol] += 2; symbolValues[blessedSymbol] += 1; symbolMult += 0.4; patternMult += 0.32;
   } else if (blessedTierIdx === 1) {
-    blessedTier = 2;
-    symbolWeights[blessedSymbol] += 4;
-    symbolValues[blessedSymbol] += 2;
-    symbolMult += 1.9;
-    patternMult += 1.52;
+    blessedTier = 2; symbolWeights[blessedSymbol] += 4; symbolValues[blessedSymbol] += 2; symbolMult += 1.5; patternMult += 1.2;
   } else if (blessedTierIdx === 2) {
-    blessedTier = 3;
-    symbolWeights[blessedSymbol] += 7;
-    symbolValues[blessedSymbol] += 3;
-    symbolMult += 5.4;
-    patternMult += 4.32;
-    luck += 18;
+    blessedTier = 3; symbolWeights[blessedSymbol] += 7; symbolValues[blessedSymbol] += 3; symbolMult += 4.2; patternMult += 3.36; luck += 15;
   } else if (blessedTierIdx === 3) {
-    blessedTier = 4;
-    symbolWeights[blessedSymbol] += 10;
-    symbolValues[blessedSymbol] += 5;
-    symbolMult += 13.5;
-    patternMult += 10.8;
-    luck += 26;
-    traitFinalBonus += 2.05;
+    blessedTier = 4; symbolWeights[blessedSymbol] += 10; symbolValues[blessedSymbol] += 5; symbolMult += 10.5; patternMult += 8.4; luck += 22; traitFinalBonus += 1.6;
   } else if (blessedTierIdx === 4) {
-    blessedTier = 5;
-    symbolWeights[blessedSymbol] += 13;
-    symbolValues[blessedSymbol] += 7;
-    symbolMult += 35.0;
-    patternMult += 28.0;
-    luck += 42;
-    traitFinalBonus += 4.7;
+    blessedTier = 5; symbolWeights[blessedSymbol] += 13; symbolValues[blessedSymbol] += 7; symbolMult += 28.0; patternMult += 22.4; luck += 35; traitFinalBonus += 3.8;
   } else if (blessedTierIdx === 5) {
-    blessedTier = 6;
-    symbolWeights[blessedSymbol] += 18;
-    symbolValues[blessedSymbol] += 14;
-    symbolMult += 82.0;
-    patternMult += 65.6;
-    luck += 66;
-    traitFinalBonus += 10.2;
+    blessedTier = 6; symbolWeights[blessedSymbol] += 18; symbolValues[blessedSymbol] += 14; symbolMult += 65.0; patternMult += 52.0; luck += 55; traitFinalBonus += 8.2;
   } else if (blessedTierIdx === 6) {
-    blessedTier = 7;
-    symbolWeights[blessedSymbol] += 24;
-    symbolValues[blessedSymbol] += 22;
-    symbolMult += 145.0;
-    patternMult += 116.0;
-    luck += 90;
-    traitFinalBonus += 17.5;
+    blessedTier = 7; symbolWeights[blessedSymbol] += 24; symbolValues[blessedSymbol] += 22; symbolMult += 115.0; patternMult += 92.0; luck += 75; traitFinalBonus += 14.0;
   } else if (blessedTierIdx >= 7) {
-    blessedTier = 8;
-    symbolWeights[blessedSymbol] += 36;
-    symbolValues[blessedSymbol] += 40;
-    symbolMult += 290.0;
-    patternMult += 232.0;
-    luck += 130;
-    traitFinalBonus += 36.0;
+    blessedTier = 8; symbolWeights[blessedSymbol] += 36; symbolValues[blessedSymbol] += 40; symbolMult += 230.0; patternMult += 184.0; luck += 110; traitFinalBonus += 28.0;
   }
 
-  // SPECIAL TRAIT 6: Doomsday Dice (Xúc Xắc Tận Thế — Activates at 3 / 5 / 7 / 9 Capstone)
   const doomsdayTierIdx = getTraitTier('doomsday_dice');
   if (doomsdayTierIdx === 0) {
-    doomsdayDiceTier = 1;
-    doomsdayDiceCount = 1;
-    symbolMult += 2.5;
-    patternMult += 2.0;
-    luck += 12;
-    patternValues.jackpot += 18.0;
-    doomsdayJackpotBonus += 0.5;
+    doomsdayDiceTier = 1; doomsdayDiceCount = 1; symbolMult += 2.0; patternMult += 1.6; luck += 10; patternValues.jackpot += 15.0; doomsdayJackpotBonus += 0.4;
   } else if (doomsdayTierIdx === 1) {
-    doomsdayDiceTier = 2;
-    doomsdayDiceCount = 1;
-    doomsdayExtraCells += 2;
-    symbolMult += 11.0;
-    patternMult += 8.8;
-    luck += 28;
-    traitFinalBonus += 1.6;
-    patternValues.jackpot += 48.0;
-    doomsdayJackpotBonus += 1.5;
+    doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 2; symbolMult += 8.5; patternMult += 6.8; luck += 22; traitFinalBonus += 1.2; patternValues.jackpot += 40.0; doomsdayJackpotBonus += 1.2;
   } else if (doomsdayTierIdx === 2) {
-    doomsdayDiceTier = 3;
-    doomsdayDiceCount = 2;
-    symbolMult += 28.0;
-    patternMult += 22.4;
-    luck += 48;
-    traitFinalBonus += 3.8;
-    patternValues.jackpot += 110.0;
-    doomsdayJackpotBonus += 3.2;
+    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 22.0; patternMult += 17.6; luck += 40; traitFinalBonus += 3.0; patternValues.jackpot += 90.0; doomsdayJackpotBonus += 2.5;
   } else if (doomsdayTierIdx >= 3) {
-    doomsdayDiceTier = 4;
-    doomsdayDiceCount = 3;
-    doomsdayMinFace = Math.max(doomsdayMinFace, 3);
-    symbolMult += 95.0;
-    patternMult += 76.0;
-    luck += 95;
-    traitFinalBonus += 14.5;
-    patternValues.jackpot += 280.0;
-    doomsdayJackpotBonus += 9.0;
+    doomsdayDiceTier = 4; doomsdayDiceCount = 3; doomsdayMinFace = Math.max(doomsdayMinFace, 3); symbolMult += 75.0; patternMult += 60.0; luck += 80; traitFinalBonus += 11.5; patternValues.jackpot += 220.0; doomsdayJackpotBonus += 7.0;
   }
 
-  // Unique 1-piece traits (with Capstone (3) when paired with representative Deity!)
   const exorcistTier = getTraitTier('exorcist');
   if (exorcistTier === 0) {
     sixNonBlockProb *= 1 - 0.55;
-    symbolMult += sixBlockedTotal * 0.18;
+    symbolMult += sixBlockedTotal * 0.25;
   } else if (exorcistTier >= 1) {
     sixNonBlockProb = 0;
-    symbolMult += 35.0 + sixBlockedTotal * 0.55;
-    patternMult += 28.0 + sixBlockedTotal * 0.44;
-    luck += 50;
-    traitFinalBonus += 5.5;
+    symbolMult += 65.0 + sixBlockedTotal * 0.85;
+    patternMult += 52.0 + sixBlockedTotal * 0.68;
+    luck += 60;
+    traitFinalBonus += 18.5;
   }
+
   const archfiendTier = getTraitTier('archfiend');
   if (archfiendTier === 0) {
     reverse666 = true;
   } else if (archfiendTier >= 1) {
     reverse666 = true;
-    if (deadline >= 10) sixChancePercent += 4.5;
-    symbolMult += 45.0;
-    patternMult += 36.0;
-    luck += 55;
-    traitFinalBonus += 6.5;
+    if (deadline >= 10) sixChancePercent += 5.5;
+    symbolMult += 85.0;
+    patternMult += 68.0;
+    luck += 65;
+    traitFinalBonus += 11.0;
   }
+
   const sovereignTier = getTraitTier('sovereign');
   if (sovereignTier === 0) {
-    externalFinalMult *= 1.22;
+    externalFinalMult *= 1.35;
   } else if (sovereignTier >= 1) {
-    externalFinalMult *= 2.0;
-    symbolMult += 40.0;
-    patternMult += 32.0;
-    luck += 60;
-    traitFinalBonus += 5.0;
+    externalFinalMult *= 2.5;
+    symbolMult += 80.0;
+    patternMult += 64.0;
+    luck += 75;
+    traitFinalBonus += 17.5;
   }
 
   // 4. Apply Individual Equipped Charms
   for (const owned of ownedCharms) {
     switch (owned.charmId) {
       case 'lemon_picture':
-        symbolWeights.lemon += 8;
-        symbolMult += 0.25;
+        symbolWeights.lemon += 6;
+        symbolMult += 0.15;
         break;
       case 'cherry_picture':
-        symbolWeights.cherry += 8;
-        symbolMult += 0.25;
+        symbolWeights.cherry += 6;
+        symbolMult += 0.15;
         break;
       case 'green_pepper':
-        luck += 7;
-        ambushLuckPerDry += 7;
+        luck += 5;
+        ambushLuckPerDry += 5;
         break;
       case 'wooden_ruler':
-        patternMult += 0.4;
-        patternValues.hor_s += 0.4;
-        patternValues.vert += 0.4;
+        patternMult += 0.25;
+        patternValues.hor_s += 0.2;
+        patternValues.vert += 0.2;
         break;
       case 'piggy_bank':
-        endOfRoundInterestRate += 0.08;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 400);
-        symbolMult += 0.6;
-        patternMult += 0.35;
+        endOfRoundInterestRate += 0.04;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 250);
+        symbolMult += 0.35;
+        patternMult += 0.25;
         tributeFlatPerSpin += 2;
         break;
       case 'lucky_penny':
-        symbolMult += 0.25;
-        luck += 6;
+        symbolMult += 0.15;
+        luck += 4;
         break;
       case 'clover_pin':
-        symbolValues.clover += 3;
-        symbolWeights.clover += 8;
+        symbolValues.clover += 2;
+        symbolWeights.clover += 6;
         break;
       case 'ink_quill':
-        xpCostDiscount += 0.1;
+        xpCostDiscount += 0.08;
         xpBonusPerDeadline += 1;
-        patternMult += 0.3;
+        patternMult += 0.2;
         break;
       case 'copper_alembic':
-        symbolMult += augmentIds.length * 0.25;
+        symbolMult += augmentIds.length * 0.15;
         break;
       case 'wooden_rosary':
-        symbolMult += 0.45;
-        sixWipeReduction += 0.2;
-        sixNonBlockProb *= 1 - 0.15;
+        symbolMult += 0.25;
+        sixWipeReduction += 0.15;
+        sixNonBlockProb *= 1 - 0.10;
         break;
       case 'red_candle':
-        symbolMult += 0.8;
-        patternMult += 0.35;
+        symbolMult += 0.45;
+        patternMult += 0.25;
         sixPayoutPerSymbol += Math.max(20, Math.round(deadlineDebt * 0.0008));
         break;
       case 'chalk_slate':
-        patternMult += level * 0.08;
+        patternMult += level * 0.06;
         break;
       case 'coiled_spring':
-        // Red button adds +3 virtual dry streak
         break;
       case 'tuning_fork':
-        symbolMult += activeTraitCount * 0.15;
+        symbolMult += activeTraitCount * 0.10;
         break;
       case 'offering_bowl':
-        symbolMult += 0.3;
-        tributeFlatPerSpin += 2;
+        symbolMult += 0.2;
+        tributeFlatPerSpin += 1;
         break;
       case 'smuggler_coin':
-        symbolMult += 0.5;
+        symbolMult += 0.3;
         contrabandPerWinTokens += 1;
-        contrabandEndRoundTokens += 4;
+        contrabandEndRoundTokens += 3;
         break;
       case 'blessed_ribbon':
-        symbolMult += 0.55;
-        patternMult += 0.35;
+        symbolMult += 0.35;
+        patternMult += 0.25;
         symbolWeights[blessedSymbol] += 2;
         break;
       case 'cat_food':
-        bonusSpinsPerRound += 2;
+        bonusSpinsPerRound += 1;
         break;
       case 'cloverpet':
-        symbolMult += Math.floor(tickets / 4) * 0.25;
+        symbolMult += Math.floor(tickets / 4) * 0.15;
         break;
       case 'bell_picture':
-        symbolValues.bell += 4;
+        symbolValues.bell += 3;
         symbolWeights.bell += 6;
         break;
       case 'compass_brass':
-        patternMult += 0.55;
-        patternValues.diag += 1.2;
-        patternValues.v_shape += 1.2;
-        patternValues.inv_v += 1.2;
+        patternMult += 0.40;
+        patternValues.diag += 0.8;
+        patternValues.v_shape += 0.8;
+        patternValues.inv_v += 0.8;
         break;
       case 'loaded_dice':
-        luck += 16;
+        luck += 12;
         break;
       case 'golden_horseshoe':
-        symbolMult += 0.45;
-        luck += 10;
+        symbolMult += 0.30;
+        luck += 8;
         symbolWeights.bell += 5;
         symbolWeights.diamond += 5;
         break;
       case 'merchant_ledger':
-        xpCostDiscount += 0.14;
-        rerollDiscount += 0.14;
+        xpCostDiscount += 0.10;
+        rerollDiscount += 0.10;
         extraEarlyPayoffTickets += 1;
-        symbolMult += 0.85;
-        patternMult += 0.6;
+        symbolMult += 0.55;
+        patternMult += 0.40;
         break;
       case 'blood_chalice':
-        symbolMult += 0.9;
-        spinTaxRate += 0.05;
+        symbolMult += 0.7;
+        spinTaxRate += 0.06;
         break;
       case 'prism_shard':
-        patternMult += owned.stacks * 0.08;
+        patternMult += owned.stacks * 0.05;
         break;
       case 'six_ward_amulet':
-        patternMult += 0.75;
-        sixWipeReduction += 0.3;
+        patternMult += 0.45;
+        sixWipeReduction += 0.2;
         break;
       case 'daemon_bell':
-        if (deadline >= 10) sixChancePercent += 1.2;
-        symbolMult += 0.7 + owned.stacks * 0.08;
-        patternMult += 0.45;
+        if (deadline >= 10) sixChancePercent += 0.8;
+        symbolMult += 0.45 + owned.stacks * 0.05;
+        patternMult += 0.30;
         break;
       case 'alchemist_flask':
-        patternMult += augmentIds.length * 0.3;
-        luck += 8;
+        patternMult += augmentIds.length * 0.2;
+        luck += 6;
         break;
       case 'hourglass_brass':
         bonusSpinsPerRound += 1;
-        xpBonusPerDeadline += 2;
+        xpBonusPerDeadline += 1;
         break;
       case 'hunter_blindfold':
         ambushSuppressHorS = true;
-        ambushBurstPerDry += 0.65;
-        patternMult += 0.7;
+        ambushBurstPerDry += 0.45;
+        patternMult += 0.45;
         break;
       case 'ambush_pocketwatch':
-        ambushDryFreeSpinChance += 0.35;
-        symbolMult += 0.4;
+        ambushDryFreeSpinChance += 0.25;
+        symbolMult += 0.25;
         break;
       case 'harmony_medallion':
-        patternMult += activeTraitCount * 0.22;
-        rerollDiscount += 0.12;
+        patternMult += activeTraitCount * 0.15;
+        rerollDiscount += 0.08;
         break;
       case 'jade_abacus_tribute':
-        tributePointMultiplier += 0.18;
-        luck += 8;
+        tributePointMultiplier += 0.12;
+        luck += 5;
         break;
       case 'corsair_compass':
-        contrabandPerWinTokens += 2;
-        patternMult += 0.5;
-        contrabandDiscount += 0.1;
+        contrabandPerWinTokens += 1;
+        patternMult += 0.35;
+        contrabandDiscount += 0.08;
         break;
       case 'tribute_lantern':
-        symbolMult += 0.35;
-        tributeFlatPerSpin += 2;
+        symbolMult += 0.25;
+        tributeFlatPerSpin += 1;
         xpBonusPerDeadline += 1;
         break;
       case 'contraband_map':
         bonusSpinsPerRound += 1;
-        contrabandPerWinTokens += 2;
-        contrabandEndRoundTokens += 6;
+        contrabandPerWinTokens += 1;
+        contrabandEndRoundTokens += 4;
         break;
       case 'blessed_incense':
-        luck += 8;
-        symbolMult += 0.65;
-        patternMult += 0.45;
-        symbolWeights[blessedSymbol] += 3;
+        luck += 5;
+        symbolMult += 0.45;
+        patternMult += 0.30;
+        symbolWeights[blessedSymbol] += 2;
         symbolValues[blessedSymbol] += 1;
         break;
       case 'blessed_bell':
-        symbolMult += 0.45;
-        symbolWeights[blessedSymbol] += 4;
+        symbolMult += 0.30;
+        symbolWeights[blessedSymbol] += 3;
         break;
       case 'blessed_prism':
-        patternMult += 0.55;
-        symbolWeights[blessedSymbol] += 3;
+        patternMult += 0.35;
+        symbolWeights[blessedSymbol] += 2;
         symbolValues[blessedSymbol] += 1;
         break;
       case 'emerald_orchard_crest':
-        symbolValues.lemon += 4;
-        symbolValues.cherry += 4;
-        symbolValues.clover += 4;
-        symbolMult += 0.6;
-        patternMult += activeTraitCount * 0.12;
+        symbolValues.lemon += 3;
+        symbolValues.cherry += 3;
+        symbolValues.clover += 3;
+        symbolMult += 0.4;
+        patternMult += activeTraitCount * 0.08;
         break;
       case 'gilded_scales':
-        symbolValues.bell += 5;
-        symbolValues.diamond += 5;
-        symbolValues.chest += 5;
-        symbolValues.seven += 5;
-        symbolMult += 0.65;
-        rerollDiscount += 0.15;
+        symbolValues.bell += 3;
+        symbolValues.diamond += 3;
+        symbolValues.chest += 3;
+        symbolValues.seven += 3;
+        symbolMult += 0.45;
+        rerollDiscount += 0.10;
         break;
       case 'geometer_astrolabe':
         bonusSpinsPerRound += 1;
-        patternMult += 0.95;
-        patternValues.hor_l += 1.6;
-        patternValues.hor_xl += 1.6;
-        patternValues.cross += 1.6;
+        patternMult += 0.65;
+        patternValues.hor_l += 1.0;
+        patternValues.hor_xl += 1.0;
+        patternValues.cross += 1.0;
         break;
       case 'fortune_mirror':
-        luck += 18;
-        patternMult += augmentIds.length * 0.4;
-        extraTicketOnBigPatternChance += 0.1;
+        luck += 14;
+        patternMult += augmentIds.length * 0.25;
+        extraTicketOnBigPatternChance += 0.08;
         break;
       case 'crimson_hourglass':
         bonusSpinsPerRound += 1;
-        symbolMult += 1.1;
-        patternMult += 0.9;
-        if (deadline >= 10) sixChancePercent += 1.4;
-        sixWipeReduction += 0.35;
+        symbolMult += 0.70;
+        patternMult += 0.55;
+        if (deadline >= 10) sixChancePercent += 1.0;
+        sixWipeReduction += 0.20;
         sixPayoutPerSymbol += Math.max(30, Math.round(deadlineDebt * 0.0012));
         break;
       case 'blood_compass':
-        symbolMult += 1.35;
-        ambushBurstPerDry += 0.85;
-        spinTaxRate += 0.06;
+        symbolMult += 0.85;
+        ambushBurstPerDry += 0.60;
+        spinTaxRate += 0.04;
         break;
       case 'scholar_compass':
-        xpCostDiscount += 0.16;
-        xpBonusPerDeadline += 2;
-        symbolMult += level * 0.16;
+        xpCostDiscount += 0.10;
+        xpBonusPerDeadline += 1;
+        symbolMult += level * 0.10;
         break;
       case 'tribute_chalice':
-        tributePointMultiplier += 0.22;
-        symbolMult += 0.7;
-        endOfRoundInterestRate += 0.08;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 2500);
+        tributePointMultiplier += 0.15;
+        symbolMult += 0.45;
+        endOfRoundInterestRate += 0.05;
         break;
       case 'smuggler_spyglass':
-        contrabandPerWinTokens += 2;
-        contrabandEndRoundTokens += 6;
-        ambushDryFreeSpinChance += 0.25;
-        patternMult += 0.7;
+        contrabandPerWinTokens += 1;
+        contrabandEndRoundTokens += 4;
+        ambushDryFreeSpinChance += 0.18;
+        patternMult += 0.5;
         break;
       case 'harmony_bell':
-        symbolMult += activeTraitCount * 0.14;
-        patternMult += activeTraitCount * 0.11;
-        luck += 12;
+        symbolMult += activeTraitCount * 0.10;
+        patternMult += activeTraitCount * 0.08;
+        luck += 8;
         break;
       case 'golden_pepper':
-        luck += 20;
-        symbolMult += 1.5 + (lastDeadlineWasEarly ? 1.1 : 0);
+        luck += 15;
+        symbolMult += 1.0 + (lastDeadlineWasEarly ? 0.8 : 0);
         break;
       case 'diamond_lens':
-        symbolValues.diamond += 11;
-        symbolWeights.diamond += 15;
-        patternMult += 1.5;
-        symbolMult += 0.7;
+        symbolValues.diamond += 7;
+        symbolWeights.diamond += 10;
+        patternMult += 1.0;
+        symbolMult += 0.5;
         break;
       case 'clockwork_pendulum':
-        bonusSpinsPerRound += 2;
-        patternMult += 1.6;
+        bonusSpinsPerRound += 1;
+        patternMult += 1.0;
         break;
       case 'tarot_wheel':
-        extraTicketOnBigPatternChance += 0.18;
-        patternMult += 1.4;
-        symbolMult += 1.0;
-        luck += 14;
+        extraTicketOnBigPatternChance += 0.12;
+        patternMult += 0.9;
+        symbolMult += 0.6;
+        luck += 10;
         break;
       case 'cursed_mirror':
-        patternMult += 2.4;
-        symbolMult += 1.2;
-        patternValues.zig += 3.5;
-        patternValues.zag += 3.5;
-        patternValues.cross += 3.5;
-        spinTaxRate += 0.06;
+        patternMult += 1.6;
+        symbolMult += 0.8;
+        patternValues.zig += 2.5;
+        patternValues.zag += 2.5;
+        patternValues.cross += 2.5;
+        spinTaxRate += 0.04;
         break;
       case 'treasure_magnet':
-        symbolValues.chest += 13;
-        symbolWeights.chest += 15;
-        symbolMult += 1.2;
-        endOfRoundInterestRate += 0.14;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 12000);
+        symbolValues.chest += 9;
+        symbolWeights.chest += 10;
+        symbolMult += 0.8;
+        endOfRoundInterestRate += 0.08;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 6000);
         break;
       case 'harvest_scythe':
-        symbolMult += 1.0 + owned.stacks * 0.06;
+        symbolMult += 0.6 + owned.stacks * 0.04;
         break;
       case 'vault_key':
         extraCharmSlots += 1;
-        symbolMult += 2.6;
-        patternMult += 2.0;
-        break;
-      case 'hex_pact_scroll':
-        if (deadline >= 10) sixChancePercent += 1.8;
-        symbolMult += 1.8 + owned.stacks * 1.1;
+        symbolMult += 1.8;
         patternMult += 1.4;
         break;
+      case 'hex_pact_scroll':
+        if (deadline >= 10) sixChancePercent += 1.2;
+        symbolMult += 1.2 + owned.stacks * 0.7;
+        patternMult += 0.9;
+        break;
       case 'sigil_amplifier':
-        patternMult += 1.1 + owned.stacks * 0.09;
+        patternMult += 0.7 + owned.stacks * 0.06;
         sixPayoutPerSymbol += Math.max(40, Math.round(deadlineDebt * 0.0014));
         break;
       case 'grand_lexicon':
-        symbolMult += level * 0.25;
-        patternMult += level * 0.2;
-        xpCostDiscount += 0.16;
+        symbolMult += level * 0.16;
+        patternMult += level * 0.12;
+        xpCostDiscount += 0.10;
         break;
       case 'transmutation_stone':
-        symbolMult += augmentIds.length * 0.9;
-        patternMult += augmentIds.length * 0.7;
+        symbolMult += augmentIds.length * 0.6;
+        patternMult += augmentIds.length * 0.45;
         break;
       case 'dean_monocle':
-        luck += level * 4;
-        symbolMult += level * 0.18;
+        luck += level * 3;
+        symbolMult += level * 0.12;
         break;
       case 'crimson_abacus':
-        sixWipeReduction += 0.4;
-        symbolMult += 2.8;
-        patternMult += 2.2;
-        endOfRoundInterestRate += 0.15;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 15000, Math.round(deadlineDebt * 0.14));
+        sixWipeReduction += 0.25;
+        symbolMult += 1.8;
+        patternMult += 1.4;
+        endOfRoundInterestRate += 0.10;
         break;
       case 'patient_blade':
-        ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.5);
-        symbolMult += 1.8;
-        ambushBurstPerDry += 1.1;
+        ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.35);
+        symbolMult += 1.2;
+        ambushBurstPerDry += 0.7;
         break;
       case 'choir_prism':
-        symbolMult += activeTraitCount * 0.22;
-        patternMult += activeTraitCount * 0.18;
-        luck += activeTraitCount * 2;
+        symbolMult += activeTraitCount * 0.14;
+        patternMult += activeTraitCount * 0.11;
+        luck += 1;
         break;
       case 'gilded_censer':
-        tributePointMultiplier += 0.3;
-        symbolMult += 1.4;
-        patternMult += 0.8;
+        tributePointMultiplier += 0.2;
+        symbolMult += 0.9;
+        patternMult += 0.5;
         break;
       case 'black_flag_ledger':
-        contrabandPerWinTokens += 3;
-        contrabandEndRoundTokens += 11;
-        symbolMult += 1.6;
-        patternMult += 1.0;
+        contrabandPerWinTokens += 2;
+        contrabandEndRoundTokens += 8;
+        symbolMult += 1.0;
+        patternMult += 0.65;
         break;
       case 'blessed_altar':
-        symbolMult += 1.2;
-        patternMult += 0.8;
-        symbolWeights[blessedSymbol] += 5;
-        symbolValues[blessedSymbol] += 2;
-        tributePointMultiplier += 0.18;
+        symbolMult += 0.8;
+        patternMult += 0.5;
+        symbolWeights[blessedSymbol] += 3;
+        symbolValues[blessedSymbol] += 1;
+        tributePointMultiplier += 0.12;
         break;
       case 'eye_of_providence':
-        patternMult += 4.2;
-        luck += 32;
-        patternValues.eye *= 2;
-        patternValues.frame *= 2;
-        patternValues.jackpot *= 2;
+        patternMult += 2.8;
+        luck += 22;
+        patternValues.eye *= 1.5;
+        patternValues.frame *= 1.5;
+        patternValues.jackpot *= 1.5;
         break;
       case 'crimson_seven_crown':
-        symbolValues.seven += 20;
-        symbolWeights.seven += 22;
-        symbolMult += 3.8;
-        patternMult += 1.8;
+        symbolValues.seven += 12;
+        symbolWeights.seven += 15;
+        symbolMult += 2.5;
+        patternMult += 1.2;
         break;
       case 'philosopher_clover':
-        symbolMult += 3.2;
-        patternMult += 2.6;
-        luck += 30;
+        symbolMult += 2.2;
+        patternMult += 1.8;
+        luck += 20;
         break;
       case 'grand_chronometer':
-        bonusSpinsPerRound += 3;
-        symbolMult += 2.5;
-        patternMult += 1.7;
-        endOfRoundInterestRate += 0.2;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 80000);
+        bonusSpinsPerRound += 2;
+        symbolMult += 1.8;
+        patternMult += 1.2;
+        endOfRoundInterestRate += 0.15;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 50000);
         break;
       case 'abyssal_contract':
-        symbolMult += 5.5;
-        patternMult += 3.8;
-        spinTaxRate += 0.1;
-        if (deadline >= 10) sixChancePercent += 1.5;
+        symbolMult += 3.8;
+        patternMult += 2.6;
+        spinTaxRate += 0.08;
+        if (deadline >= 10) sixChancePercent += 1.0;
         break;
       case 'celestial_astrolabe':
-        symbolMult += level * 0.42;
-        patternMult += level * 0.36;
+        symbolMult += level * 0.28;
+        patternMult += level * 0.24;
         extraCharmSlots += 1;
         break;
       case 'eclipse_sniper':
-        ambushBurstPerDry += 3.0;
-        ambushDryFreeSpinChance += 0.45;
-        symbolMult += 3.5;
-        patternMult += 2.6;
+        ambushBurstPerDry += 2.0;
+        ambushDryFreeSpinChance += 0.30;
+        symbolMult += 2.4;
+        patternMult += 1.8;
         break;
       case 'symphony_crown':
-        symbolMult += activeTraitCount * 0.36;
-        patternMult += activeTraitCount * 0.3;
-        tributePointMultiplier += 1.0;
+        symbolMult += activeTraitCount * 0.24;
+        patternMult += activeTraitCount * 0.20;
+        tributePointMultiplier += 0.65;
         break;
       case 'contraband_admiral':
-        contrabandPerWinTokens += 3;
-        contrabandPerBigPatternTokens += 3;
-        contrabandBossKillTokens += 12;
-        contrabandDiscount += 0.18;
-        symbolMult += 3.2;
-        patternMult += 2.2;
+        contrabandPerWinTokens += 2;
+        contrabandPerBigPatternTokens += 2;
+        contrabandBossKillTokens += 8;
+        contrabandDiscount += 0.12;
+        symbolMult += 2.2;
+        patternMult += 1.5;
         break;
       case 'contraband_cannon':
-        symbolMult += 3.6;
-        patternMult += 2.6;
-        luck += 20;
-        contrabandPerBigPatternTokens += 4;
-        contrabandBossKillTokens += 14;
+        symbolMult += 2.5;
+        patternMult += 1.8;
+        luck += 12;
+        contrabandPerBigPatternTokens += 3;
+        contrabandBossKillTokens += 10;
         break;
       case 'blessed_halo':
-        symbolMult += 2.2;
-        patternMult += 1.8;
-        symbolWeights[blessedSymbol] += 7;
+        symbolMult += 1.8;
+        patternMult += 1.4;
+        symbolWeights[blessedSymbol] += 5;
         symbolValues[blessedSymbol] += 3;
         break;
       case 'exorcist_cross':
-        symbolMult += 2.0;
-        patternMult += 2.6;
+        symbolMult += 1.5;
+        patternMult += 1.8;
         break;
       case 'lucifer_mask':
-        if (deadline >= 10) sixChancePercent += 3.0;
-        symbolMult += 3.2;
-        patternMult += 2.0;
+        if (deadline >= 10) sixChancePercent += 2.0;
+        symbolMult += 2.5;
+        patternMult += 1.5;
         break;
       case 'sovereign_diadem':
-        symbolMult += 1.6;
-        patternMult += 1.2;
+        symbolMult += 1.2;
+        patternMult += 1.0;
         break;
       case 'cracked_bone_die':
-        symbolMult += 0.35;
-        luck += 8;
-        patternValues.jackpot += 4.0;
+        symbolMult += 0.20;
+        luck += 5;
+        patternValues.jackpot += 2.0;
         break;
       case 'obsidian_d6':
-        patternMult += 0.6;
-        patternValues.jackpot += 8.0;
+        patternMult += 0.4;
+        patternValues.jackpot += 5.0;
         break;
       case 'apocalypse_shaker':
         bonusSpinsPerRound += 1;
-        symbolMult += 0.55;
-        patternValues.jackpot += 10.0;
+        symbolMult += 0.35;
+        patternValues.jackpot += 6.0;
         break;
       case 'fated_ivory_die':
-        symbolMult += 0.85;
-        patternMult += 0.7;
-        symbolWeights[blessedSymbol] += 3;
-        patternValues.jackpot += 14.0;
+        symbolMult += 0.55;
+        patternMult += 0.45;
+        symbolWeights[blessedSymbol] += 2;
+        patternValues.jackpot += 9.0;
         doomsdayMinFace += 1;
         break;
       case 'hellfire_cube':
-        symbolMult += 1.6;
-        patternMult += 1.3;
+        symbolMult += 1.0;
+        patternMult += 0.8;
         doomsdayExtraCells += 1;
-        patternValues.jackpot += 26.0;
-        doomsdayJackpotBonus += 0.4;
-        spinTaxRate += 0.06;
+        patternValues.jackpot += 16.0;
+        doomsdayJackpotBonus += 0.25;
+        spinTaxRate += 0.04;
         break;
       case 'cataclysm_prism_die':
-        symbolMult += activeTraitCount * 0.18;
-        patternMult += activeTraitCount * 0.15;
-        patternValues.jackpot += activeTraitCount * 3.0;
+        symbolMult += activeTraitCount * 0.12;
+        patternMult += activeTraitCount * 0.10;
+        patternValues.jackpot += activeTraitCount * 2.0;
         doomsdayMinFace += 1;
         break;
       case 'omega_doomsday_die':
-        symbolMult += 3.4;
-        patternMult += 2.8;
-        luck += 24;
+        symbolMult += 2.4;
+        patternMult += 1.9;
+        luck += 16;
         doomsdayExtraCells += 2;
-        patternValues.jackpot += 60.0;
-        doomsdayJackpotBonus += 1.0;
+        patternValues.jackpot += 40.0;
+        doomsdayJackpotBonus += 0.65;
         break;
       default:
         break;
     }
   }
 
-  // 5. Apply Augments (Lõi Công Nghệ)
+  // 5. Apply Augments
   for (const augId of augmentIds) {
     switch (augId) {
       case 'silver_extra_slot':
@@ -1780,13 +1372,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         extraEarlyPayoffTickets += 1;
         break;
       case 'silver_pattern_polish':
-        patternMult += 0.35;
-        patternValues.hor_l += 0.3;
-        patternValues.diag += 0.3;
+        patternMult += 0.20;
+        patternValues.hor_l += 0.2;
+        patternValues.diag += 0.2;
         break;
       case 'silver_lucky_charm_core':
-        luck += 7;
-        symbolMult += 0.22;
+        luck += 5;
+        symbolMult += 0.15;
         break;
       case 'silver_spare_gears':
         bonusSpinsPerRound += 1;
@@ -1794,34 +1386,30 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'silver_six_ward':
         sixNonBlockProb *= 1 - 0.25;
-        sixWipeReduction += 0.35;
+        sixWipeReduction += 0.30;
         break;
       case 'silver_six_tribute':
-        symbolMult += 0.45;
+        symbolMult += 0.25;
         sixPayoutPerSymbol += Math.max(25, Math.round(deadlineDebt * 0.001));
         break;
       case 'silver_art_of_waiting':
-        ambushBurstPerDry += 0.6;
-        ambushDryFreeSpinChance += 0.3;
+        ambushBurstPerDry += 0.4;
+        ambushDryFreeSpinChance += 0.25;
         break;
       case 'silver_smuggler_stash':
-        tributePointMultiplier += 0.35;
+        tributePointMultiplier += 0.25;
         break;
       case 'silver_blessed_omen':
-        symbolWeights[blessedSymbol] += 13;
-        symbolValues[blessedSymbol] += 3;
-        symbolMult += 0.5;
+        symbolWeights[blessedSymbol] += 10;
+        symbolValues[blessedSymbol] += 2;
+        symbolMult += 0.25;
         break;
       case 'gold_compound_vault':
-        endOfRoundInterestRate += 0.08;
-        endOfRoundInterestCap = Math.max(
-          endOfRoundInterestCap,
-          10000,
-          Math.round(deadlineDebt * 0.07)
-        );
+        endOfRoundInterestRate += 0.06;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 10000, Math.round(deadlineDebt * 0.06));
         break;
       case 'gold_kaleidoscope':
-        patternMult += 0.65;
+        patternMult += 1.25;
         patternValues.v_shape += 1.0;
         patternValues.inv_v += 1.0;
         patternValues.zig += 1.0;
@@ -1829,209 +1417,190 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternValues.cross += 1.0;
         break;
       case 'gold_seven_reactor':
-        symbolValues.seven += 7;
-        symbolValues.diamond += 7;
+        symbolValues.seven += 5;
+        symbolValues.diamond += 5;
         symbolWeights.seven += 6;
         symbolWeights.diamond += 6;
-        symbolMult += 0.75;
+        symbolMult += 1.00;
         break;
       case 'gold_overclocked_lever':
         bonusSpinsPerRound += 2;
-        luck += 12;
+        luck += 10;
         break;
       case 'gold_shop_vip':
-        rerollDiscount += 0.5;
+        rerollDiscount += 0.4;
         extraCharmSlots += 1;
         sellRefundBonus += 0.5;
         break;
       case 'gold_altar_of_six':
-        if (deadline >= 10) sixChancePercent += 2.0;
-        symbolMult += 1.05;
-        patternMult += 0.75;
-        sixWipeReduction += 0.45;
+        if (deadline >= 10) sixChancePercent += 2.5;
+        symbolMult += 1.50;
+        patternMult += 1.20;
+        sixWipeReduction += 0.35;
         break;
       case 'gold_holy_exorcism':
-        sixNonBlockProb *= 1 - 0.5;
-        symbolMult += 0.7;
-        luck += 10;
+        sixNonBlockProb *= 1 - 0.40;
+        symbolMult += 1.0;
+        luck += 12;
         break;
       case 'gold_academy_grant':
-        xpCostDiscount += 0.3;
-        symbolMult += level * 0.14;
+        xpCostDiscount += 0.25;
+        symbolMult += level * 0.15;
         break;
       case 'gold_storm_coiler':
         ambushSuppressHorS = true;
-        ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.5);
-        ambushBurstPerDry += 1.1;
+        ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.45);
+        ambushBurstPerDry += 0.8;
         break;
       case 'gold_grand_harmony':
-        symbolMult += activeTraitCount * 0.42;
-        patternMult += activeTraitCount * 0.32;
-        tributePointMultiplier += activeTraitCount * 0.08;
+        symbolMult += activeTraitCount * 0.60;
+        patternMult += activeTraitCount * 0.45;
+        tributePointMultiplier += activeTraitCount * 0.06;
         break;
       case 'gold_divine_favor':
-        symbolWeights[blessedSymbol] += 22;
-        symbolValues[blessedSymbol] += 6;
-        symbolMult += 1.0;
-        patternMult += 0.75;
+        symbolWeights[blessedSymbol] += 18;
+        symbolValues[blessedSymbol] += 5;
+        symbolMult += 1.50;
+        patternMult += 1.20;
         break;
       case 'prismatic_clover_singularity':
-        symbolMult += 1.25;
-        patternMult += 1.0;
-        luck += 18;
+        symbolMult += 6.50;
+        patternMult += 5.00;
+        luck += 30;
         break;
       case 'prismatic_golden_expansion':
         extraCharmSlots += 2;
         break;
       case 'prismatic_grand_architect':
-        patternMult += 1.3;
-        patternValues.eye += 2.0;
-        patternValues.wings += 2.0;
-        patternValues.frame += 2.0;
-        patternValues.jackpot += 2.0;
+        patternMult += 6.00;
+        patternValues.eye += 4.0;
+        patternValues.wings += 4.0;
+        patternValues.frame += 4.0;
+        patternValues.jackpot += 4.0;
         break;
       case 'prismatic_devils_bargain':
-        symbolMult += 2.25;
-        patternMult += 1.35;
-        spinTaxRate += 0.16;
+        symbolMult += 10.50;
+        patternMult += 8.50;
+        spinTaxRate += 0.25;
         break;
       case 'prismatic_infinite_wheel':
-        bonusSpinsPerRound += 2;
-        luck += 12;
-        symbolMult += 0.75;
+        bonusSpinsPerRound += 3;
+        luck += 25;
+        symbolMult += 4.50;
         break;
       case 'prismatic_omni_synergy':
-        symbolMult += 1.1;
-        patternMult += 0.9;
+        symbolMult += 5.50;
+        patternMult += 4.50;
         break;
       case 'prismatic_fate_reversal':
-        if (deadline >= 10) sixChancePercent += 2.5;
-        symbolMult += 1.3;
+        if (deadline >= 10) sixChancePercent += 3.5;
+        symbolMult += 6.00;
         reverse666 = true;
         break;
       case 'prismatic_demon_lord_seal':
-        if (deadline >= 10) sixChancePercent += 3.5;
-        externalFinalMult *= 1.2;
-        sixWipeReduction += 0.5;
+        if (deadline >= 10) sixChancePercent += 4.5;
+        externalFinalMult *= 1.45;
+        sixWipeReduction += 0.65;
         break;
       case 'prismatic_level13_ascension':
-        symbolMult += level * 0.22;
-        patternMult += level * 0.16;
+        symbolMult += level * 0.65;
+        patternMult += level * 0.50;
         break;
       case 'prismatic_black_armada':
-        contrabandDiscount += 0.3;
-        contrabandPerWinTokens += 4;
-        contrabandPerBigPatternTokens += 3;
+        contrabandDiscount += 0.40;
+        contrabandPerWinTokens += 10;
         break;
       case 'prismatic_tribute_overflow':
-        tributePointMultiplier *= 2;
-        patternMult += 1.6;
+        tributePointMultiplier *= 2.5;
+        patternMult += 6.50;
         break;
       case 'silver_merchant_ledger':
-        vaultCarryoverRatio += 0.12;
-        rerollDiscount += 0.25;
+        vaultCarryoverRatio += 0.08;
+        rerollDiscount += 0.15;
         break;
       case 'silver_fruit_fertilizer':
-        symbolValues.lemon += 3;
-        symbolValues.cherry += 3;
-        symbolValues.clover += 3;
-        symbolWeights.clover += 6;
-        symbolMult += 0.35;
+        symbolValues.lemon += 2;
+        symbolValues.cherry += 2;
+        symbolValues.clover += 2;
+        symbolWeights.clover += 5;
+        symbolMult += 0.25;
         break;
       case 'silver_doom_die_shard':
-        patternValues.jackpot += 14.0;
-        patternMult += 0.4;
+        patternValues.jackpot += 10.0;
+        patternMult += 0.25;
         doomsdayMinFace += 1;
         break;
       case 'silver_crimson_battery':
-        redButtonBonusCharges += 2;
-        symbolMult += 0.35;
+        redButtonBonusCharges += 1;
+        symbolMult += 0.25;
         break;
       case 'gold_vault_monopoly':
-        vaultCarryoverRatio += 0.25;
-        endOfRoundInterestRate += 0.12;
-        endOfRoundInterestCap = Math.max(
-          endOfRoundInterestCap,
-          25000,
-          Math.round(deadlineDebt * 0.09)
-        );
-        symbolMult += 0.65;
+        vaultCarryoverRatio += 0.20;
+        endOfRoundInterestRate += 0.10;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 10000, Math.round(deadlineDebt * 0.08));
+        symbolMult += 1.00;
         break;
       case 'gold_chaos_dice_forge':
         if (doomsdayDiceCount > 0 || unlockedDeitySet.has('doomsday_dice')) {
           doomsdayDiceCount += 1;
         }
         doomsdayExtraCells += 1;
-        patternValues.jackpot += 25.0;
-        patternMult += 0.85;
+        patternValues.jackpot += 20.0;
+        patternMult += 1.20;
         break;
       case 'gold_ticket_mint':
         extraEarlyPayoffTickets += 2;
-        extraTicketOnBigPatternChance += 0.2;
+        extraTicketOnBigPatternChance += 0.15;
         break;
       case 'gold_treasure_vault':
-        symbolValues.bell += 9;
-        symbolValues.diamond += 9;
-        symbolValues.chest += 9;
-        symbolValues.seven += 9;
-        symbolMult += 0.9;
-        luck += 12;
+        symbolValues.bell += 7;
+        symbolValues.diamond += 7;
+        symbolValues.chest += 7;
+        symbolValues.seven += 7;
+        symbolMult += 1.20;
+        luck += 10;
         break;
       case 'gold_chronos_sprint':
         bonusSpinsPerRound += 2;
-        patternMult += 0.95;
+        patternMult += 1.35;
         sellRefundBonus += 0.2;
         break;
       case 'prismatic_deity_herald':
-        externalFinalMult *= unlockedDeitySet.size > 0 ? 1.32 : 1.18;
-        luck += 20;
+        externalFinalMult *= unlockedDeitySet.size > 0 ? 1.65 : 1.0;
+        luck += 35;
         extraCharmSlots += 1;
         break;
       case 'prismatic_miracle_clover':
-        symbolValues.clover += 14;
-        symbolWeights.clover += 28;
-        symbolMult += 2.0;
-        patternMult += 1.5;
-        luck += 24;
+        symbolValues.clover += 22;
+        symbolWeights.clover += 40;
+        symbolMult += 8.50;
+        patternMult += 6.50;
+        luck += 40;
         break;
       case 'prismatic_apocalypse_engine':
         if (doomsdayDiceCount > 0 || unlockedDeitySet.has('doomsday_dice')) {
           doomsdayDiceCount += 1;
         }
-        doomsdayMinFace = Math.max(doomsdayMinFace, 4);
-        doomsdayExtraCells += 2;
-        doomsdayJackpotBonus += 0.8;
-        patternValues.jackpot += 40.0;
-        patternMult += 1.4;
+        doomsdayMinFace = Math.max(doomsdayMinFace, 5);
+        doomsdayExtraCells += 3;
+        doomsdayJackpotBonus += 1.20;
+        patternValues.jackpot += 60.0;
+        patternMult += 6.50;
         break;
       case 'prismatic_eternal_treasury':
-        vaultCarryoverRatio += 0.45;
-        endOfRoundInterestRate += 0.25;
-        endOfRoundInterestCap = Math.max(
-          endOfRoundInterestCap,
-          100000,
-          Math.round(deadlineDebt * 0.12)
-        );
-        rerollDiscount += 0.4;
-        symbolMult += 1.35;
+        vaultCarryoverRatio += 0.60;
+        endOfRoundInterestRate += 0.35;
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 100000, Math.round(deadlineDebt * 0.15));
+        rerollDiscount += 0.50;
+        symbolMult += 6.00;
         break;
       case 'prismatic_skyfall_patterns':
         for (const pid of [
-          'hor_l',
-          'hor_xl',
-          'v_shape',
-          'inv_v',
-          'zig',
-          'zag',
-          'cross',
-          'wings',
-          'eye',
-          'frame',
-          'jackpot',
+          'hor_l', 'hor_xl', 'v_shape', 'inv_v', 'zig', 'zag', 'cross', 'wings', 'eye', 'frame', 'jackpot',
         ] as PatternId[]) {
-          patternValues[pid] = Math.round(patternValues[pid] * 1.35 * 10) / 10;
+          patternValues[pid] = Math.round(patternValues[pid] * 1.55 * 10) / 10;
         }
-        patternMult += 1.65;
+        patternMult += 7.50;
         break;
       case 'prismatic_mythic_forge': {
         extraCharmSlots += 2;
@@ -2040,48 +1609,48 @@ export function computeStats(ctx: StatsContext): ComputedStats {
           const def = CHARM_MAP[ownedCharms[i].charmId];
           if (def?.rarity === 'legendary') legendaryCount += 1;
         }
-        symbolMult += legendaryCount * 0.85;
-        patternMult += legendaryCount * 0.65;
+        symbolMult += legendaryCount * 3.50;
+        patternMult += legendaryCount * 2.80;
         break;
       }
       case 'prismatic_golden_harvest':
         for (let i = 0; i < CORE_SYMBOL_IDS.length; i++) {
           const sid = CORE_SYMBOL_IDS[i];
-          symbolValues[sid] = Math.round(symbolValues[sid] * 1.35);
+          symbolValues[sid] = Math.round(symbolValues[sid] * 1.55);
         }
-        symbolMult += 1.45;
-        luck += 16;
+        symbolMult += 7.00;
+        luck += 25;
         break;
       case 'prismatic_void_breaker':
         hasVoidBreakerAugment = true;
-        externalFinalMult *= 1.25;
-        bonusSpinsPerRound += 1;
-        luck += 18;
+        externalFinalMult *= 1.50;
+        bonusSpinsPerRound += 2;
+        luck += 25;
         break;
       case 'prismatic_lucky_resonance':
-        luck += 40;
-        fortuneCritChanceBonus += 0.12;
-        patternMult += 1.4;
-        symbolMult += 1.2;
+        luck += 65;
+        fortuneCritChanceBonus += 0.20;
+        patternMult += 6.50;
+        symbolMult += 5.50;
         break;
       case 'prismatic_red_overdrive':
-        redButtonBonusCharges += 3;
-        symbolMult += 2.1;
-        patternMult += 1.5;
-        bonusSpinsPerRound += 3;
+        redButtonBonusCharges += 5;
+        symbolMult += 8.50;
+        patternMult += 6.50;
+        bonusSpinsPerRound += 4;
         break;
       case 'prismatic_celestial_blessing':
-        symbolWeights[blessedSymbol] += 32;
-        symbolValues[blessedSymbol] += 12;
-        externalFinalMult *= 1.22;
-        symbolMult += 1.5;
+        symbolWeights[blessedSymbol] += 50;
+        symbolValues[blessedSymbol] += 20;
+        externalFinalMult *= 1.45;
+        symbolMult += 6.50;
         break;
       case 'prismatic_chaos_crown':
-        symbolMult += 1.85;
-        patternMult += 1.85;
-        luck += 25;
+        symbolMult += 8.00;
+        patternMult += 8.00;
+        luck += 40;
         extraCharmSlots += 1;
-        bonusSpinsPerRound += 2;
+        bonusSpinsPerRound += 3;
         break;
       default:
         break;
@@ -2185,7 +1754,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       ? 1.0
       : 1 - sixNonBlockProb;
 
-  // 7. Apply Active Boss Modifiers (Contraband Boss Breaker or Kraken Deity disables Boss Tax & Boss Locked Cells)
+  // 7. Apply Active Boss Modifiers
   if (activeBoss) {
     switch (activeBoss.modifierType) {
       case 'tax':
@@ -2320,7 +1889,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   // Clamp caps cleanly
   if (hasVoidBreakerAugment) {
-    spinTaxRate *= 0.5;
+    spinTaxRate *= 0.4; // Updated from 0.5 to match 60% reduction in Void Breaker
   }
   xpCostDiscount = Math.min(0.8, xpCostDiscount);
   rerollDiscount = Math.min(0.8, rerollDiscount);
@@ -2338,7 +1907,6 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   doomsdayMinFace = Math.min(6, Math.max(1, doomsdayMinFace));
   doomsdayJackpotBonus = Math.round(doomsdayJackpotBonus * 100) / 100;
 
-  // Determine the symbol with highest appearance weight (for Doomsday Dice conversion)
   let doomsdayTopSymbol: CoreSymbolId = 'lemon';
   let topWeight = -1;
   for (let i = 0; i < CORE_SYMBOL_IDS.length; i++) {
@@ -2469,7 +2037,6 @@ const ADV_POOL: PatternId[] = ['hor_l', 'hor_xl', 'v_shape', 'inv_v', 'zig', 'za
 const BASIC_POOL: PatternId[] = ['hor_s', 'vert', 'diag'];
 const SECOND_POOL: PatternId[] = ['hor_s', 'vert', 'diag', 'hor_l'];
 
-// Precompute 15-bit bitmasks for every Pattern instance (row * 5 + col -> bit 0..14)
 interface CompiledPatternInstance {
   cells: PatternCoord[];
   mask: number;
@@ -2498,7 +2065,6 @@ const COMPILED_PATTERNS: CompiledPatternEntry[] = PATTERN_EVAL_ORDER.map((patter
   };
 });
 
-// Pre-group shoppable charms by rarity for O(1) shop rolls
 const SHOPPABLE_CHARMS = CHARMS.filter((c) => !c.exclusive);
 const SHOPPABLE_BY_RARITY: Record<Rarity, typeof CHARMS> = {
   common: SHOPPABLE_CHARMS.filter((c) => c.rarity === 'common'),
@@ -2523,32 +2089,30 @@ export function generateSpinGrid(
   const totalW = buildWeightCDF(stats.symbolWeights, _cdfScratch);
   const grid: SymbolId[][] = [
     [
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
       pickFromCDF(_cdfScratch, totalW),
     ],
     [
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
       pickFromCDF(_cdfScratch, totalW),
     ],
     [
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
-      pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
+      pickFromCDF(_cdfScratch, totalW), pickFromCDF(_cdfScratch, totalW),
       pickFromCDF(_cdfScratch, totalW),
     ],
   ];
 
-  // Luck power reduced by 20% (0.85 * 0.80 = 0.68x effective scaling across all Luck-driven odds)
   const effectiveLuck = stats.luck > 0 ? stats.luck : 0;
   const luckPower = effectiveLuck * 0.68;
-  const clusterTriggerChance = Math.min(0.95, 0.22 + luckPower * 0.011);
+  
+  // PITY SYSTEM
+  let clusterTriggerChance = Math.min(0.95, 0.22 + luckPower * 0.011);
+  if (stats.drySpinStreak >= 5) {
+    clusterTriggerChance = 1.0; 
+  }
 
   if (Math.random() < clusterTriggerChance) {
     const chosenSym = pickFromCDF(_cdfScratch, totalW);
@@ -2586,7 +2150,6 @@ export function generateSpinGrid(
     }
   }
 
-  // Boss locked cells (disabled if Contraband Boss Breaker tactical weapon is active!)
   const lockedCells: PatternCoord[] = [];
   let lockedMask = 0;
   if (activeBoss && !stats.contrabandBossBreaker) {
@@ -2594,10 +2157,7 @@ export function generateSpinGrid(
       const lockCount = Math.min(5, Math.round(activeBoss.modifierPower));
       if (lockCount >= 4) {
         lockedCells.push(
-          { row: 0, col: 0 },
-          { row: 0, col: 4 },
-          { row: 2, col: 0 },
-          { row: 2, col: 4 }
+          { row: 0, col: 0 }, { row: 0, col: 4 }, { row: 2, col: 0 }, { row: 2, col: 4 }
         );
         lockedMask = (1 << 0) | (1 << 4) | (1 << 10) | (1 << 14);
       } else {
@@ -2654,7 +2214,6 @@ export function generateSpinGrid(
     }
   }
 
-  // 6-6-6 Mechanic (From Deadline 10 onward, strictly ONLY in the 3 center cells: row=1, col=1,2,3)
   let sixesBlockedCount = 0;
   const purifiedSixCells: PatternCoord[] = [];
   const hasMichaelisDeity = stats.unlockedDeities.includes('exorcist');
@@ -2727,7 +2286,6 @@ export function evaluateSpin(
   const hasDeity = (id: TraitId) => stats.unlockedDeities.includes(id);
   const deityEffects: DeitySpinEffect[] = [];
 
-  // Snapshot original rolled board so the UI can show cells visibly morphing BEFORE scoring!
   const preTransformGrid: SymbolId[][] = grid.map((row) => [...row]);
   for (let i = 0; i < purifiedSixCells.length; i++) {
     const cell = purifiedSixCells[i];
@@ -2788,13 +2346,9 @@ export function evaluateSpin(
   let sylvanisFruitBoostTriggered = false;
   let deityBonusTickets = 0;
 
-  // Helper: best high-value treasure symbol (seven vs diamond)
   const topTreasureSym: CoreSymbolId =
     stats.symbolValues.seven >= stats.symbolValues.diamond ? 'seven' : 'diamond';
 
-  // ── BOARD-WARPING DEITY POWERS (execute on grid before final pattern scan) ──
-
-  // 1. Sylvanis (Orchard Deity): Sprout 2 non-fruit cells into Clover + 20% fruit value surge
   if (hasDeity('orchard')) {
     const candidates: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
@@ -2806,7 +2360,6 @@ export function evaluateSpin(
         candidates.push({ row: r, col: c });
       }
     }
-    // Shuffle candidates
     for (let i = candidates.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       const tmp = candidates[i];
@@ -2834,7 +2387,6 @@ export function evaluateSpin(
     }
   }
 
-  // 2. Midas-09 (Gilded Deity): Gild 1 entire column into highest treasure (Seven/Diamond)
   if (hasDeity('gilded')) {
     const col = (Math.random() * 5) | 0;
     const gildedCells: PatternCoord[] = [];
@@ -2860,7 +2412,6 @@ export function evaluateSpin(
     }
   }
 
-  // 3. Euclidon (Geometer Deity): Laser-mirror Column 1 -> Column 5
   if (hasDeity('geometer')) {
     const mirroredCells: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
@@ -2886,7 +2437,6 @@ export function evaluateSpin(
     }
   }
 
-  // 4. Thoth-AI (Scholar Deity): Ascend 2 lowest-value cells into top treasure
   if (hasDeity('scholar')) {
     const upgradable: { row: number; col: number; val: number }[] = [];
     for (let r = 0; r < 3; r++) {
@@ -2919,7 +2469,6 @@ export function evaluateSpin(
     }
   }
 
-  // 5. Hermes-Core (Alchemist Deity): Transmute a row with >=2 matching symbols into 4 matching cells
   if (hasDeity('alchemist')) {
     let bestRow = -1;
     let bestSym: CoreSymbolId = topTreasureSym;
@@ -2975,7 +2524,6 @@ export function evaluateSpin(
     }
   }
 
-  // 6. Nyx-Shadow (Ambush Deity): When drySpinStreak >= 3, slash middle row into top treasure
   if (hasDeity('ambush') && drySpinStreak >= 3) {
     const slashed: PatternCoord[] = [];
     for (let c = 0; c < 5; c++) {
@@ -2999,7 +2547,6 @@ export function evaluateSpin(
     }
   }
 
-  // 7. Kraken-Black (Contraband Deity): Blast 2 weakest cells into Seven/Diamond
   if (hasDeity('contraband')) {
     const targets: { row: number; col: number; val: number }[] = [];
     for (let r = 0; r < 3; r++) {
@@ -3030,7 +2577,6 @@ export function evaluateSpin(
     }
   }
 
-  // 8. Seraphiel (Blessed Deity): Holy beam transforms 3 non-blessed cells into Blessed Symbol
   if (hasDeity('blessed')) {
     const pool: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
@@ -3065,7 +2611,6 @@ export function evaluateSpin(
     }
   }
 
-  // 9. Imperator-Ω (Sovereign Deity): Crown center cell (1, 2) with optimal board symbol
   if (hasDeity('sovereign') && (lockedMask & (1 << 7)) === 0 && grid[1][2] !== 'six') {
     const freq: Partial<Record<CoreSymbolId, number>> = {};
     for (let r = 0; r < 3; r++) {
@@ -3100,17 +2645,12 @@ export function evaluateSpin(
     });
   }
 
-  // 10. Michaelis (Exorcist Deity): Log holy purge when any Six was converted to Seven
   if (hasDeity('exorcist') && sixesBlockedCount > 0) {
     const d = DEITIES.exorcist;
     const purgedCells =
       purifiedSixCells.length > 0
         ? purifiedSixCells
-        : [
-            { row: 1, col: 1 },
-            { row: 1, col: 2 },
-            { row: 1, col: 3 },
-          ];
+        : [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }];
     deityEffects.push({
       traitId: 'exorcist',
       deityName: d.name,
@@ -3122,13 +2662,11 @@ export function evaluateSpin(
     });
   }
 
-  // Ambush burst multiplier ready for this spin if drySpinStreak > 0
   const ambushBurstMultiplier =
     drySpinStreak > 0 && stats.ambushBurstPerDry > 0
       ? Math.round((1 + drySpinStreak * stats.ambushBurstPerDry) * 100) / 100
       : 1;
 
-  // Fortune RNG Volatility (Tyche-X Deity upgrades CRIT chance to 80% + +1.20x CRIT mult!)
   let fortuneRoll: number | undefined;
   let tycheCritTriggered = false;
   if (stats.fortuneTier > 0) {
@@ -3151,7 +2689,6 @@ export function evaluateSpin(
   const bossModType = activeBoss?.modifierType;
   const bossModPow = activeBoss?.modifierPower ?? 0;
 
-  // Doomsday Dice (Xúc Xắc Tận Thế + Azathoth-D6 Deity)
   let doomsdayDiceRolls: number[] | undefined;
   let doomsdayTargetSymbol: CoreSymbolId | undefined;
   let doomsdayConvertedCells: PatternCoord[] | undefined;
@@ -3162,15 +2699,15 @@ export function evaluateSpin(
       const entry = COMPILED_PATTERNS[pIdx];
       const patternId = entry.patternId;
       if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      
+      const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+      if (ambushTier >= 1 && patternId === 'vert') continue;
+
       if (bossModType === 'disable_basic_patterns') {
         if (patternId === 'hor_s' || patternId === 'vert') continue;
         if (bossModPow >= 2 && patternId === 'diag') continue;
       }
-      if (
-        bossModType === 'rotating_sovereign' &&
-        currentRound === 2 &&
-        (patternId === 'hor_s' || patternId === 'vert')
-      ) {
+      if (bossModType === 'rotating_sovereign' && currentRound === 2 && (patternId === 'hor_s' || patternId === 'vert')) {
         continue;
       }
       const instances = entry.instances;
@@ -3263,6 +2800,11 @@ export function evaluateSpin(
     const patternId = entry.patternId;
 
     if (stats.ambushSuppressHorS && patternId === 'hor_s') {
+      continue;
+    }
+
+    const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+    if (ambushTier >= 1 && patternId === 'vert') {
       continue;
     }
 
@@ -3368,7 +2910,6 @@ export function evaluateSpin(
     }
   }
 
-  // Orpheus-∞ (Harmony Deity): Encore multiplies all secondary matches (>= index 1) by 1.60x
   if (hasOrpheus && matches.length >= 2) {
     for (let i = 1; i < matches.length; i++) {
       matches[i].payout = Math.round(matches[i].payout * 1.6);
@@ -3422,7 +2963,6 @@ export function evaluateSpin(
     }
   }
 
-  // Boss: Phantom Reel reward bonus when matching the flooded symbol
   if (bossModType === 'phantom_reel' && grossPayout > 0) {
     if (bossModPow === 1 && hasLemonMatch) {
       grossPayout = Math.round(grossPayout * 1.3);
@@ -3431,7 +2971,6 @@ export function evaluateSpin(
     }
   }
 
-  // Boss: Crimson Bounty bonus per non-666 Six or blocked Six
   if (bossModType === 'crimson_bounty' && grossPayout > 0) {
     const bountySixes = (triggered666 ? 0 : sixCount) + sixesBlockedCount;
     if (bountySixes > 0) {
@@ -3440,7 +2979,6 @@ export function evaluateSpin(
     }
   }
 
-  // Boss: Dice Chaos roll (1-6) risk-reward multiplier
   let bossChaosRoll: number | undefined;
   let bossChaosMultiplier: number | undefined;
   if (bossModType === 'dice_chaos') {
@@ -3457,7 +2995,6 @@ export function evaluateSpin(
     }
   }
 
-  // Abaddon-666 (Hex666 Deity): Each Six multiplies spin payout by 1.45^sixCount
   if (hasDeity('hex666') && sixCount > 0 && grossPayout > 0) {
     const mult = Math.pow(1.45, sixCount);
     grossPayout = Math.round(grossPayout * mult);
@@ -3470,14 +3007,11 @@ export function evaluateSpin(
       animationStyle: d.animationStyle,
       summary: `Lục Ấn ×${mult.toFixed(2)} từ ${sixCount} Số 6!`,
       affectedCells: [
-        { row: 1, col: 1 },
-        { row: 1, col: 2 },
-        { row: 1, col: 3 },
+        { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 },
       ],
     });
   }
 
-  // Lucifer-IX (Archfiend Deity): x1.60 on any spin with a Six
   if (hasDeity('archfiend') && sixCount > 0 && grossPayout > 0) {
     grossPayout = Math.round(grossPayout * 1.6);
     const d = DEITIES.archfiend;
@@ -3489,9 +3023,7 @@ export function evaluateSpin(
       animationStyle: d.animationStyle,
       summary: 'Ngai Vàng Lửa Ngục ×1.60 thưởng!',
       affectedCells: [
-        { row: 1, col: 1 },
-        { row: 1, col: 2 },
-        { row: 1, col: 3 },
+        { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 },
       ],
     });
   }
@@ -3499,7 +3031,6 @@ export function evaluateSpin(
   let taxDeducted =
     stats.spinTaxRate > 0 ? Math.floor(grossPayout * stats.spinTaxRate) : 0;
 
-  // Baal-Vex (Cursed Deity): 50% chance to burn all tax on winning spin & boost payout ×1.35
   if (hasDeity('cursed') && matches.length > 0 && taxDeducted > 0 && Math.random() < 0.5) {
     taxDeducted = 0;
     grossPayout = Math.round(grossPayout * 1.35);
@@ -3517,7 +3048,6 @@ export function evaluateSpin(
 
   let netPayout = Math.max(0, grossPayout - taxDeducted);
 
-  // Plutus-Rex (Tycoon Deity): +18% dividend on current coins on winning spin (capped at 35% of deadline debt)
   let deityDividendCoins = 0;
   if (hasDeity('tycoon') && matches.length > 0 && currentCoins > 0) {
     const cap = Math.max(100, Math.round((deadlineDebt || 500) * 0.35));
@@ -3538,7 +3068,6 @@ export function evaluateSpin(
     }
   }
 
-  // Tyche-X (Fortune Deity): Log CRIT lightning & 35% +1 Ticket on CRIT
   if (tycheCritTriggered && matches.length > 0) {
     let extraT = 0;
     if (Math.random() < 0.35) {
@@ -3579,7 +3108,6 @@ export function evaluateSpin(
     stats.ambushDryFreeSpinChance > 0 &&
     Math.random() < stats.ambushDryFreeSpinChance;
 
-  // Chronos-Prime (Clockwork Deity): 40% rewind time on dry spins -> +1 free spin & +0.5x Pattern Mult for the round
   let deityFreeSpinRefunded = false;
   let chronosPatternMultGain = 0;
   if (hasDeity('clockwork') && isDrySpin && !ambushFreeSpinRefunded && Math.random() < 0.4) {
@@ -3598,7 +3126,6 @@ export function evaluateSpin(
     });
   }
 
-  // Tribute Points (Hòm Phúc Lộc)
   let tributePointsGained = 0;
   if (stats.tributeTier > 0 || stats.tributeFlatPerSpin > 0) {
     const basePts =
@@ -3614,7 +3141,6 @@ export function evaluateSpin(
     );
   }
 
-  // Caishen-Vault (Tribute Deity): Highlight chest cells & double points glow
   if (hasDeity('tribute') && tributePointsGained > 0) {
     const chestCells: PatternCoord[] = [];
     for (let r = 0; r < 3; r++) {
@@ -3634,7 +3160,6 @@ export function evaluateSpin(
     });
   }
 
-  // Contraband Black Tokens
   let blackCoinsGained = 0;
   if (!isDrySpin && stats.contrabandPerWinTokens > 0) {
     blackCoinsGained += stats.contrabandPerWinTokens;
@@ -3693,7 +3218,6 @@ const _shopPrefScratch: CharmDef[] = [];
 const _shopOwnedSet = new Set<string>();
 const _shopPickedSet = new Set<string>();
 
-/** Shop displays 5 charms at once. Excludes exclusive Black Market items & enforces Lv2+ Rare, Lv4+ Epic, Lv6+ Legendary. */
 export function rollShop(level: number, ownedCharms: OwnedCharm[]): ShopSlot[] {
   const cfg = getLevelConfig(level);
   _shopOwnedSet.clear();
@@ -3834,3 +3358,4 @@ export function getMaxEnergyForCharm(charmId: string, bonusCharges: number): num
   if (!def?.redButton) return 0;
   return def.redButton.maxEnergy + bonusCharges;
 }
+```
