@@ -31,7 +31,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Mùa Vụ Bất Tận',
     questDescription:
       'Kích Vườn Quả ≥ (4) và trúng tổng cộng 35 Mẫu Hình Trái Cây (Chanh / Anh Đào / Cỏ 4 Lá).',
-    questTarget: 35,
+    questTarget: 140,
     questUnit: 'mẫu Trái Cây',
     powerName: 'Rễ Thần Nảy Mầm',
     powerSummary:
@@ -48,7 +48,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Chạm Tay Hóa Vàng',
     questDescription:
       'Kích Hoàng Kim ≥ (4) và trúng tổng cộng 22 Mẫu Hình Ký Hiệu Quý (Chuông / Kim Cương / Rương / Số 7).',
-    questTarget: 22,
+    questTarget: 95,
     questUnit: 'mẫu Quý',
     powerName: 'Cột Dát Vàng Tối Thượng',
     powerSummary:
@@ -65,7 +65,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Thánh Điện Đối Xứng',
     questDescription:
       'Kích Hình Học ≥ (4) và trúng tổng cộng 14 Mẫu Hình Đại Hình (Chữ Thập / Đôi Cánh / Con Mắt / Khung Viền / JACKPOT).',
-    questTarget: 14,
+    questTarget: 55,
     questUnit: 'Đại Hình',
     powerName: 'Phản Chiếu Trục Laser',
     powerSummary:
@@ -82,7 +82,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Nghịch Chuyển Thiên Mệnh',
     questDescription:
       'Kích Mệnh Số ≥ (4) và kích hoạt Định Mệnh CRIT thành công 12 lần trong ván.',
-    questTarget: 12,
+    questTarget: 45,
     questUnit: 'lần CRIT',
     powerName: 'Đồng Xu Định Mệnh 80%',
     powerSummary:
@@ -99,7 +99,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Động Cơ Vĩnh Cửu',
     questDescription:
       'Kích Cơ Giới ≥ (4) và thực hiện tổng cộng 50 lượt quay khi đang bật Cơ Giới.',
-    questTarget: 50,
+    questTarget: 180,
     questUnit: 'lượt quay',
     powerName: 'Tua Ngược Thời Không',
     powerSummary:
@@ -116,7 +116,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Đế Chế Thanh Khoản',
     questDescription:
       'Kích Thương Buôn ≥ (4) và trả nợ sớm (trong Hiệp 1 hoặc 2) tổng cộng 5 Kỳ Hạn.',
-    questTarget: 5,
+    questTarget: 12,
     questUnit: 'kỳ trả sớm',
     powerName: 'Cổ Tức Thần Tài',
     powerSummary:
@@ -133,7 +133,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Huyết Thuế Bất Diệt',
     questDescription:
       'Kích Huyết Ước ≥ (4) và chịu nộp thuế lượt quay tổng cộng 25 lượt thắng.',
-    questTarget: 25,
+    questTarget: 85,
     questUnit: 'lượt chịu thuế',
     powerName: 'Hỏa Ngục Đốt Thuế',
     powerSummary:
@@ -149,8 +149,8 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'flame',
     questTitle: 'Triệu Hồi Lục Ấn',
     questDescription:
-      'Kích Huyết Ấn 666 ≥ (4) và chứng kiến tổng cộng 12 ô Số 6 xuất hiện trên trục quay.',
-    questTarget: 12,
+      'Kích Huyết Ấn 666 ≥ (4) và chứng kiến tổng cộng 50 ô Số 6 xuất hiện trên trục quay.',
+    questTarget: 50,
     questUnit: 'ô Số 6',
     powerName: 'Lục Ấn Chuyển Hóa',
     powerSummary:
@@ -166,8 +166,8 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'float',
     questTitle: 'Đỉnh Cao Học Viện',
     questDescription:
-      'Kích Học Giả ≥ (4) và đạt Cấp Độ 10/16 trở lên trong ván.',
-    questTarget: 10,
+      'Kích Học Giả ≥ (4) và đạt Cấp Độ 13/16 trở lên trong ván.',
+    questTarget: 13,
     questUnit: 'Cấp độ',
     powerName: 'Thăng Hoa Tri Thức',
     powerSummary:
@@ -184,7 +184,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Hòn Đá Triết Gia',
     questDescription:
       'Kích Giả Kim ≥ (4) và sở hữu đồng thời ít nhất 4 Lõi Công Nghệ.',
-    questTarget: 4,
+    questTarget: 7,
     questUnit: 'Lõi Công Nghệ',
     powerName: 'Đồng Bộ Nguyên Tố',
     powerSummary:
@@ -201,7 +201,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Nhát Chém Định Đoạt',
     questDescription:
       'Kích Phục Kích ≥ (4) và tung 1 cú nổ Phục Kích thắng khi chuỗi quay trượt đạt ≥ 6.',
-    questTarget: 6,
+    questTarget: 8,
     questUnit: 'chuỗi nổ',
     powerName: 'Trảm Ảnh Xuyên Màn Đêm',
     powerSummary:
@@ -218,7 +218,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Đại Hợp Xướng Vạn Tộc',
     questDescription:
       'Kích Hợp Lưu ≥ (4) và kích hoạt đồng thời ít nhất 6 Tộc/Hệ khác nhau trên kệ.',
-    questTarget: 6,
+    questTarget: 9,
     questUnit: 'Tộc kích hoạt',
     powerName: 'Vang Âm Giao Hưởng',
     powerSummary:
@@ -235,7 +235,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Lòng Tham Tuyệt Đối',
     questDescription:
       'Kích Hòm Phúc Lộc ≥ (4) và tích Hòm đạt tối thiểu 550 điểm Phúc Lộc cùng lúc.',
-    questTarget: 550,
+    questTarget: 1800,
     questUnit: 'điểm PL',
     powerName: 'Mưa Kim Nguyên Bảo',
     powerSummary:
@@ -252,7 +252,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Bá Chủ Biển Đen',
     questDescription:
       'Kích Ngoại Binh ≥ (4) và chi tiêu tổng cộng 100 Huy Hiệu Đen tại Chợ Đen.',
-    questTarget: 100,
+    questTarget: 400,
     questUnit: 'HHĐ đã tiêu',
     powerName: 'Đại Bác Xúc Tu Phá Boss',
     powerSummary:
@@ -269,7 +269,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Thánh Điển Tín Ngưỡng',
     questDescription:
       'Kích Ban Phước ≥ (4) và trúng tổng cộng 28 Mẫu Hình của đúng Ký Hiệu đang Ban Phước.',
-    questTarget: 28,
+    questTarget: 110,
     questUnit: 'mẫu Ban Phước',
     powerName: 'Cột Thánh Quang Giáng Thế',
     powerSummary:
@@ -286,7 +286,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Vận Mệnh Tận Thế',
     questDescription:
       'Kích Xúc Xắc Tận Thế ≥ (3) và chuyển hóa tổng cộng 90 ô bằng Xúc Xắc Tận Thế.',
-    questTarget: 90,
+    questTarget: 320,
     questUnit: 'ô chuyển hóa',
     powerName: 'Xúc Xắc Hỗn Mang Tối Thượng',
     powerSummary:
@@ -303,7 +303,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Tịnh Hóa Tuyệt Đối',
     questDescription:
       'Trang bị Thánh Tẩy (Độc Nhất) và thanh tẩy hoặc chặn thành công 10 ô Số 6.',
-    questTarget: 10,
+    questTarget: 35,
     questUnit: 'Số 6 bị tẩy',
     powerName: 'Thánh Hỏa Hóa Thất',
     powerSummary:
@@ -320,7 +320,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Khế Ước Đảo Ngược Địa Ngục',
     questDescription:
       'Trang bị Chúa Tể Lục Ấn (Độc Nhất) và đảo ngược 6-6-6 thành công 2 lần trong ván.',
-    questTarget: 2,
+    questTarget: 5,
     questUnit: 'lần đảo 6-6-6',
     powerName: 'Ngai Vàng Lửa Ngục',
     powerSummary:
@@ -337,7 +337,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTitle: 'Chinh Phạt Ngai Vàng',
     questDescription:
       'Trang bị Đế Vương Vô Cực (Độc Nhất) và vượt qua 5 Kỳ Hạn kể từ khi sở hữu nó.',
-    questTarget: 5,
+    questTarget: 8,
     questUnit: 'Kỳ hạn vượt',
     powerName: 'Chiếu Chỉ Tối Thượng',
     powerSummary:
