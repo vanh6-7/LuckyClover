@@ -1,24 +1,3 @@
-
-Tôi đã sửa lại trực tiếp từ chính file `SlotMachine.tsx` mới nhất bạn vừa gửi (giữ nguyên toàn bộ giao diện lớn, hiệu ứng `ledgerDisplayStage` và style của bạn), đồng thời xử lý triệt để toàn bộ vấn đề đồng bộ và các lỗi visual ẩn sau:
-
-### Các lỗi visual & đồng bộ đã fix:
-1. **Đồng bộ 60fps tuyệt đối cho Thanh Tiến Trình Trả Nợ (`AnimatedDebtBar`):**
-   - Trước đây thanh tiến trình dùng thẳng `coins` nên nhảy cái vèo lên kết quả cuối ngay lúc trục 5 dừng, đồng thời dùng CSS `transition-all` trên `width` làm tròn số nguyên nên bị khựng.
-   - Giờ đây tôi tách riêng `AnimatedDebtBar` chạy chung 1 vòng lặp `requestAnimationFrame` (ease-out 60fps) điều khiển đồng thời **số Xu**, **số %**, **độ dài thanh tiến trình** (chính xác tới `0.01%`) và một vệt sáng trượt ở đầu thanh + nhịp nảy nhẹ bằng Web Animations API mỗi lần ăn điểm.
-   - Có 3 lần trúng mỗi lần 6 đồng → thanh tiến trình, số Xu và % sẽ trượt mượt đúng **3 nhịp liên tiếp (+6 → +6 → +6)** song song từng mili-giây với âm thanh, ô sáng và bảng LED ở giữa.
-   - Có tính năng tự scale tỉ lệ theo thuế/nhân Boss để thanh tiến trình **không bao giờ bị vượt quá rồi giật lùi lại** khi kết thúc lượt.
-   - Chuyển sang Kỳ hạn mới sẽ tự động snap sạch sẽ, không bị giật thanh ngược từ kỳ cũ sang kỳ mới.
-2. **Fix lỗi LED ở giữa đếm lùi khi sang lượt quay thứ 2:**
-   - Trong file cũ, nếu trước đó Hiệp đã tích `35 Φ` và lượt sau trúng `6 Φ`, `AnimatedLedger` sẽ chạy ngược từ `35 → 6`. Nay đã bổ sung `resetToZeroKey` để mỗi khi vào pha `scoring` của lượt mới, LED luôn chạy tiến lên mượt mà `0 → 6 → 12 → 18`, dừng 1 nhịp rồi gộp lên `53 Φ`.
-   - Fix lỗi `currentRef` khởi tạo bằng `0` khiến số bị nháy về 0 khi mới mount.
-3. **Fix class `animate-ledger-flash` bị thiếu trong CSS:**
-   - File `index.css` không định nghĩa `animate-ledger-flash` nên hộp LED không nảy lên khi gộp tiền. Đã thay bằng `animate-win-pop` có sẵn để có cú nảy vàng rõ ràng.
-4. **Fix lỗi `prevRoundCoins` bị lệch khi dính 6-6-6 trừ tiền** bằng cách neo bằng `startingRoundCoinsRef` chụp lúc bắt đầu quay.
-5. **Fix lỗi `leverPull` có thể kẹt cần gạt** nếu timeout bị hủy sớm & đồng bộ lại **Tooltip Trần Két** của nút `Trả Nợ` để hiển thị đúng phần thưởng `+30% / +15%` khi trả nợ sớm.
-
-Bạn copy toàn bộ code bên dưới và dán đè vào `src/components/SlotMachine.tsx`:
-
-```tsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { SYMBOLS, SYMBOL_LIST } from '../data/symbols';
 import { PATTERN_DISPLAY_LIST } from '../data/patterns';
