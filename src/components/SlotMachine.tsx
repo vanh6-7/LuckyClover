@@ -101,7 +101,7 @@ const AnimatedLedger: React.FC<{
       return;
     }
 
-    const duration = fastMode ? 140 : 260;
+    const duration = fastMode ? 160 : 340;
     const startTs = performance.now();
     let rafId = 0;
 
@@ -399,15 +399,107 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     }
   };
 
-  // ── Target Top LED Payout Ticker (rendered via 60fps AnimatedLedger) ──
-  const targetLedger = useMemo(() => {
-    if (isSpinning) return roundEarnedCoins;
-    if (isTransforming && lastResult) {
-      const gainedThisSpin =
-        lastResult.netPayout + Math.max(0, lastResult.sixSixSixCoinDelta ?? 0);
-      return Math.max(0, roundEarnedCoins - gainedThisSpin);
+  // ── Target Top LED Payout Ticker State & Synchronization ──
+  const [ledgerDisplayStage, setLedgerDisplayStage] = useState<
+    'idle' | 'spinning' | 'scoring' | 'spin_gain' | 'merged_round'
+  >('idle');
+  const [ledgerFlash, setLedgerFlash] = useState<boolean>(false);
+  const mergeTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (mergeTimerRef.current) {
+      window.clearTimeout(mergeTimerRef.current);
+      mergeTimerRef.current = null;
     }
-    if (activeMatch) {
+    if (flashTimerRef.current) {
+      window.clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
+    }
+
+    if (isSpinning) {
+      setLedgerDisplayStage('spinning');
+      setLedgerFlash(false);
+      return;
+    }
+
+    if (isTransforming) {
+      setLedgerDisplayStage('spinning');
+      setLedgerFlash(false);
+      return;
+    }
+
+    if (spinFxStage === 'scoring') {
+      setLedgerDisplayStage('scoring');
+      setLedgerFlash(false);
+      return;
+    }
+
+    if (spinFxStage === 'settled' && lastResult) {
+      const spinNetDelta =
+        (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0);
+
+      // If there were any earnings or match wins or 6-6-6 delta
+      if (spinNetDelta !== 0 || lastResult.matches.length > 0) {
+        // Step 1: Immediately show this spin's earnings/losses on the ledger
+        setLedgerDisplayStage('spin_gain');
+        setLedgerFlash(false);
+
+        // Step 2: "đợi 1 nhịp rồi cộng với tổng số tiền nhận được trước đó trong hiệp và hiển thị ra luôn"
+        const beatMs = fastMode ? 360 : 720;
+        mergeTimerRef.current = window.setTimeout(() => {
+          setLedgerDisplayStage('merged_round');
+          setLedgerFlash(true);
+
+          flashTimerRef.current = window.setTimeout(() => {
+            setLedgerFlash(false);
+          }, 600);
+        }, beatMs);
+      } else {
+        // Dry spin: briefly show 0, then settle on round total
+        setLedgerDisplayStage('spin_gain');
+        const beatMs = fastMode ? 240 : 480;
+        mergeTimerRef.current = window.setTimeout(() => {
+          setLedgerDisplayStage('merged_round');
+        }, beatMs);
+      }
+      return;
+    }
+
+    if (!roundInProgress) {
+      setLedgerDisplayStage('idle');
+      setLedgerFlash(false);
+    }
+
+    return () => {
+      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
+      if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    };
+  }, [isSpinning, isTransforming, spinFxStage, lastResult, roundInProgress, fastMode]);
+
+  const { targetLedger, displayLabel, displaySubtext } = useMemo(() => {
+    const spinNetDelta = lastResult
+      ? (lastResult.netPayout ?? 0) + (lastResult.sixSixSixCoinDelta ?? 0)
+      : 0;
+    const prevRoundCoins = Math.max(0, roundEarnedCoins - Math.max(0, spinNetDelta));
+
+    if (isSpinning) {
+      return {
+        targetLedger: roundEarnedCoins,
+        displayLabel: 'ĐANG QUAY',
+        displaySubtext: `Hiệp: +${formatMoney(roundEarnedCoins)} Φ`,
+      };
+    }
+
+    if (isTransforming && lastResult) {
+      return {
+        targetLedger: prevRoundCoins,
+        displayLabel: 'BIẾN ĐỔI',
+        displaySubtext: 'Đang biến đổi ô...',
+      };
+    }
+
+    if (spinFxStage === 'scoring' && activeMatch) {
       let sum = 0;
       const upto = Math.min(
         highlightedMatchIndex,
@@ -416,12 +508,36 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       for (let i = 0; i <= upto; i++) {
         sum += lastResult?.matches[i]?.payout ?? 0;
       }
-      return sum;
+      return {
+        targetLedger: sum,
+        displayLabel: 'LƯỢT TRÚNG',
+        displaySubtext: `+${formatMoney(sum)} Φ`,
+      };
     }
-    if (spinFxStage === 'settled' && lastResult && lastResult.netPayout > 0) {
-      return lastResult.netPayout;
+
+    if (ledgerDisplayStage === 'spin_gain' && lastResult) {
+      return {
+        targetLedger: spinNetDelta,
+        displayLabel:
+          spinNetDelta > 0
+            ? 'LƯỢT NÀY'
+            : spinNetDelta < 0
+              ? 'PHẠT 6-6-6'
+              : 'KHÔNG TRÚNG',
+        displaySubtext:
+          spinNetDelta > 0
+            ? `+${formatMoney(spinNetDelta)} Φ`
+            : spinNetDelta < 0
+              ? `-${formatMoney(Math.abs(spinNetDelta))} Φ`
+              : '+0 Φ',
+      };
     }
-    return roundEarnedCoins;
+
+    return {
+      targetLedger: roundEarnedCoins,
+      displayLabel: roundInProgress ? 'TÍCH LŨY HIỆP' : 'SẴN SÀNG',
+      displaySubtext: `Hiệp: +${formatMoney(roundEarnedCoins)} Φ`,
+    };
   }, [
     isSpinning,
     isTransforming,
@@ -430,6 +546,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     highlightedMatchIndex,
     lastResult,
     roundEarnedCoins,
+    roundInProgress,
+    ledgerDisplayStage,
   ]);
 
   // ── Canvas Particle Burst Synchronization (staged: Transform steps FIRST, then Scoring!) ──
@@ -829,25 +947,26 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   return (
     <div className={`flex h-full flex-col justify-between ${featuredDeityDef ? 'gap-1.5' : 'gap-2.5'}`}>
       {/* ── Top Cyber Debt & Boss Header Bar ── */}
-      <div className={`rounded-xl border border-cyan-400/25 bg-[#0B121D]/95 px-3.5 ${featuredDeityDef ? 'py-2' : 'py-2.5'} shadow-[0_6px_22px_rgba(0,0,0,0.45)]`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="font-display text-base sm:text-lg font-bold tracking-wide text-cyan-50">
+      <div className={`rounded-2xl border-2 border-cyan-400/35 bg-gradient-to-b from-[#0F1E30]/98 via-[#0A1422]/95 to-[#060B14]/95 px-4 sm:px-5 ${featuredDeityDef ? 'py-2.5' : 'py-3 sm:py-3.5'} shadow-[0_8px_32px_rgba(0,0,0,0.6),0_0_22px_rgba(34,211,238,0.12)]`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="font-display text-lg sm:text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 drop-shadow-[0_2px_12px_rgba(251,191,36,0.35)]">
               Kỳ Hạn {deadlineConfig.deadline}
             </span>
-            <span className="text-slate-600" aria-hidden="true">·</span>
-            <span className="text-xs font-mono-num text-slate-300">
+            <span className="rounded-lg border border-cyan-400/40 bg-cyan-950/70 px-2.5 py-1 text-xs sm:text-sm font-mono-num font-bold text-cyan-200 shadow-sm">
               Hiệp {Math.min(3, roundsUsed)}/3
-              {roundInProgress
-                ? ' (Đang quay)'
-                : roundsUsed < 3
-                  ? ` (Còn ${3 - roundsUsed})`
-                  : ' (Hết hiệp)'}
+              <span className="text-cyan-400/75 font-normal ml-1">
+                {roundInProgress
+                  ? '(Đang quay)'
+                  : roundsUsed < 3
+                    ? `(Còn ${3 - roundsUsed})`
+                    : '(Hết hiệp)'}
+              </span>
             </span>
 
             {activeBoss && (
               <>
-                <span className="text-slate-600" aria-hidden="true">·</span>
+                <span className="text-slate-600 hidden sm:inline" aria-hidden="true">·</span>
                 <HologramAnchor
                   placement="bottom"
                   tone="crimson"
@@ -880,11 +999,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     </div>
                   }
                 >
-                  <span className="inline-flex items-center gap-1.5 rounded border border-rose-500/35 bg-rose-950/50 px-2 py-0.5 text-xs font-semibold text-rose-300 cursor-help">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-rose-500/50 bg-rose-950/60 px-2.5 sm:px-3 py-1 text-xs sm:text-sm font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.35)] animate-pulse cursor-help">
                     <BossPixelAvatar
                       bossId={activeBoss.id}
                       accentHex={activeBoss.accentHex}
-                      sizeClass="h-4 w-4"
+                      sizeClass="h-4 sm:h-5 w-4 sm:w-5"
                     />
                     <span>
                       Boss {activeBoss.index}: {activeBoss.name}
@@ -930,14 +1049,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   </div>
                 }
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/30 bg-amber-950/40 px-2 py-0.5 text-[11px] font-medium text-amber-200/90 cursor-help">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/45 px-2.5 py-1 text-xs font-semibold text-amber-200/90 cursor-help">
                   <BossPixelAvatar
                     bossId={nextBoss.id}
                     accentHex={nextBoss.accentHex}
                     sizeClass="h-4 w-4"
                   />
-                  <span className="hidden xl:inline">Sắp tới:</span>
-                  <span className="truncate max-w-[125px]">{nextBoss.name}</span>
+                  <span className="hidden xl:inline text-amber-400/80">Sắp tới:</span>
+                  <span className="truncate max-w-[130px] font-bold">{nextBoss.name}</span>
                 </span>
               </HologramAnchor>
             )}
@@ -954,9 +1073,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onOpenPatterns}
-                className="inline-flex items-center gap-1 rounded-md border border-cyan-400/30 bg-[#0F1B2B] px-2 py-1 text-[11px] font-semibold text-cyan-300 hover:border-cyan-300 hover:text-cyan-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#0F1E32] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-cyan-300 hover:border-cyan-300 hover:bg-[#162B46] hover:text-cyan-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Grid3X3 className="h-3.5 w-3.5" />
+                <Grid3X3 className="h-4 w-4" />
                 <span>PATTERNS (P)</span>
               </button>
             </HologramAnchor>
@@ -970,9 +1089,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onOpenPatterns}
-                className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-[#181512] px-2 py-1 text-[11px] font-semibold text-amber-300 hover:border-amber-300 hover:text-amber-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#1A160F] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-300 hover:bg-[#282115] hover:text-amber-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Eye className="h-3.5 w-3.5" />
+                <Eye className="h-4 w-4" />
                 <span>SYMBOLS</span>
               </button>
             </HologramAnchor>
@@ -980,25 +1099,25 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
             <button
               type="button"
               onClick={onToggleFastMode}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
                 fastMode
-                  ? 'border-emerald-400/50 bg-emerald-950/55 text-emerald-300 font-semibold'
+                  ? 'border-emerald-400/60 bg-emerald-950/65 text-emerald-200'
                   : 'border-slate-700 bg-[#0F1724] text-slate-300 hover:border-slate-500 hover:text-white'
               }`}
             >
-              <FastForward className="h-3.5 w-3.5" />
+              <FastForward className="h-4 w-4" />
               <span>{fastMode ? 'Nhanh' : 'Thường'}</span>
             </button>
           </div>
         </div>
 
         {/* Debt Progress Bar */}
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3.5">
           <div className="flex-1">
-            <div className="mb-1 flex items-baseline justify-between text-xs">
-              <span className="text-slate-400 flex items-center gap-1.5">
+            <div className="mb-1.5 flex items-baseline justify-between text-xs sm:text-sm">
+              <span className="text-slate-300 font-medium flex items-center gap-2">
                 <span>Mục tiêu trả nợ:</span>
-                <strong className="font-mono-num text-amber-200">
+                <strong className="font-mono-num text-sm sm:text-base font-bold text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
                   {formatMoney(deadlineConfig.debt)} Φ
                 </strong>
                 {emergencyCreditUses > 0 && (
@@ -1010,11 +1129,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   </span>
                 )}
               </span>
-              <span className="font-mono-num text-cyan-300">
+              <span className="font-mono-num text-sm sm:text-base font-bold text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]">
                 {formatMoney(coins)} / {formatMoney(deadlineConfig.debt)} Φ ({debtRatio}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#060A11] border border-cyan-500/20">
+            <div className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#05080E] border border-cyan-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
@@ -1025,8 +1144,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       : 'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)',
                   boxShadow:
                     debtRatio >= 100
-                      ? '0 0 12px rgba(52,211,153,0.65)'
-                      : '0 0 10px rgba(34,211,238,0.45)',
+                      ? '0 0 16px rgba(52,211,153,0.75)'
+                      : '0 0 12px rgba(34,211,238,0.5)',
                 }}
               />
             </div>
@@ -1034,7 +1153,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
           {needsAtLeastOneRound && (
             <span
-              className="rounded-lg border border-amber-400/40 bg-amber-950/50 px-3 py-1.5 text-[11px] font-semibold text-amber-200 whitespace-nowrap shrink-0"
+              className="rounded-lg border border-amber-400/40 bg-amber-950/60 px-3 py-1.5 text-xs font-semibold text-amber-200 whitespace-nowrap shrink-0 shadow-sm"
               title="Mỗi Kỳ hạn bắt buộc phải quay tối thiểu 1 hiệp trước khi trả nợ."
             >
               Quay ít nhất 1 hiệp để trả nợ
@@ -1072,7 +1191,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onPayDebt}
-                className="rounded-lg bg-gradient-to-b from-emerald-400 to-emerald-600 px-3.5 py-1.5 text-xs font-bold text-[#04140D] shadow-[0_0_18px_rgba(52,211,153,0.4)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-[#04140D] shadow-[0_0_20px_rgba(52,211,153,0.45)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 Trả Nợ (+{earlyPayoffTickets}T)
               </button>
@@ -1252,33 +1371,70 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           )}
 
           {/* Cabinet Top Neon Accent Bevel & Digital LED Payout Marquee */}
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/30 bg-[#050911] px-3.5 py-2 shadow-[inset_0_3px_14px_rgba(0,0,0,0.9)]">
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-[#0A111D] px-2.5 py-1">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-cyan-400/30 bg-[#050912] px-3 sm:px-4 py-2 sm:py-2.5 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
+            <div className="flex items-center gap-3">
+              {/* Enhanced prominent Coin Counter Box */}
+              <div
+                className={`relative flex items-center gap-2 rounded-xl border-2 px-3.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-300 ${
+                  ledgerFlash
+                    ? 'border-amber-300 bg-amber-500/30 shadow-[0_0_32px_rgba(251,191,36,0.9),inset_0_0_16px_rgba(251,191,36,0.5)] animate-ledger-flash ring-2 ring-amber-300/70'
+                    : is666Strike && !lastResult?.reversed666
+                      ? 'border-rose-500/80 bg-rose-950/60 shadow-[0_0_22px_rgba(244,63,94,0.7)]'
+                      : activeMatch || ledgerDisplayStage === 'spin_gain'
+                        ? 'border-amber-400/80 bg-[#161208] shadow-[0_0_20px_rgba(251,191,36,0.5)]'
+                        : 'border-cyan-400/45 bg-[#09111E] shadow-[inset_0_2px_8px_rgba(0,0,0,0.85),0_0_14px_rgba(34,211,238,0.22)]'
+                }`}
+              >
+                {ledgerFlash && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400/25 via-white/40 to-amber-400/25 animate-pulse"
+                  />
+                )}
                 <AnimatedLedger
                   target={targetLedger}
                   fastMode={fastMode}
-                  is666Error={is666Strike && !lastResult?.reversed666}
-                  className={`font-pixel text-base sm:text-xl tracking-wider ${
-                    is666Strike && !lastResult?.reversed666
-                      ? 'text-rose-400 drop-shadow-[0_0_10px_rgba(244,63,94,0.8)]'
-                      : activeMatch
-                        ? 'text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)]'
-                        : 'text-cyan-300 drop-shadow-[0_0_10px_rgba(34,211,238,0.55)]'
+                  is666Error={
+                    is666Strike &&
+                    !lastResult?.reversed666 &&
+                    ledgerDisplayStage !== 'merged_round'
+                  }
+                  className={`font-pixel text-xl sm:text-2xl lg:text-3xl tracking-wider select-none ${
+                    is666Strike &&
+                    !lastResult?.reversed666 &&
+                    ledgerDisplayStage !== 'merged_round'
+                      ? 'text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]'
+                      : activeMatch || ledgerDisplayStage === 'spin_gain' || ledgerFlash
+                        ? 'text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]'
+                        : 'text-cyan-300 drop-shadow-[0_0_14px_rgba(34,211,238,0.65)]'
                   }`}
                 />
-                <CoinPhiIcon className="h-4 w-4 shrink-0" />
+                <CoinPhiIcon className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
               </div>
-              <div className="hidden sm:flex flex-col text-[10px] leading-tight text-slate-400">
-                <span className="font-mono-num uppercase tracking-wider text-cyan-300/80">
-                  {activeMatch
-                    ? 'Lượt trúng'
-                    : roundInProgress
-                      ? 'Tích lũy hiệp'
-                      : 'Sẵn sàng'}
+
+              {/* Dynamic Label & Subtext synchronized with slot machine state */}
+              <div className="flex flex-col text-[11px] sm:text-xs leading-tight">
+                <span
+                  className={`font-mono-num font-bold uppercase tracking-wider transition-colors duration-200 ${
+                    ledgerFlash
+                      ? 'text-amber-200'
+                      : ledgerDisplayStage === 'spin_gain'
+                        ? 'text-amber-300'
+                        : 'text-cyan-300/90'
+                  }`}
+                >
+                  {displayLabel}
                 </span>
-                <span className="font-mono-num text-slate-300">
-                  Hiệp: +{formatMoney(roundEarnedCoins)} Φ
+                <span
+                  className={`font-mono-num font-semibold transition-colors duration-200 ${
+                    ledgerFlash
+                      ? 'text-white'
+                      : ledgerDisplayStage === 'spin_gain'
+                        ? 'text-amber-100'
+                        : 'text-slate-300'
+                  }`}
+                >
+                  {displaySubtext}
                 </span>
               </div>
             </div>
@@ -1378,11 +1534,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           {/* ── Recessed 3x5 CRT Reel Cavity + Canvas Particle FX + Center Popups ── */}
           <div
             className={`relative mx-auto w-full flex-1 flex items-center justify-center ${
-              featuredDeityDef ? 'max-w-[546px] xl:max-w-[586px]' : 'max-w-[650px]'
+              featuredDeityDef
+                ? 'max-w-[620px] xl:max-w-[700px] 2xl:max-w-[760px]'
+                : 'max-w-[720px] xl:max-w-[800px] 2xl:max-w-[880px]'
             }`}
           >
-            <div className="crt-scanlines relative w-full rounded-xl border-2 border-cyan-500/40 bg-[#050910] p-2 sm:p-2.5 shadow-[inset_0_8px_28px_rgba(0,0,0,0.95),0_0_24px_rgba(34,211,238,0.12)]">
-              <div className="relative grid grid-cols-5 gap-1.5 sm:gap-2">
+            <div className="crt-scanlines relative w-full rounded-2xl border-2 border-cyan-500/40 bg-[#050910] p-2 sm:p-3 shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_28px_rgba(34,211,238,0.15)]">
+              <div className="relative grid grid-cols-5 gap-1.5 sm:gap-2.5">
                 {grid.map((rowArr, r) =>
                   rowArr.map((symId, col) => {
                     const key = coordKey(r, col);
@@ -1411,7 +1569,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     return (
                       <div
                         key={`${r}-${col}`}
-                        className={`relative flex aspect-[1.12/1] min-h-[60px] sm:min-h-[74px] flex-col items-center justify-center overflow-hidden rounded-lg border-2 transition-[transform,border-color,background-color] duration-150 ${
+                        className={`relative flex aspect-[1.12/1] min-h-[64px] sm:min-h-[78px] md:min-h-[86px] lg:min-h-[82px] xl:min-h-[92px] 2xl:min-h-[102px] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
                           isLocked
                             ? 'border-rose-800/80 bg-[#1B0E13]'
                             : isSix && !isColSpinning
@@ -1613,7 +1771,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         >
                           <SymbolSvg
                             symbolId={symId}
-                            className={`h-11 w-11 sm:h-13 sm:w-13 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
+                            className={`h-11 w-11 sm:h-13 sm:w-13 md:h-15 md:w-15 xl:h-16 xl:w-16 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
                               isLocked ? 'opacity-25 grayscale' : ''
                             }`}
                           />

@@ -2393,7 +2393,7 @@ export default function App() {
       </header>
 
       {/* Main 3-Column Cyberpunk Casino Workspace */}
-      <main className="mx-auto grid min-h-0 w-full max-w-[1540px] flex-1 grid-cols-1 gap-3 overflow-y-auto lg:overflow-hidden p-2.5 sm:p-3.5 lg:grid-cols-[276px_minmax(0,1fr)_344px]">
+      <main className="mx-auto grid min-h-0 w-full max-w-[1880px] 2xl:max-w-none flex-1 grid-cols-1 gap-3.5 sm:gap-4 overflow-y-auto lg:overflow-hidden p-2 sm:p-3 lg:px-4 xl:px-6 lg:grid-cols-[292px_minmax(0,1fr)_364px] xl:grid-cols-[316px_minmax(0,1fr)_396px] 2xl:grid-cols-[336px_minmax(0,1fr)_424px]">
         <div className="min-h-0 order-2 lg:order-1">
           <LeftRail
             level={level}
