@@ -884,6 +884,7 @@ export function getEarlyPayoffTicketReward(
   if (roundsUsed <= 0) return 0;
   const remainingRounds = Math.max(0, 3 - roundsUsed);
   if (remainingRounds <= 0) return 0;
-  const base = remainingRounds >= 2 ? 6 : 2; // Giảm nhẹ base ticket trả sớm để tạo áp lực
+  // Buff cực mạnh Ticket: Trả sau Hiệp 1 lấy 8T, Hiệp 2 lấy 4T
+  const base = remainingRounds >= 2 ? 7 : 3; 
   return base + extraBonus;
 }
