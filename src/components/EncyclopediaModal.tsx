@@ -367,16 +367,18 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     Mỗi Kỳ hạn gồm <strong>3 Hiệp</strong> và <strong>bắt buộc quay tối thiểu 1 Hiệp</strong> trước khi được trả nợ. Đầu mỗi hiệp, bạn bỏ Xu mua gói <strong>3 lượt quay (+2 Ticket)</strong> hoặc <strong>7 lượt quay (+1 Ticket)</strong>. Nếu hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> nhưng Nợ kỳ hạn sẽ tăng thêm <strong>+12%</strong> mỗi lần vay.
                   </p>
                   <p>
-                    Cuối mỗi hiệp nhận sẵn <strong>1.5% Lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi trả nợ để qua kỳ mới, phần Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi (Tộc <strong>Thương Buôn</strong> nới trần từ <strong>25% lên tới 180%</strong> Nợ kế). Trả nợ sớm nhận thưởng Ticket:
+                    Cuối mỗi hiệp nhận sẵn <strong>1.5% Lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi qua kỳ mới, Xu dư quá <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị thu hồi. <strong>Đặc Quyền:</strong> Trả nợ sớm thưởng ticket và nới rộng trần két kỳ hạn sau.
                   </p>
                   <div className="grid grid-cols-3 gap-2 pt-1 font-mono-num text-[11px] text-center">
                     <div className="rounded-lg bg-[#0D1613] p-2">
                       <div className="text-[#8B9A92]">Sau Hiệp 1/3</div>
-                      <div className="font-bold text-[#4ADE80]">+6 Ticket</div>
+                      <div className="font-bold text-[#4ADE80]">+7 Ticket</div>
+                      <div className="font-bold text-[#FBBF24]">+12% Két</div>
                     </div>
                     <div className="rounded-lg bg-[#0D1613] p-2">
                       <div className="text-[#8B9A92]">Sau Hiệp 2/3</div>
-                      <div className="font-bold text-[#86EFAC]">+2 Ticket</div>
+                      <div className="font-bold text-[#86EFAC]">+3 Ticket</div>
+                      <div className="font-bold text-[#FBBF24]">+8% Két</div>
                     </div>
                     <div className="rounded-lg bg-[#0D1613] p-2">
                       <div className="text-[#8B9A92]">Hết Hiệp 3/3</div>
