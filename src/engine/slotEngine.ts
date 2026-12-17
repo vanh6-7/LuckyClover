@@ -1,3 +1,4 @@
+
 import { AUGMENTS } from '../data/augments';
 import { CHARMS, CHARM_MAP } from '../data/charms';
 import { DEITIES } from '../data/deities';
@@ -336,9 +337,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let bonusSpinsPerRound = blackMarketBuffs.extraSpins;
   let xpCostDiscount = 0;
   let rerollDiscount = 0;
-  let endOfRoundInterestRate = 0.03; // Base 3% vault interest on saved coins
-  let endOfRoundInterestCap = Math.max(20, Math.round(deadlineDebt * 0.05));
-  let vaultCarryoverRatio = 0.35; // Base: keep up to 35% of next deadline's debt after payoff
+  let endOfRoundInterestRate = 0.015; // Base CHỈ CÒN 1.5% (Cũ: 3%)
+  let endOfRoundInterestCap = Math.max(10, Math.round(deadlineDebt * 0.03)); // Cap lãi siêu bé nếu không có Tộc Thương Buôn
+  let vaultCarryoverRatio = 0.15; // Base giữ Két: CHỈ CÒN 15% nợ kỳ sau (Cũ: 35%). Nếu bạn farm dư 1 tỷ mà nợ kỳ sau chỉ 100k, hệ thống nuốt hết phần thừa!
   let spinTaxRate = blackMarketBuffs.taxPenalty;
   let extraTicketOnBigPatternChance = 0;
   let extraEarlyPayoffTickets = 0;
@@ -730,114 +731,114 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const tycoonTier = getTraitTier('tycoon');
   if (tycoonTier === 0) {
-    endOfRoundInterestRate += 0.08;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 3000, Math.round(deadlineDebt * 0.12));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.55);
-    rerollDiscount += 0.15;
-    symbolMult += 1.25;
-    patternMult += 1.0;
+    endOfRoundInterestRate += 0.05;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 800, Math.round(deadlineDebt * 0.05));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.25);
+    rerollDiscount += 0.10;
+    symbolMult += 0.85;
+    patternMult += 0.65;
   } else if (tycoonTier === 1) {
-    endOfRoundInterestRate += 0.16;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 60000, Math.round(deadlineDebt * 0.22));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.78);
-    xpCostDiscount += 0.25;
-    rerollDiscount += 0.25;
+    endOfRoundInterestRate += 0.10;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 3000, Math.round(deadlineDebt * 0.12));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.40);
+    xpCostDiscount += 0.18;
+    rerollDiscount += 0.18;
     extraEarlyPayoffTickets += 1;
-    symbolMult += 6.8;
-    patternMult += 5.44;
-    luck += 18;
+    symbolMult += 4.2;
+    patternMult += 3.36;
+    luck += 12;
   } else if (tycoonTier === 2) {
-    endOfRoundInterestRate += 0.24;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 4000000, Math.round(deadlineDebt * 0.34));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 1.05);
-    xpCostDiscount += 0.45;
-    rerollDiscount += 0.45;
+    endOfRoundInterestRate += 0.15;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 12000, Math.round(deadlineDebt * 0.20));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.65);
+    xpCostDiscount += 0.32;
+    rerollDiscount += 0.32;
     extraEarlyPayoffTickets += 2;
-    symbolMult += 36.5;
-    patternMult += 29.2;
+    symbolMult += 18.5;
+    patternMult += 14.8;
+    luck += 32;
+    for (let i = 0; i < SYMBOL_LIST.length; i++) {
+      symbolValues[SYMBOL_LIST[i].id] += 3;
+    }
+    traitFinalBonus += 1.8;
+  } else if (tycoonTier === 3) {
+    endOfRoundInterestRate += 0.22;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 50000, Math.round(deadlineDebt * 0.30));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.90);
+    xpCostDiscount += 0.42;
+    rerollDiscount += 0.42;
+    extraEarlyPayoffTickets += 3;
+    symbolMult += 38.0;
+    patternMult += 30.4;
     luck += 48;
     for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 4;
+      symbolValues[SYMBOL_LIST[i].id] += 6;
     }
-    traitFinalBonus += 4.65;
-  } else if (tycoonTier === 3) {
-    endOfRoundInterestRate += 0.32;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 25000000, Math.round(deadlineDebt * 0.48));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 1.35);
+    traitFinalBonus += 3.5;
+  } else if (tycoonTier === 4) {
+    endOfRoundInterestRate += 0.30;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 150000, Math.round(deadlineDebt * 0.45));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 1.25);
     xpCostDiscount += 0.55;
     rerollDiscount += 0.55;
-    extraEarlyPayoffTickets += 3;
-    symbolMult += 68.0;
-    patternMult += 54.4;
-    luck += 68;
+    extraEarlyPayoffTickets += 4;
+    symbolMult += 72.0;
+    patternMult += 57.6;
+    luck += 66;
     for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 8;
+      symbolValues[SYMBOL_LIST[i].id] += 10;
     }
-    traitFinalBonus += 8.2;
-  } else if (tycoonTier === 4) {
-    endOfRoundInterestRate += 0.42;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 200000000, Math.round(deadlineDebt * 0.65));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 1.75);
+    traitFinalBonus += 6.8;
+  } else if (tycoonTier >= 5) {
+    endOfRoundInterestRate += 0.45;
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 500000, Math.round(deadlineDebt * 0.65));
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 1.80);
     xpCostDiscount += 0.65;
     rerollDiscount += 0.65;
-    extraEarlyPayoffTickets += 4;
-    symbolMult += 120.0;
-    patternMult += 96.0;
-    luck += 90;
+    extraEarlyPayoffTickets += 5;
+    symbolMult += 110.0;
+    patternMult += 88.0;
+    luck += 95;
     for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 14;
+      symbolValues[SYMBOL_LIST[i].id] += 18;
     }
-    traitFinalBonus += 14.5;
-  } else if (tycoonTier >= 5) {
-    endOfRoundInterestRate += 0.6;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 2000000000, Math.round(deadlineDebt * 0.95));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 2.5);
-    xpCostDiscount += 0.75;
-    rerollDiscount += 0.75;
-    extraEarlyPayoffTickets += 6;
-    symbolMult += 230.0;
-    patternMult += 184.0;
-    luck += 125;
-    for (let i = 0; i < SYMBOL_LIST.length; i++) {
-      symbolValues[SYMBOL_LIST[i].id] += 24;
-    }
-    traitFinalBonus += 28.0;
+    traitFinalBonus += 15.0;
   }
 
   const cursedTier = getTraitTier('cursed');
   if (cursedTier === 0) {
-    symbolMult += 2.15;
-    patternMult += 1.72;
-    spinTaxRate += 0.06;
+    symbolMult += 1.85;
+    patternMult += 1.48;
+    spinTaxRate += 0.08;
   } else if (cursedTier === 1) {
-    symbolMult += 10.2;
-    patternMult += 8.16;
-    luck += 30;
-    spinTaxRate += 0.09;
-  } else if (cursedTier === 2) {
-    symbolMult += 30.5;
-    patternMult += 24.4;
-    luck += 52;
+    symbolMult += 7.5;
+    patternMult += 6.0;
+    luck += 22;
     spinTaxRate += 0.12;
-    traitFinalBonus += 3.6;
+  } else if (cursedTier === 2) {
+    symbolMult += 22.5;
+    patternMult += 18.0;
+    luck += 42;
+    spinTaxRate += 0.16;
+    traitFinalBonus += 2.8;
   } else if (cursedTier === 3) {
-    symbolMult += 58.0;
-    patternMult += 46.4;
-    luck += 72;
-    spinTaxRate += 0.15;
-    traitFinalBonus += 6.8;
+    symbolMult += 48.0;
+    patternMult += 38.4;
+    luck += 60;
+    spinTaxRate += 0.22;
+    traitFinalBonus += 5.2;
   } else if (cursedTier === 4) {
-    symbolMult += 105.0;
-    patternMult += 84.0;
-    luck += 95;
-    spinTaxRate += 0.18;
-    traitFinalBonus += 12.5;
+    symbolMult += 85.0;
+    patternMult += 68.0;
+    luck += 80;
+    spinTaxRate += 0.28;
+    traitFinalBonus += 9.8;
   } else if (cursedTier >= 5) {
-    symbolMult += 220.0;
-    patternMult += 176.0;
-    luck += 130;
-    spinTaxRate += 0.2;
-    traitFinalBonus += 26.0;
+    symbolMult += 145.0;
+    patternMult += 116.0;
+    luck += 110;
+    spinTaxRate += 0.35;
+    traitFinalBonus += 16.0;
   }
 
   const hex666Tier = getTraitTier('hex666');
@@ -969,73 +970,75 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   // SPECIAL TRAIT 1: Ambush (Phục Kích - Chờ Thời)
   const ambushTier = getTraitTier('ambush');
   if (ambushTier === 0) {
+    ambushSuppressHorS = true;
     ambushLuckPerDry += 10;
     ambushBurstPerDry += 1.0;
     symbolMult += 1.1;
-    patternMult += 0.88;
   } else if (ambushTier === 1) {
+    ambushSuppressHorS = true;
     ambushLuckPerDry += 18;
     ambushBurstPerDry += 2.4;
     ambushDryFreeSpinChance += 0.28;
     symbolMult += 6.5;
-    patternMult += 5.2;
   } else if (ambushTier === 2) {
+    ambushSuppressHorS = true;
     ambushLuckPerDry += 28;
     ambushBurstPerDry += 3.8;
     ambushDryFreeSpinChance += 0.42;
     ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.5);
     symbolMult += 19.5;
-    patternMult += 15.6;
     traitFinalBonus += 2.35;
   } else if (ambushTier === 3) {
+    ambushSuppressHorS = true;
     ambushLuckPerDry += 42;
     ambushBurstPerDry += 6.5;
     ambushDryFreeSpinChance += 0.55;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.65);
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.7);
     symbolMult += 45.0;
-    patternMult += 36.0;
     traitFinalBonus += 5.6;
   } else if (ambushTier >= 4) {
+    ambushSuppressHorS = true;
     ambushLuckPerDry += 65;
     ambushBurstPerDry += 12.0;
     ambushDryFreeSpinChance += 0.7;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.85);
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.9);
     symbolMult += 110.0;
-    patternMult += 88.0;
     traitFinalBonus += 15.5;
   }
+
 
   // SPECIAL TRAIT 2: Harmony (Hợp Lưu - Đa Tộc)
   const harmonyTier = getTraitTier('harmony');
   if (harmonyTier === 0) {
-    symbolMult += 2.0 + activeTraitCount * 1.15;
-    patternMult += 1.6 + activeTraitCount * 0.92;
+    symbolMult += 1.5 + activeTraitCount * 1.50;
+    patternMult += 1.2 + activeTraitCount * 1.20;
     luck += activeTraitCount * 4;
   } else if (harmonyTier === 1) {
-    symbolMult += 9.0 + activeTraitCount * 3.8;
-    patternMult += 7.2 + activeTraitCount * 3.04;
+    symbolMult += 6.0 + activeTraitCount * 4.50;
+    patternMult += 4.8 + activeTraitCount * 3.60;
     luck += activeTraitCount * 8;
   } else if (harmonyTier === 2) {
-    symbolMult += 32.0 + activeTraitCount * 11.4;
-    patternMult += 25.6 + activeTraitCount * 9.12;
-    luck += activeTraitCount * 14;
-    traitFinalBonus += 2.8 + activeTraitCount * 1.0;
+    symbolMult += 22.0 + activeTraitCount * 14.5;
+    patternMult += 17.6 + activeTraitCount * 11.6;
+    luck += activeTraitCount * 15;
+    traitFinalBonus += 2.2 + activeTraitCount * 0.8;
   } else if (harmonyTier === 3) {
-    symbolMult += 64.0 + activeTraitCount * 22.0;
-    patternMult += 51.2 + activeTraitCount * 17.6;
-    luck += activeTraitCount * 20;
-    traitFinalBonus += 6.2 + activeTraitCount * 1.8;
+    symbolMult += 45.0 + activeTraitCount * 28.0;
+    patternMult += 36.0 + activeTraitCount * 22.4;
+    luck += activeTraitCount * 22;
+    traitFinalBonus += 4.5 + activeTraitCount * 1.4;
   } else if (harmonyTier === 4) {
-    symbolMult += 120.0 + activeTraitCount * 38.0;
-    patternMult += 96.0 + activeTraitCount * 30.4;
-    luck += activeTraitCount * 28;
-    traitFinalBonus += 12.5 + activeTraitCount * 3.2;
+    symbolMult += 85.0 + activeTraitCount * 48.0;
+    patternMult += 68.0 + activeTraitCount * 38.4;
+    luck += activeTraitCount * 32;
+    traitFinalBonus += 8.5 + activeTraitCount * 2.4;
   } else if (harmonyTier >= 5) {
-    symbolMult += 250.0 + activeTraitCount * 75.0;
-    patternMult += 200.0 + activeTraitCount * 60.0;
-    luck += activeTraitCount * 40;
-    traitFinalBonus += 28.0 + activeTraitCount * 6.5;
+    symbolMult += 160.0 + activeTraitCount * 95.0;
+    patternMult += 128.0 + activeTraitCount * 76.0;
+    luck += activeTraitCount * 45;
+    traitFinalBonus += 16.0 + activeTraitCount * 4.8;
   }
+
 
   // SPECIAL TRAIT 3: Tribute (Hòm Phúc Lộc — Greedy Streak Hold + Hoard Aura + All-In Cashout)
   const tributeTierIdx = getTraitTier('tribute');
