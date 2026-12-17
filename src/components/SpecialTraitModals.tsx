@@ -2,6 +2,7 @@ import React from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
 import { formatMoney } from '../engine/slotEngine';
 import { BlackMarketBuffs, ContrabandWeaponState } from '../types/game';
+import { TributeChestIcon } from './SymbolIcons';
 import {
   Anchor,
   Gift,
@@ -132,8 +133,8 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   const hoardStacks = Math.min(6, Math.floor(Math.max(0, tributePoints) / 100));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
-      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0B121D] shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
+      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0B121D] shadow-[0_24px_64px_rgba(0,0,0,0.88)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-amber-400/20 bg-[#141720] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -279,26 +280,39 @@ export const TributeModal: React.FC<TributeModalProps> = ({
                 }`}
               >
                 <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="font-display text-sm font-bold"
-                        style={{ color: tier.accentHex }}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-[#090D14]"
+                        style={{ borderColor: `${tier.accentHex}55` }}
                       >
-                        {tier.label}
-                      </span>
-                      {isTarget && (
-                        <span className="rounded bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                          MỤC TIÊU ĐẬP
+                        <TributeChestIcon
+                          accentHex={tier.accentHex}
+                          tierIndex={idx}
+                          unlocked={unlocked}
+                          className="h-5 w-5"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className="font-display text-sm font-bold"
+                          style={{ color: tier.accentHex }}
+                        >
+                          {tier.label}
                         </span>
-                      )}
-                      {!isTarget && unlocked && (
-                        <span className="text-[10px] font-semibold text-emerald-400">
-                          Đã vượt
-                        </span>
-                      )}
+                        {isTarget && (
+                          <span className="rounded bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                            MỤC TIÊU ĐẬP
+                          </span>
+                        )}
+                        {!isTarget && unlocked && (
+                          <span className="text-[10px] font-semibold text-emerald-400">
+                            Đã vượt
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="font-mono-num text-xs font-bold text-[#F5CE73]">
+                    <span className="font-mono-num text-xs font-bold text-[#F5CE73] shrink-0">
                       {tier.points} điểm
                     </span>
                   </div>
@@ -501,8 +515,8 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
-      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-orange-400/50 bg-[#0B121D] shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
+      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-orange-400/50 bg-[#0B121D] shadow-[0_24px_64px_rgba(0,0,0,0.88)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-orange-400/20 bg-[#151722] px-5 py-4">
           <div className="flex items-center gap-3">

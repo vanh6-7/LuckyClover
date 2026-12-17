@@ -13,10 +13,10 @@ import {
   Rarity,
   TraitId,
 } from '../types/game';
-import { SymbolSvg } from './SymbolIcons';
+import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { HologramAnchor } from './HologramPopover';
-import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown } from 'lucide-react';
+import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers } from 'lucide-react';
 
 interface LeftRailProps {
   level: number;
@@ -262,7 +262,23 @@ export const LeftRail: React.FC<LeftRailProps> = ({
             />
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[10px] font-mono-num">
+          <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-[#060A11] border border-white/10">
+            {RARITY_ORDER.map((r) => {
+              const pct = levelCfg.odds[r];
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={r}
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: RARITY_META[r].colorHex,
+                  }}
+                />
+              );
+            })}
+          </div>
+
+          <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono-num">
             {RARITY_ORDER.map((r) => (
               <div key={r} className="flex items-center gap-1">
                 <span
@@ -560,7 +576,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pt-5 pb-3 px-2 -mx-2">
           {visibleTraits.length === 0 ? (
-            <div className="flex h-full min-h-[110px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 py-5 text-center">
+            <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 py-5 text-center">
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-[#0B1522] text-cyan-400/70">
+                <Layers className="h-4 w-4" />
+              </div>
               <p className="text-xs font-medium text-slate-300">
                 Chưa có Tộc / Hệ nào trên kệ
               </p>
@@ -897,11 +916,12 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         </div>
 
         {augmentIds.length === 0 ? (
-          <p className="text-[11px] text-slate-500">
-            Vượt Kỳ hạn 2 để mở khóa Lõi Công Nghệ đầu tiên.
-          </p>
+          <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-slate-700/80 bg-[#070C14] px-3 py-2 text-[11px] text-slate-400">
+            <Cpu className="h-4 w-4 shrink-0 text-cyan-400/60" />
+            <span>Vượt Kỳ hạn 2 để mở khóa Lõi Công Nghệ đầu tiên.</span>
+          </div>
         ) : (
-          <div className="space-y-1.5 max-h-[118px] overflow-y-auto vault-scroll pr-1">
+          <div className="space-y-1.5 max-h-[124px] overflow-y-auto vault-scroll pr-1">
             {augmentIds.map((id) => {
               const aug = AUGMENT_MAP[id];
               if (!aug) return null;
@@ -922,9 +942,12 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                   content={
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-1">
-                        <span className="font-display font-bold text-white">
-                          {aug.name}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <AugmentCoreIcon tier={aug.tier} className="h-5 w-5 shrink-0" />
+                          <span className="font-display font-bold text-white truncate">
+                            {aug.name}
+                          </span>
+                        </div>
                         <span
                           className="text-[10px] font-bold uppercase shrink-0"
                           style={{ color: tierMeta.colorHex }}
@@ -945,11 +968,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     className={`rounded-lg border ${tierMeta.borderClass} bg-[#0D1624] px-2.5 py-1.5 transition-colors hover:bg-[#132033] cursor-help`}
                   >
                     <div className="flex items-center justify-between gap-1.5 text-xs font-semibold">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Sparkles
-                          className="h-3 w-3 shrink-0"
-                          style={{ color: tierMeta.colorHex }}
-                        />
+                      <div className="flex items-center gap-2 min-w-0">
+                        <AugmentCoreIcon tier={aug.tier} className="h-4 w-4 shrink-0" />
                         <span className="truncate text-slate-100">{aug.name}</span>
                       </div>
                       <span

@@ -1025,7 +1025,8 @@ export const DeityPixelHandSvg: React.FC<{
   traitId: TraitId;
   side: 'left' | 'right';
   className?: string;
-}> = React.memo(({ traitId, side, className = 'w-40 h-52' }) => {
+  animated?: boolean;
+}> = React.memo(({ traitId, side, className = 'w-40 h-52', animated = true }) => {
   const uid = useId().replace(/:/g, '');
   const deity = DEITIES[traitId];
   const spec = DEITY_HAND_SPECS[traitId];
@@ -1076,14 +1077,14 @@ export const DeityPixelHandSvg: React.FC<{
         rx="88"
         ry="104"
         fill={`url(#${auraGradId})`}
-        className="deity-aura-breathe"
-        style={{ transformOrigin: '94px 138px' }}
+        className={animated ? 'deity-aura-breathe' : undefined}
+        style={animated ? { transformOrigin: '94px 138px' } : undefined}
       />
 
       {/* Layer 2: Opposable Thumb (articulated independently at top-inner grip) */}
       <g
-        className="deity-thumb-anim"
-        style={{ transformOrigin: '84px 92px' }}
+        className={animated ? 'deity-thumb-anim' : undefined}
+        style={animated ? { transformOrigin: '84px 92px' } : undefined}
       >
         {/* Cast shadow of thumb gripping the bezel */}
         <path
@@ -1229,11 +1230,15 @@ export const DeityPixelHandSvg: React.FC<{
       {fingers.map((f) => (
         <g
           key={f.id}
-          className="deity-finger-anim"
-          style={{
-            transformOrigin: `${f.pivotX}px ${f.pivotY}px`,
-            animationDelay: f.delay,
-          }}
+          className={animated ? 'deity-finger-anim' : undefined}
+          style={
+            animated
+              ? {
+                  transformOrigin: `${f.pivotX}px ${f.pivotY}px`,
+                  animationDelay: f.delay,
+                }
+              : undefined
+          }
         >
           {/* Contact shadow cast onto the slot machine cabinet bezel */}
           <path
@@ -1391,18 +1396,21 @@ export const DeityHandsOverlay: React.FC<DeityHandsOverlayProps> = ({
   );
 };
 
-/** Animated dual-hand side-embrace showcase used inside the Deity Codex modal */
+/** Dual-hand side-embrace showcase used inside the Deity Codex modal (static by default for 60fps scrolling) */
 export const DeityHandsPairPreview: React.FC<{
   traitId: TraitId;
   unlocked?: boolean;
-}> = ({ traitId, unlocked = true }) => {
+  animated?: boolean;
+}> = React.memo(({ traitId, unlocked = true, animated = false }) => {
   const deity = DEITIES[traitId];
-  const leftIdle = getIdleClass(deity.handMotion, 'left');
-  const rightIdle = getIdleClass(deity.handMotion, 'right');
+  const leftIdle = animated ? getIdleClass(deity.handMotion, 'left') : '';
+  const rightIdle = animated ? getIdleClass(deity.handMotion, 'right') : '';
 
   return (
     <div
       className={`relative flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 overflow-hidden shrink-0 ${
+        animated ? '' : 'deity-preview-static'
+      } ${
         unlocked
           ? 'border-white/15 bg-[#070B13]'
           : 'border-slate-800 bg-[#06090F]'
@@ -1419,6 +1427,7 @@ export const DeityHandsPairPreview: React.FC<{
         <DeityPixelHandSvg
           traitId={traitId}
           side="left"
+          animated={animated}
           className={`w-14 h-[70px] ${unlocked ? '' : 'opacity-85'}`}
         />
       </div>
@@ -1426,9 +1435,12 @@ export const DeityHandsPairPreview: React.FC<{
         <DeityPixelHandSvg
           traitId={traitId}
           side="right"
+          animated={animated}
           className={`w-14 h-[70px] ${unlocked ? '' : 'opacity-85'}`}
         />
       </div>
     </div>
   );
-};
+});
+DeityHandsPairPreview.displayName = 'DeityHandsPairPreview';
+

@@ -7,8 +7,8 @@ import {
 } from '../data/deadlines';
 import { formatMoney } from '../engine/slotEngine';
 import { AugmentDef, BossDef } from '../types/game';
-import { RefreshCw, ShieldAlert, Trophy, Skull, Sparkles, X, AlertOctagon } from 'lucide-react';
-import { SymbolSvg } from './SymbolIcons';
+import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon } from 'lucide-react';
+import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 
 /* ===================== AUGMENT PICK MODAL ===================== */
@@ -30,9 +30,15 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   const scheduledTierMeta = AUGMENT_TIER_META[getAugmentTierForDeadline(deadlineCleared)];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
-      <div className="w-full max-w-4xl rounded-2xl border border-cyan-400/45 bg-[#0B121D] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
-        <div className="text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
+      <div className="w-full max-w-4xl rounded-2xl border border-cyan-400/45 bg-[#0B121D] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.88)]">
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-[#070C14]">
+            <AugmentCoreIcon
+              tier={getAugmentTierForDeadline(deadlineCleared)}
+              className="h-8 w-8"
+            />
+          </div>
           <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider">
             <span className="text-cyan-300">Phần Thưởng Vượt Kỳ Hạn {deadlineCleared}</span>
             <span className="text-slate-500">·</span>
@@ -53,22 +59,29 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             return (
               <div
                 key={aug.id}
-                className={`flex flex-col justify-between rounded-xl border ${tierMeta.borderClass} bg-gradient-to-b ${tierMeta.bgGlow} bg-[#101A29] p-5`}
+                className={`flex flex-col justify-between rounded-xl border ${tierMeta.borderClass} bg-gradient-to-b ${tierMeta.bgGlow} bg-[#101A29] p-5 transition-colors hover:brightness-105`}
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold" style={{ color: tierMeta.colorHex }}>
-                      {tierMeta.label}
-                    </span>
-                    <Sparkles className="h-4 w-4" style={{ color: tierMeta.colorHex }} />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#070C14]">
+                        <AugmentCoreIcon tier={aug.tier} className="h-7 w-7" />
+                      </div>
+                      <span
+                        className="text-xs font-bold uppercase tracking-wider"
+                        style={{ color: tierMeta.colorHex }}
+                      >
+                        {tierMeta.label}
+                      </span>
+                    </div>
                   </div>
-                  <h3 className="mt-3 font-display text-lg font-bold text-white">
+                  <h3 className="mt-3.5 font-display text-lg font-bold text-white">
                     {aug.name}
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300">
                     {aug.description}
                   </p>
-                  <div className="mt-3 border-t border-white/10 pt-2.5 font-mono-num text-[11px] font-semibold text-amber-300">
+                  <div className="mt-3 rounded-lg border border-white/10 bg-[#070C14]/80 px-2.5 py-2 font-mono-num text-[11px] font-semibold text-amber-300">
                     {aug.detail}
                   </div>
                 </div>
@@ -119,7 +132,7 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
   onContinue,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
       <div className="w-full max-w-lg rounded-2xl border border-rose-500/60 bg-[#140B12] p-6 sm:p-7 shadow-[0_24px_60px_rgba(244,63,94,0.22)]">
         <div className="flex flex-col items-center text-center">
           <BossPixelAvatar
@@ -128,6 +141,7 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
             sizeClass="h-32 w-32"
             framed
             animated
+            glow
             label={boss.name}
           />
 
@@ -205,22 +219,22 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   onContinueEndless,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-xs p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
       <div
-        className={`w-full max-w-md rounded-2xl border p-7 text-center shadow-2xl ${
+        className={`w-full max-w-lg rounded-2xl border p-7 text-center shadow-2xl ${
           victory
-            ? 'border-amber-400/65 bg-[#0B141D]'
-            : 'border-rose-500/55 bg-[#150C12]'
+            ? 'border-amber-400/65 bg-gradient-to-b from-[#171610] to-[#0B141D]'
+            : 'border-rose-500/55 bg-gradient-to-b from-[#1D0C14] to-[#10090E]'
         }`}
       >
         <div
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border ${
+          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 ${
             victory
-              ? 'border-amber-400/55 bg-amber-950/50 text-amber-300'
-              : 'border-rose-500/55 bg-rose-950/50 text-rose-400'
+              ? 'border-amber-300/70 bg-amber-950/60 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.28)]'
+              : 'border-rose-500/65 bg-rose-950/60 text-rose-400 shadow-[0_0_24px_rgba(244,63,94,0.25)]'
           }`}
         >
-          {victory ? <Trophy className="h-7 w-7" /> : <Skull className="h-7 w-7" />}
+          {victory ? <Trophy className="h-8 w-8" /> : <Skull className="h-8 w-8" />}
         </div>
 
         <h2 className="mt-4 font-display text-2xl font-bold text-white">
@@ -232,29 +246,41 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
             : `Bạn không đủ Xu để thanh toán khoản nợ tại Kỳ hạn ${deadlineReached}.`}
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-xl border border-white/10 bg-black/35 p-4 text-left text-xs">
-          <div>
-            <div className="text-slate-400">Kỳ hạn đạt được</div>
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left text-xs">
+          <div className="rounded-xl border border-amber-400/25 bg-[#090F18] p-3">
+            <div className="text-[11px] text-slate-400">Kỳ hạn đạt được</div>
             <div className="mt-0.5 font-mono-num text-base font-bold text-amber-300">
-              Kỳ hạn {deadlineReached}
+              KH {deadlineReached}
             </div>
           </div>
-          <div>
-            <div className="text-slate-400">Boss đã hạ</div>
+          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-3">
+            <div className="text-[11px] text-slate-400">Boss đã hạ</div>
             <div className="mt-0.5 font-mono-num text-base font-bold text-rose-400">
               {bossesDefeated} / {TOTAL_BOSSES}
             </div>
           </div>
-          <div>
-            <div className="text-slate-400">Lượt thưởng cao nhất</div>
-            <div className="mt-0.5 font-mono-num text-base font-bold text-emerald-300">
+          <div className="rounded-xl border border-emerald-400/25 bg-[#090F18] p-3 col-span-2 sm:col-span-1">
+            <div className="text-[11px] text-slate-400">Thưởng cao nhất</div>
+            <div className="mt-0.5 font-mono-num text-base font-bold text-emerald-300 truncate">
               {formatMoney(highestSingleSpin)} Φ
             </div>
           </div>
-          <div>
-            <div className="text-slate-400">Tổng quay · Jackpot · 666</div>
+          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
+            <div className="text-[11px] text-slate-400">Tổng lượt quay</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-cyan-300">
-              {totalSpins} · {jackpotsHit} · {sixSixSixCount}
+              {totalSpins}
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
+            <div className="text-[11px] text-slate-400">Jackpot trúng</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-amber-200">
+              {jackpotsHit}
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
+            <div className="text-[11px] text-slate-400">Số lần 6-6-6</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-rose-300">
+              {sixSixSixCount}
             </div>
           </div>
         </div>
@@ -289,7 +315,7 @@ interface SixUnlockNoticeModalProps {
 
 export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onClose }) => {
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#04070D]/92 p-4 animate-in fade-in duration-200">
       <div className="relative w-full max-w-lg rounded-2xl border-2 border-rose-500/80 bg-[#12070D] p-6 sm:p-7 shadow-[0_0_60px_rgba(244,63,94,0.35)] overflow-hidden">
         {/* Glow ambient background */}
         <div className="pointer-events-none absolute -top-24 -left-24 h-56 w-56 rounded-full bg-rose-600/25 blur-3xl" />

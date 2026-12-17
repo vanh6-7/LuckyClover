@@ -2187,6 +2187,11 @@ export default function App() {
     handleRerollShop,
   ]);
 
+  const ownedCharmIds = useMemo(
+    () => ownedCharms.map((o) => o.charmId),
+    [ownedCharms],
+  );
+
   if (phase === 'TITLE_MENU') {
     return (
       <>
@@ -2207,9 +2212,19 @@ export default function App() {
   }
 
   const bossesDefeatedCount = Math.max(0, Math.min(TOTAL_BOSSES, deadline - 3));
+  const hasOpenModal =
+    Boolean(encyclopediaTab) ||
+    showTributeModal ||
+    showBlackMarket ||
+    phase !== 'PLAYING' ||
+    showSixUnlockNotice;
 
   return (
-    <div className="felt-surface flex h-dvh w-full flex-col overflow-hidden text-slate-100">
+    <div
+      className={`felt-surface flex h-dvh w-full flex-col overflow-hidden text-slate-100 ${
+        hasOpenModal ? 'modal-open-pause-bg' : ''
+      }`}
+    >
       {/* Slim Top Cyber-CRT Game HUD */}
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-cyan-400/22 bg-[#070C14]/95 px-4 py-2 sm:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
         <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
@@ -2530,7 +2545,7 @@ export default function App() {
           stats={stats}
           currentDeadline={deadline}
           currentLevel={level}
-          ownedCharmIds={ownedCharms.map((o) => o.charmId)}
+          ownedCharmIds={ownedCharmIds}
           ownedAugmentIds={augmentIds}
           deityProgress={deityProgress}
           unlockedDeities={unlockedDeities}

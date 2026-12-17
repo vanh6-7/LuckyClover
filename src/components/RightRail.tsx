@@ -5,7 +5,7 @@ import { formatMoney, getMaxEnergyForCharm } from '../engine/slotEngine';
 import { ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
-import { Lock, Unlock, RefreshCw, Zap, Trash2, Sparkles } from 'lucide-react';
+import { Lock, Unlock, RefreshCw, Zap, Trash2, Sparkles, PackageOpen, Check } from 'lucide-react';
 
 interface RightRailProps {
   ownedCharms: OwnedCharm[];
@@ -149,7 +149,10 @@ export const RightRail: React.FC<RightRailProps> = ({
 
         <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pr-1">
           {ownedCharms.length === 0 ? (
-            <div className="flex h-full min-h-[96px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 text-center">
+            <div className="flex h-full min-h-[104px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 text-center">
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-[#0B1522] text-cyan-400/70">
+                <PackageOpen className="h-4 w-4" />
+              </div>
               <p className="text-xs font-medium text-slate-300">Kệ Bùa đang trống</p>
               <p className="mt-1 text-[11px] text-slate-500">
                 Mua Bùa ở Cửa Hàng 5 ô bên dưới để kích Tộc Hệ.
@@ -401,9 +404,10 @@ export const RightRail: React.FC<RightRailProps> = ({
               return (
                 <div
                   key={slot.uid}
-                  className="flex h-[52px] items-center justify-center rounded-lg border border-dashed border-slate-800 bg-[#070C14] text-[11px] text-slate-600"
+                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-800/90 bg-[#070C14] text-[11px] text-slate-500"
                 >
-                  Đã mua
+                  <Check className="h-3.5 w-3.5 text-emerald-500/70" />
+                  <span>Đã mua ô này</span>
                 </div>
               );
             }

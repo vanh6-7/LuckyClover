@@ -888,4 +888,57 @@
   will-change: transform, filter;
 }
 
+/* Encyclopedia & Modal 60fps Optimizations */
+.deity-preview-static *,
+.deity-preview-static *::before,
+.deity-preview-static *::after {
+  animation: none !important;
+  will-change: auto !important;
+}
 
+.modal-open-pause-bg main .deity-hand-idle-float-l,
+.modal-open-pause-bg main .deity-hand-idle-float-r,
+.modal-open-pause-bg main .deity-hand-idle-grip-l,
+.modal-open-pause-bg main .deity-hand-idle-grip-r,
+.modal-open-pause-bg main .deity-hand-idle-clockwork-l,
+.modal-open-pause-bg main .deity-hand-idle-clockwork-r,
+.modal-open-pause-bg main .deity-hand-idle-eldritch-l,
+.modal-open-pause-bg main .deity-hand-idle-eldritch-r,
+.modal-open-pause-bg main .deity-hand-idle-flame-l,
+.modal-open-pause-bg main .deity-hand-idle-flame-r,
+.modal-open-pause-bg main .deity-hand-idle-harmonic-l,
+.modal-open-pause-bg main .deity-hand-idle-harmonic-r,
+.modal-open-pause-bg main .deity-finger-anim,
+.modal-open-pause-bg main .deity-thumb-anim,
+.modal-open-pause-bg main .deity-ornament-spin,
+.modal-open-pause-bg main .deity-ornament-spin-rev,
+.modal-open-pause-bg main .deity-ornament-flutter,
+.modal-open-pause-bg main .deity-aura-breathe,
+.modal-open-pause-bg main .animate-jackpot-aura {
+  animation-play-state: paused !important;
+}
+
+.cv-card-charm {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 156px;
+}
+
+.cv-card-trait {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.cv-card-deity {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
+}
+
+.cv-card-aug {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 168px;
+}
+
+.cv-card-boss {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}

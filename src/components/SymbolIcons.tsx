@@ -1,5 +1,5 @@
 import React from 'react';
-import { SymbolId, TraitId } from '../types/game';
+import { AugmentTier, SymbolId, TraitId } from '../types/game';
 
 interface SymbolIconProps {
   symbolId: SymbolId;
@@ -498,3 +498,111 @@ export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
       );
   }
 };
+
+/** Bespoke geometric Hex/Crystal core emblem for Silver, Gold, and Prismatic Augments */
+export const AugmentCoreIcon: React.FC<{
+  tier: AugmentTier;
+  className?: string;
+}> = React.memo(({ tier, className = 'h-7 w-7' }) => {
+  if (tier === 'prismatic') {
+    return (
+      <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+        <polygon
+          points="14,1.5 25,8 25,20 14,26.5 3,20 3,8"
+          fill="#0B1628"
+          stroke="#38BDF8"
+          strokeWidth="1.6"
+        />
+        <polygon
+          points="14,4.5 21.5,14 14,23.5 6.5,14"
+          fill="#22D3EE"
+          fillOpacity="0.28"
+          stroke="#E879F9"
+          strokeWidth="1.4"
+        />
+        <polygon
+          points="14,8.5 18.5,14 14,19.5 9.5,14"
+          fill="#F0ABFC"
+          fillOpacity="0.7"
+        />
+        <circle cx="14" cy="14" r="2.2" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+  if (tier === 'gold') {
+    return (
+      <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+        <polygon
+          points="14,2 23.5,6.5 26,16.5 19.5,25 8.5,25 2,16.5 4.5,6.5"
+          fill="#1E1405"
+          stroke="#FBBF24"
+          strokeWidth="1.6"
+        />
+        <circle cx="14" cy="14" r="6.5" fill="#F59E0B" fillOpacity="0.25" stroke="#FDE047" strokeWidth="1.4" />
+        <polygon points="14,9 18,14 14,19 10,14" fill="#FDE047" />
+        <circle cx="14" cy="14" r="1.8" fill="#FFFBEB" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+      <polygon
+        points="14,2.5 24,8.5 24,19.5 14,25.5 4,19.5 4,8.5"
+        fill="#0F172A"
+        stroke="#94A3B8"
+        strokeWidth="1.6"
+      />
+      <polygon
+        points="14,6.5 20,10.5 20,17.5 14,21.5 8,17.5 8,10.5"
+        fill="#64748B"
+        fillOpacity="0.3"
+        stroke="#E2E8F0"
+        strokeWidth="1.2"
+      />
+      <circle cx="14" cy="14" r="2.5" fill="#E2E8F0" />
+    </svg>
+  );
+});
+AugmentCoreIcon.displayName = 'AugmentCoreIcon';
+
+/** Progressive Tier Chest icon for Tribute (Hòm Phúc Lộc) tiers */
+export const TributeChestIcon: React.FC<{
+  accentHex: string;
+  tierIndex: number;
+  unlocked?: boolean;
+  className?: string;
+}> = React.memo(({ accentHex, tierIndex, unlocked = true, className = 'h-6 w-6' }) => {
+  const crown = tierIndex >= 5;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      style={unlocked ? undefined : { opacity: 0.55 }}
+      aria-hidden="true"
+    >
+      {crown && (
+        <path
+          d="M7 6.5L9 3.5L12 5.5L15 3.5L17 6.5Z"
+          fill={accentHex}
+        />
+      )}
+      <rect
+        x="3.5"
+        y="7.5"
+        width="17"
+        height="12.5"
+        rx="2.5"
+        fill="#11161E"
+        stroke={accentHex}
+        strokeWidth="1.6"
+      />
+      <path d="M3.5 12H20.5" stroke={accentHex} strokeWidth="1.6" />
+      <rect x="10.2" y="10" width="3.6" height="4.2" rx="1" fill={accentHex} />
+      {tierIndex >= 3 && (
+        <circle cx="12" cy="12.1" r="0.9" fill="#090D14" />
+      )}
+    </svg>
+  );
+});
+TributeChestIcon.displayName = 'TributeChestIcon';
+

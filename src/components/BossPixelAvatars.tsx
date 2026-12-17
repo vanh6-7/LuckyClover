@@ -1559,17 +1559,15 @@ function drawLower(g: PixelCode[][], style: LowerStyle) {
 /* ============================================================================
  * FULL 36x42 COMPILER: Mirror + Organic Dithering + Crisp 1px Abyssal Outline
  * ========================================================================== */
-interface MergedRect {
-  x: number;
-  y: number;
-  w: number;
+interface CompiledPath {
   fill: string;
+  d: string;
 }
 
-const BOSS_RECT_CACHE = new Map<string, MergedRect[]>();
+const BOSS_PATH_CACHE = new Map<string, CompiledPath[]>();
 
-function compileBossSprite(bossId: string): MergedRect[] {
-  const cached = BOSS_RECT_CACHE.get(bossId);
+function compileBossSprite(bossId: string): CompiledPath[] {
+  const cached = BOSS_PATH_CACHE.get(bossId);
   if (cached) return cached;
 
   const recipe: BossSpriteRecipe = BOSS_RECIPES[bossId] ?? {
@@ -1641,8 +1639,8 @@ function compileBossSprite(bossId: string): MergedRect[] {
     }
   }
 
-  // 5. Horizontal run-length merge into SVG rects for ultra-fast rendering
-  const rects: MergedRect[] = [];
+  // 5. Horizontal run-length merge grouped by fill color (~8 SVG paths instead of ~300 rects)
+  const pathPartsByFill = new Map<string, string[]>();
   for (let y = 0; y < FULL_H; y++) {
     const row = finalGrid[y];
     let x = 0;
@@ -1656,13 +1654,25 @@ function compileBossSprite(bossId: string): MergedRect[] {
       while (end < FULL_W && row[end] === code) {
         end++;
       }
-      rects.push({ x, y, w: end - x, fill: pal[code] });
+      const fill = pal[code];
+      const w = end - x;
+      let parts = pathPartsByFill.get(fill);
+      if (!parts) {
+        parts = [];
+        pathPartsByFill.set(fill, parts);
+      }
+      parts.push(`M${x} ${y}h${w}v1h-${w}z`);
       x = end;
     }
   }
 
-  BOSS_RECT_CACHE.set(bossId, rects);
-  return rects;
+  const paths: CompiledPath[] = [];
+  pathPartsByFill.forEach((parts, fill) => {
+    paths.push({ fill, d: parts.join('') });
+  });
+
+  BOSS_PATH_CACHE.set(bossId, paths);
+  return paths;
 }
 
 export interface BossPixelAvatarProps {
@@ -1671,18 +1681,20 @@ export interface BossPixelAvatarProps {
   sizeClass?: string;
   framed?: boolean;
   animated?: boolean;
+  glow?: boolean;
   label?: string;
 }
 
-export const BossPixelAvatar: React.FC<BossPixelAvatarProps> = ({
+export const BossPixelAvatar: React.FC<BossPixelAvatarProps> = React.memo(({
   bossId,
   accentHex = '#F43F5E',
   sizeClass = 'h-12 w-12',
   framed = false,
   animated = false,
+  glow = false,
   label,
 }) => {
-  const rects = useMemo(() => compileBossSprite(bossId), [bossId]);
+  const paths = useMemo(() => compileBossSprite(bossId), [bossId]);
 
   const svg = (
     <svg
@@ -1693,11 +1705,11 @@ export const BossPixelAvatar: React.FC<BossPixelAvatarProps> = ({
       aria-hidden={label ? undefined : true}
       style={{
         imageRendering: 'pixelated',
-        filter: framed ? `drop-shadow(0 0 8px ${accentHex}66)` : undefined,
+        filter: glow ? `drop-shadow(0 0 8px ${accentHex}66)` : undefined,
       }}
     >
-      {rects.map((r, idx) => (
-        <rect key={idx} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
+      {paths.map((p, idx) => (
+        <path key={idx} d={p.d} fill={p.fill} />
       ))}
     </svg>
   );
@@ -1718,4 +1730,7 @@ export const BossPixelAvatar: React.FC<BossPixelAvatarProps> = ({
       {svg}
     </div>
   );
-};
+});
+
+BossPixelAvatar.displayName = 'BossPixelAvatar';
+

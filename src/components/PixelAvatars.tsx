@@ -6,26 +6,25 @@ interface PixelSpriteSpec {
   palette: Record<string, string>;
 }
 
-interface MergedRect {
-  x: number;
-  y: number;
-  w: number;
+interface CompiledSpritePath {
   fill: string;
+  d: string;
 }
 
-const RECT_CACHE = new Map<string, MergedRect[]>();
+const SPRITE_PATH_CACHE = new Map<string, CompiledSpritePath[]>();
 
-function compileSprite(id: string, spec: PixelSpriteSpec): MergedRect[] {
-  const cached = RECT_CACHE.get(id);
+function compileSprite(id: string, spec: PixelSpriteSpec): CompiledSpritePath[] {
+  const cached = SPRITE_PATH_CACHE.get(id);
   if (cached) return cached;
 
-  const rects: MergedRect[] = [];
+  const byFill = new Map<string, string[]>();
   for (let y = 0; y < spec.grid.length; y++) {
     const row = spec.grid[y];
     let x = 0;
     while (x < row.length) {
       const ch = row[x];
-      if (ch === '.' || !spec.palette[ch]) {
+      const fill = spec.palette[ch];
+      if (ch === '.' || !fill) {
         x++;
         continue;
       }
@@ -33,12 +32,23 @@ function compileSprite(id: string, spec: PixelSpriteSpec): MergedRect[] {
       while (end < row.length && row[end] === ch) {
         end++;
       }
-      rects.push({ x, y, w: end - x, fill: spec.palette[ch] });
+      const w = end - x;
+      let parts = byFill.get(fill);
+      if (!parts) {
+        parts = [];
+        byFill.set(fill, parts);
+      }
+      parts.push(`M${x} ${y}h${w}v1h-${w}z`);
       x = end;
     }
   }
-  RECT_CACHE.set(id, rects);
-  return rects;
+
+  const paths: CompiledSpritePath[] = [];
+  byFill.forEach((parts, fill) => {
+    paths.push({ fill, d: parts.join('') });
+  });
+  SPRITE_PATH_CACHE.set(id, paths);
+  return paths;
 }
 
 const PixelMatrixSvg: React.FC<{
@@ -46,8 +56,8 @@ const PixelMatrixSvg: React.FC<{
   spec: PixelSpriteSpec;
   className?: string;
   label?: string;
-}> = ({ cacheKey, spec, className = 'w-7 h-7', label }) => {
-  const rects = useMemo(() => compileSprite(cacheKey, spec), [cacheKey, spec]);
+}> = React.memo(({ cacheKey, spec, className = 'w-7 h-7', label }) => {
+  const paths = useMemo(() => compileSprite(cacheKey, spec), [cacheKey, spec]);
   return (
     <svg
       viewBox="0 0 12 12"
@@ -56,12 +66,13 @@ const PixelMatrixSvg: React.FC<{
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {rects.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
+      {paths.map((p, i) => (
+        <path key={i} d={p.d} fill={p.fill} />
       ))}
     </svg>
   );
-};
+});
+PixelMatrixSvg.displayName = 'PixelMatrixSvg';
 
 /* ============================================================================
  * 18 BESPOKE 12x12 PIXEL-ART TRAIT AVATARS
@@ -2050,7 +2061,7 @@ export const CharmPixelAvatar: React.FC<{
   rarity: Rarity;
   sizeClass?: string;
   label?: string;
-}> = ({ iconKey, rarity, sizeClass = 'h-9 w-9', label }) => {
+}> = React.memo(({ iconKey, rarity, sizeClass = 'h-9 w-9', label }) => {
   const spec = CHARM_SPRITES[iconKey] ?? CHARM_SPRITES.coin;
   const frame = RARITY_FRAME_STYLE[rarity];
 
@@ -2111,7 +2122,8 @@ export const CharmPixelAvatar: React.FC<{
       </div>
     </div>
   );
-};
+});
+CharmPixelAvatar.displayName = 'CharmPixelAvatar';
 
 export const TraitPixelAvatar: React.FC<{
   traitId: TraitId;
@@ -2119,7 +2131,7 @@ export const TraitPixelAvatar: React.FC<{
   unique?: boolean;
   accentHex?: string;
   sizeClass?: string;
-}> = ({
+}> = React.memo(({
   traitId,
   active = true,
   unique = false,
@@ -2159,4 +2171,5 @@ export const TraitPixelAvatar: React.FC<{
       />
     </div>
   );
-};
+});
+TraitPixelAvatar.displayName = 'TraitPixelAvatar';

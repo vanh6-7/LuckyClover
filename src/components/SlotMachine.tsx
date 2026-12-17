@@ -2408,9 +2408,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <div className="text-xs text-amber-300">{recentToast}</div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                <span>
-                  Gạt cần bên phải hoặc bấm <strong className="text-cyan-300">[3]</strong> /{' '}
-                  <strong className="text-amber-300">[7]</strong> để bắt đầu
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span>Gạt cần bên phải hoặc chọn gói</span>
+                  <kbd className="rounded border border-cyan-400/40 bg-cyan-950/50 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-cyan-200">
+                    3
+                  </kbd>
+                  <span>/</span>
+                  <kbd className="rounded border border-amber-400/40 bg-amber-950/50 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-amber-200">
+                    7
+                  </kbd>
+                  <span>để bắt đầu</span>
                 </span>
                 {isScoringOrSettled && lastResult && lastResult.matches.length === 0 && (
                   <span className="text-slate-300">
