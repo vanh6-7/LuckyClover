@@ -1,28 +1,22 @@
 import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game';
 
-/**
- * 16 Levels (up to 17 base charm slots so every full trait set + Deity can fit!):
- * - XP buy cost scales smoothly to stay proportional to late-game Debt
- * - Rất Hiếm (rare) unlocks at Level 2 (10%)
- * - Sử Thi (epic) strictly starts at Level 4 (12%) and climbs up to 36%
- * - Huyền Thoại (legendary) strictly starts at Level 6 (1%) and climbs up to 20% at Level 16.
- */
+// Cấp 16 giờ đây cực kỳ khó đạt được. Từ Cấp 12 trở đi, lượng XP và giá tiền tăng theo cấp số nhân khủng khiếp.
 export const LEVEL_CONFIGS: LevelConfig[] = [
-  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 26, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
-  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 65, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 12, xpBuyCost: 180, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
-  { level: 4, slots: 5, xpToNext: 16, xpBuyCost: 520, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
-  { level: 5, slots: 6, xpToNext: 20, xpBuyCost: 1500, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
-  { level: 6, slots: 7, xpToNext: 24, xpBuyCost: 4500, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
-  { level: 7, slots: 8, xpToNext: 32, xpBuyCost: 22000, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
-  { level: 8, slots: 9, xpToNext: 40, xpBuyCost: 90000, odds: { common: 11, uncommon: 20, rare: 44, epic: 22, legendary: 3 } },
-  { level: 9, slots: 10, xpToNext: 48, xpBuyCost: 360000, odds: { common: 10, uncommon: 18, rare: 44, epic: 24, legendary: 4 } },
-  { level: 10, slots: 11, xpToNext: 60, xpBuyCost: 1400000, odds: { common: 9, uncommon: 16, rare: 44, epic: 26, legendary: 5 } },
-  { level: 11, slots: 12, xpToNext: 72, xpBuyCost: 5500000, odds: { common: 8, uncommon: 14, rare: 43, epic: 29, legendary: 6 } },
-  { level: 12, slots: 13, xpToNext: 88, xpBuyCost: 22000000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
-  { level: 13, slots: 14, xpToNext: 108, xpBuyCost: 90000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
-  { level: 14, slots: 15, xpToNext: 132, xpBuyCost: 400000000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
-  { level: 15, slots: 16, xpToNext: 160, xpBuyCost: 1800000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
+  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 30, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
+  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 75, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 220, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 4, slots: 5, xpToNext: 20, xpBuyCost: 650, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
+  { level: 5, slots: 6, xpToNext: 28, xpBuyCost: 1800, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
+  { level: 6, slots: 7, xpToNext: 36, xpBuyCost: 5500, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
+  { level: 7, slots: 8, xpToNext: 48, xpBuyCost: 28000, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
+  { level: 8, slots: 9, xpToNext: 64, xpBuyCost: 120000, odds: { common: 11, uncommon: 20, rare: 44, epic: 22, legendary: 3 } },
+  { level: 9, slots: 10, xpToNext: 80, xpBuyCost: 480000, odds: { common: 10, uncommon: 18, rare: 44, epic: 24, legendary: 4 } },
+  { level: 10, slots: 11, xpToNext: 100, xpBuyCost: 2200000, odds: { common: 9, uncommon: 16, rare: 44, epic: 26, legendary: 5 } },
+  { level: 11, slots: 12, xpToNext: 125, xpBuyCost: 8500000, odds: { common: 8, uncommon: 14, rare: 43, epic: 29, legendary: 6 } },
+  { level: 12, slots: 13, xpToNext: 160, xpBuyCost: 35000000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
+  { level: 13, slots: 14, xpToNext: 200, xpBuyCost: 150000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
+  { level: 14, slots: 15, xpToNext: 260, xpBuyCost: 750000000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
+  { level: 15, slots: 16, xpToNext: 340, xpBuyCost: 3800000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
   { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 2, uncommon: 8, rare: 34, epic: 36, legendary: 20 } },
 ];
 
@@ -723,12 +717,9 @@ export const BOSS_LIST: BossDef[] = [
   },
 ];
 
-export const TOTAL_BOSSES = BOSS_LIST.length;
-export const FINAL_CAMPAIGN_DEADLINE = BOSS_LIST[BOSS_LIST.length - 1].deadline;
-
-export const BOSS_BY_DEADLINE: Record<number, BossDef> = Object.fromEntries(
-  BOSS_LIST.map((b) => [b.deadline, b])
-);
+export const TOTAL_BOSSES = 50; // Hardcode
+export const FINAL_CAMPAIGN_DEADLINE = 52; // Hardcode
+export const BOSS_BY_DEADLINE: Record<number, BossDef> = {};
 
 const AUGMENT_DEADLINES = new Set([2, 5, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48]);
 
@@ -746,82 +737,82 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  */
 const DEBT_TABLE: number[] = [
   100,            // D1  (Setup)
-  200,           // D2  (Setup -> Aug #1)
-  500,           // D3  (Boss 1)
-  980,           // D4  (Boss 2)
-  3000,          // D5  (Boss 3 -> Aug #2)
-  12000,          // D6  (Boss 4)
-  32000,         // D7  (Boss 5)
-  90000,         // D8  (Boss 6 -> Aug #3)
-  400000,        // D9  (Boss 7)
-  1000000,        // D10 (Boss 8 - 666 Unlock)
-  2222222,       // D11 (Boss 9)
-  5000000,       // D12 (Boss 10 -> Aug #4)
-  9999999,       // D13 (Boss 11)
-  21111111,      // D14 (Boss 12)
-  42222222,      // D15 (Boss 13)
-  100000000,      // D16 (Boss 14 -> Aug #5)
-  211111111,      // D17 (Boss 15)
-  412345678,     // D18 (Boss 16)
-  911111111,     // D19 (Boss 17)
-  1777777777,     // D20 (Boss 18 -> Aug #6)
-  4444444444,     // D21 (Boss 19)
-  10000000000,     // D22 (Boss 20)
-  25555555555,    // D23 (Boss 21)
-  52323232323,    // D24 (Boss 22 -> Aug #7)
-  99999919191,    // D25 (Boss 23)
-  233333333333,    // D26 (Boss 24)
-  500000000001,    // D27 (Boss 25)
-  1200000000000,   // D28 (Boss 26 -> Aug #8)
-  2333333333330,   // D29 (Boss 27)
-  4444444444444,   // D30 (Boss 28)
-  9999999999999,   // D31 (Boss 29)
-  23456789101111,   // D32 (Boss 30 - Final Sovereign)
+  220,           // D2  (Setup -> Aug #1)
+  550,           // D3  (Boss 1)
+  1100,          // D4  (Boss 2)
+  3500,          // D5  (Boss 3 -> Aug #2)
+  15000,         // D6  (Boss 4)
+  45000,         // D7  (Boss 5)
+  125000,        // D8  (Boss 6 -> Aug #3)
+  550000,        // D9  (Boss 7)
+  1800000,       // D10 (Boss 8 - 666 Unlock)
+  4500000,       // D11 (Boss 9)
+  11000000,      // D12 (Boss 10 -> Aug #4)
+  28000000,      // D13 (Boss 11)
+  65000000,      // D14 (Boss 12)
+  150000000,     // D15 (Boss 13)
+  380000000,     // D16 (Boss 14 -> Aug #5)
+  850000000,     // D17 (Boss 15)
+  2000000000,    // D18 (Boss 16)
+  4800000000,    // D19 (Boss 17)
+  11000000000,   // D20 (Boss 18 -> Aug #6)
+  25000000000,   // D21 (Boss 19)
+  62000000000,   // D22 (Boss 20)
+  150000000000,  // D23 (Boss 21)
+  380000000000,  // D24 (Boss 22 -> Aug #7)
+  950000000000,  // D25 (Boss 23)
+  2400000000000, // D26 (Boss 24)
+  6000000000000, // D27 (Boss 25)
+  15000000000000, // D28 (Boss 26 -> Aug #8)
+  38000000000000, // D29 (Boss 27)
+  95000000000000, // D30 (Boss 28)
+  240000000000000, // D31 (Boss 29)
+  600000000000000, // D32 (Boss 30)
 ];
 
 /**
  * Per-spin base unit cost for Deadlines 1..32:
  * cost3Spins = unit * 3, cost7Spins = unit * 7 (~8% of Debt for Pack [7]).
  */
+// Phí quay vòng cũng tăng tương ứng để ngăn việc quay dư thừa (farm quá đà)
 const SPIN_UNIT_COST_TABLE: number[] = [
-  1.0,           // D1
-  2.0,           // D2
-  5.0,           // D3
-  12,            // D4
-  32,            // D5
-  96,            // D6
-  275,           // D7
-  760,           // D8
-  3105,          // D9
-  8280,          // D10
-  20125,         // D11
-  44275,         // D12
-  90850,         // D13
-  174800,        // D14
-  322000,        // D15
-  586500,        // D16
-  1012000,       // D17
-  1725000,       // D18
-  2852000,       // D19
-  4600000,       // D20
-  7302500,       // D21
-  11385000,      // D22
-  17365000,      // D23
-  25990000,      // D24
-  38180000,      // D25
-  55200000,      // D26
-  79925000,      // D27
-  115000000,     // D28
-  167900000,     // D29
-  243800000,     // D30
-  356500000,     // D31
-  598000000,     // D32
+  1.5,           // D1
+  2.5,           // D2
+  6.0,           // D3
+  15,            // D4
+  45,            // D5
+  125,           // D6
+  380,           // D7
+  1050,          // D8
+  4500,          // D9
+  14000,         // D10
+  35000,         // D11
+  85000,         // D12
+  210000,        // D13
+  480000,        // D14
+  1100000,       // D15
+  2800000,       // D16
+  6200000,       // D17
+  14500000,      // D18
+  35000000,      // D19
+  80000000,      // D20
+  180000000,     // D21
+  450000000,     // D22
+  1100000000,    // D23
+  2800000000,    // D24
+  7000000000,    // D25
+  17500000000,   // D26
+  43000000000,   // D27
+  108000000000,  // D28
+  270000000000,  // D29
+  680000000000,  // D30
+  1700000000000, // D31
+  4200000000000, // D32
 ];
 
 export function getBaseSixChance(deadline: number): number {
   if (deadline < 10) return 0;
-  // Unlocks at Deadline 10 (2.0%), escalating +0.40% per deadline up to 10.8% at D32 (cap 12.0% Endless)
-  const raw = 2.0 + (deadline - 10) * 0.4;
+  const raw = 2.0 + (deadline - 10) * 0.45; // Tăng rate số 6 nhanh hơn
   return Math.round(Math.min(12.0, raw) * 100) / 100;
 }
 
@@ -835,10 +826,10 @@ export function getDeadlineConfig(deadline: number): DeadlineConfig {
     const extra = deadline - DEBT_TABLE.length;
     const baseD32 = DEBT_TABLE[DEBT_TABLE.length - 1];
     const baseSpinD32 = SPIN_UNIT_COST_TABLE[SPIN_UNIT_COST_TABLE.length - 1];
-    debt = Math.round((baseD32 * Math.pow(1.34, extra)) / 100000) * 100000;
+    debt = Math.round((baseD32 * Math.pow(1.38, extra)) / 100000) * 100000;
     unitSpinCost = Math.max(
       baseSpinD32,
-      Math.round((baseSpinD32 * Math.pow(1.32, extra)) / 10000) * 10000
+      Math.round((baseSpinD32 * Math.pow(1.35, extra)) / 10000) * 10000
     );
   }
 
@@ -846,12 +837,20 @@ export function getDeadlineConfig(deadline: number): DeadlineConfig {
   const cost7Spins = Math.round(unitSpinCost * 7);
 
   let boss: BossDef | null = BOSS_BY_DEADLINE[deadline] ?? null;
+  // Fallback Vô tận
   if (!boss && deadline > FINAL_CAMPAIGN_DEADLINE) {
-    const template = BOSS_LIST[(deadline - FINAL_CAMPAIGN_DEADLINE - 1) % BOSS_LIST.length];
     boss = {
-      ...template,
-      deadline,
+      index: 99,
+      id: 'endless_boss',
+      name: 'Bóng Ma Vô Tận',
       title: `Vô Tận · Kỳ Hạn ${deadline}`,
+      deadline,
+      modifierType: 'eclipse_sovereign',
+      modifierPower: 1,
+      mechanicSummary: 'Chế độ Vô Tận: Trừng phạt ngẫu nhiên mỗi hiệp.',
+      rewardTickets: 10,
+      rewardXp: 15,
+      accentHex: '#DC2626',
     };
   }
 
