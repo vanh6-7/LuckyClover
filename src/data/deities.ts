@@ -352,12 +352,36 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questTarget: 45,
     questUnit: 'mẫu Chữ L',
     powerName: 'Vó Ngựa Khải Huyền',
-    powerSummary: '+1 mốc Tứ Mã (vị thần duy nhất cộng +1 mốc) · Mỗi lượt quay khắc 1 hình Đại Chữ L (5 ô) thành Kim Cương hoặc Số 7 ngay trên bảng, và nhân ×1.85 mọi Mẫu Hình Chữ L.',
+    powerSummary: '+1 mốc Tứ Mã · Mỗi lượt quay khắc 1 hình Đại Chữ L (5 ô) thành Kim Cương hoặc Số 7 trên bảng, và nhân ×1.85 mọi Mẫu Hình Chữ L.',
     animationStyle: 'horsemen_charge',
   },
 };
 
 export const DEITY_LIST: DeityDef[] = Object.values(DEITIES);
+
+const DEITY_NAME_ALIASES: Array<{ traitId: TraitId; alias: string }> = [
+  ...DEITY_LIST.map((d) => ({ traitId: d.traitId as TraitId, alias: d.name })),
+  { traitId: 'exorcist' as TraitId, alias: 'Michaelis-7' },
+].sort((a, b) => b.alias.length - a.alias.length);
+
+/**
+ * Replaces any unawakened Deity name inside UI strings with "???"
+ * so players cannot spoil undiscovered Deities before summoning them.
+ */
+export function maskDeityNamesInText(
+  text: string,
+  awakenedDeityIds: ReadonlySet<string>
+): string {
+  let out = text;
+  for (let i = 0; i < DEITY_NAME_ALIASES.length; i++) {
+    const entry = DEITY_NAME_ALIASES[i];
+    if (awakenedDeityIds.has(entry.traitId)) continue;
+    if (out.includes(entry.alias)) {
+      out = out.split(entry.alias).join('???');
+    }
+  }
+  return out;
+}
 
 export interface DeityQuestEvalContext {
   progress: DeityProgress;

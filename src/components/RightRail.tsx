@@ -1,11 +1,25 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { CHARM_MAP, RARITY_META } from '../data/charms';
+import { maskDeityNamesInText } from '../data/deities';
 import { TRAITS } from '../data/traits';
 import { formatMoney, getEffectiveHpCost, getMaxEnergyForCharm } from '../engine/slotEngine';
 import { ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
-import { Lock, Unlock, RefreshCw, Zap, Trash2, Sparkles, PackageOpen, Check, Heart } from 'lucide-react';
+import {
+  Lock,
+  Unlock,
+  RefreshCw,
+  Zap,
+  Trash2,
+  Sparkles,
+  PackageOpen,
+  Check,
+  Heart,
+  LayoutGrid,
+  List,
+  AlertTriangle,
+} from 'lucide-react';
 
 interface RightRailProps {
   ownedCharms: OwnedCharm[];
@@ -18,6 +32,8 @@ interface RightRailProps {
   rerollCost: number;
   deadline: number;
   stats: ComputedStats;
+  discoveredCharmIds?: string[];
+  awakenedDeityIds?: string[];
   disabled: boolean;
   onBuyCharm: (slotUid: string) => void;
   onSellCharm: (ownedUid: string) => void;
@@ -64,12 +80,15 @@ export const RightRail: React.FC<RightRailProps> = ({
   rerollCost,
   deadline,
   stats,
+  discoveredCharmIds = [],
+  awakenedDeityIds = [],
   disabled,
   onBuyCharm,
   onSellCharm,
   onRerollShop,
   onToggleLockShop,
 }) => {
+  const [rackView, setRackView] = useState<'list' | 'grid'>('list');
   const canReroll = !disabled && coins >= rerollCost;
   const slotsFull = ownedCharms.length >= maxSlots;
   const ownedCharmCounts: Record<string, number> = {};
@@ -77,6 +96,14 @@ export const RightRail: React.FC<RightRailProps> = ({
     ownedCharmCounts[oc.charmId] = (ownedCharmCounts[oc.charmId] || 0) + 1;
   }
   const seenEquippedIds = new Set<string>();
+  const discoveredCharmSet = useMemo(
+    () => new Set([...discoveredCharmIds, ...ownedCharms.map((c) => c.charmId)]),
+    [discoveredCharmIds, ownedCharms]
+  );
+  const awakenedDeitySet = useMemo(
+    () => new Set(awakenedDeityIds),
+    [awakenedDeityIds]
+  );
 
   // Map current trait count for instant Shop Synergy Hologram previews
   const traitStateMap = new Map(stats.activeTraits.map((t) => [t.trait.id, t]));
@@ -133,7 +160,7 @@ export const RightRail: React.FC<RightRailProps> = ({
               </div>
               {nextBp && (
                 <div className="mt-0.5 text-[10px] text-slate-400 leading-snug">
-                  ({nextBp.count}) {nextBp.summary}
+                  ({nextBp.count}) {maskDeityNamesInText(nextBp.summary, awakenedDeitySet)}
                 </div>
               )}
             </div>
@@ -147,16 +174,51 @@ export const RightRail: React.FC<RightRailProps> = ({
     <aside className="flex h-full flex-col gap-2.5 overflow-hidden">
       {/* ── Equipped Charms Rack (Hologram on hover for every Charm!) ── */}
       <section className="flex min-h-0 flex-[0.95] flex-col rounded-xl border border-cyan-400/25 bg-[#0B121D]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.4)]">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-display text-sm font-bold text-cyan-50 tracking-wide">
-            Bùa Đang Đeo
-          </h2>
-          <span className="font-mono-num text-xs text-cyan-300">
-            {ownedCharms.length} / {maxSlots} ô
-          </span>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h2 className="font-display text-sm font-bold text-cyan-50 tracking-wide truncate">
+              Bùa Đang Đeo
+            </h2>
+            <span className="font-mono-num text-xs text-cyan-300 shrink-0">
+              {ownedCharms.length}/{maxSlots}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setRackView((v) => (v === 'list' ? 'grid' : 'list'))}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              rackView === 'grid'
+                ? 'border-cyan-400/60 bg-cyan-950/55 text-cyan-200'
+                : 'border-slate-700 bg-[#0D1522] text-slate-300 hover:border-cyan-400/45 hover:text-cyan-100'
+            }`}
+            title={
+              rackView === 'grid'
+                ? 'Chuyển sang chế độ Danh sách chi tiết'
+                : 'Chuyển sang chế độ Lưới gọn 4 cột (nhìn trọn tới 17+ Bùa)'
+            }
+          >
+            {rackView === 'grid' ? (
+              <>
+                <List className="h-3 w-3" />
+                <span>Danh sách</span>
+              </>
+            ) : (
+              <>
+                <LayoutGrid className="h-3 w-3" />
+                <span>Lưới 4 cột</span>
+              </>
+            )}
+          </button>
         </div>
 
-        <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pr-1">
+        <div
+          className={`vault-scroll flex-1 overflow-y-auto pr-1 ${
+            rackView === 'grid' && ownedCharms.length > 0
+              ? 'grid grid-cols-4 auto-rows-max gap-1.5 content-start'
+              : 'space-y-1.5'
+          }`}
+        >
           {ownedCharms.length === 0 ? (
             <div className="flex h-full min-h-[104px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 text-center">
               <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-[#0B1522] text-cyan-400/70">
@@ -164,7 +226,7 @@ export const RightRail: React.FC<RightRailProps> = ({
               </div>
               <p className="text-xs font-medium text-slate-300">Kệ Bùa đang trống</p>
               <p className="mt-1 text-[11px] text-slate-500">
-                Mua Bùa ở Cửa Hàng 5 ô bên dưới để kích Tộc Hệ.
+                Mua Bùa ở Cửa Hàng bên dưới để trang bị.
               </p>
             </div>
           ) : (
@@ -256,6 +318,74 @@ export const RightRail: React.FC<RightRailProps> = ({
                   </div>
                 </div>
               );
+
+              if (rackView === 'grid') {
+                const dotCount = Math.min(4, Math.max(0, maxEnergy));
+                return (
+                  <HologramAnchor
+                    key={owned.uid}
+                    placement="left"
+                    tone={rarityToHoloTone(def.rarity)}
+                    widthClass="w-80"
+                    content={equippedHolo}
+                  >
+                    <div
+                      className={`group relative flex flex-col items-center justify-center rounded-lg border ${rarityMeta.borderClass} bg-[#0F1826] p-1.5 transition-colors hover:bg-[#16243A]`}
+                    >
+                      <CharmPixelAvatar
+                        iconKey={def.iconKey}
+                        rarity={def.rarity}
+                        sizeClass="h-10 w-10"
+                      />
+
+                      {/* Stack count top-left */}
+                      {owned.stacks > 0 && (
+                        <span className="pointer-events-none absolute top-0.5 left-0.5 rounded bg-emerald-950/90 border border-emerald-400/50 px-1 font-mono-num text-[9px] font-bold leading-tight text-emerald-300">
+                          +{owned.stacks}
+                        </span>
+                      )}
+
+                      {/* Duplicate marker bottom-right */}
+                      {isDuplicateCopy && (
+                        <span className="pointer-events-none absolute bottom-0.5 right-0.5 rounded bg-amber-950/90 px-1 font-mono-num text-[8px] font-bold leading-tight text-amber-300">
+                          2×
+                        </span>
+                      )}
+
+                      {/* Red Button energy dots bottom-left */}
+                      {def.redButton && dotCount > 0 && (
+                        <div className="pointer-events-none mt-1 flex items-center justify-center gap-0.5">
+                          {Array.from({ length: dotCount }).map((_, dIdx) => (
+                            <span
+                              key={dIdx}
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                dIdx < owned.energy
+                                  ? 'bg-rose-400 shadow-[0_0_5px_rgba(251,113,133,0.9)]'
+                                  : 'bg-slate-700'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Quick-sell overlay button on hover/focus */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSellCharm(owned.uid);
+                        }}
+                        disabled={disabled}
+                        aria-label={`Bán ${def.name}`}
+                        title={`Bán ${def.name} (${refund.tickets > 0 ? `+${refund.tickets}T · ` : ''}+${formatMoney(refund.coins)} Φ)`}
+                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded border border-rose-500/60 bg-[#080E18]/95 text-rose-300 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 hover:bg-rose-950 hover:text-rose-100 disabled:opacity-0 cursor-pointer"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  </HologramAnchor>
+                );
+              }
 
               return (
                 <HologramAnchor
@@ -426,6 +556,7 @@ export const RightRail: React.FC<RightRailProps> = ({
 
             const def = CHARM_MAP[slot.charmId];
             if (!def) return null;
+            const isDiscovered = discoveredCharmSet.has(def.id);
             const rarityMeta = RARITY_META[def.rarity];
             const needsSlot = !def.consumable;
             const alreadyOwned = !def.consumable && (ownedCharmCounts[def.id] || 0) > 0;
@@ -500,30 +631,57 @@ export const RightRail: React.FC<RightRailProps> = ({
                   </div>
                 </div>
 
-                <p className="text-[11px] leading-relaxed text-slate-200">
-                  {def.description}
-                </p>
+                {isDiscovered ? (
+                  <>
+                    <p className="text-[11px] leading-relaxed text-slate-200">
+                      {def.description}
+                    </p>
 
-                {hasHpCost && (
-                  <div className="rounded bg-rose-950/45 border border-rose-500/35 px-2 py-1 text-[10px] text-rose-200 leading-snug">
-                    Hiến tế trực tiếp <strong className="font-mono-num">{effectiveHpCost} Máu</strong> (bỏ qua Khiên, cần giữ tối thiểu 1 HP).
-                  </div>
-                )}
+                    {hasHpCost && (
+                      <div className="rounded bg-rose-950/45 border border-rose-500/35 px-2 py-1 text-[10px] text-rose-200 leading-snug">
+                        Hiến tế trực tiếp <strong className="font-mono-num">{effectiveHpCost} Máu</strong> (bỏ qua Khiên, cần giữ tối thiểu 1 HP).
+                      </div>
+                    )}
 
-                {def.redButton && (
-                  <div className="rounded bg-rose-950/55 border border-rose-400/35 px-2.5 py-1.5 text-[11px]">
-                    <div className="flex items-center justify-between text-rose-200 font-semibold">
-                      <span className="inline-flex items-center gap-1">
-                        <Zap className="h-3.5 w-3.5 text-rose-400" />
-                        Kỹ năng Nút Đỏ
-                      </span>
-                      <span className="font-mono-num text-amber-300">
-                        {def.redButton.maxEnergy} NL
+                    {def.redButton && (
+                      <div className="rounded bg-rose-950/55 border border-rose-400/35 px-2.5 py-1.5 text-[11px]">
+                        <div className="flex items-center justify-between text-rose-200 font-semibold">
+                          <span className="inline-flex items-center gap-1">
+                            <Zap className="h-3.5 w-3.5 text-rose-400" />
+                            Kỹ năng Nút Đỏ
+                          </span>
+                          <span className="font-mono-num text-amber-300">
+                            {def.redButton.maxEnergy} NL
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[10px] text-rose-100/90 leading-snug">
+                          {def.redButton.effectText}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="rounded-lg border border-amber-400/30 bg-[#0A111D] px-3 py-2 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono-num text-base font-bold text-amber-300">?</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/80">
+                        Chưa từng mua
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[10px] text-rose-100/90 leading-snug">
-                      {def.redButton.effectText}
+                    <p className="text-[10px] italic text-slate-400 leading-snug">
+                      Mua Bùa này lần đầu để xem công dụng.
                     </p>
+                    {def.redButton && (
+                      <div className="mt-1 flex items-center justify-between border-t border-white/10 pt-1 text-[10px] text-rose-200/80">
+                        <span className="inline-flex items-center gap-1">
+                          <Zap className="h-3 w-3 text-rose-400" />
+                          Nút Đỏ: ?
+                        </span>
+                        <span className="font-mono-num text-amber-300">
+                          {def.redButton.maxEnergy} NL
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -532,7 +690,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                 <div className="flex items-center justify-between border-t border-white/10 pt-1 text-[10px]">
                   <span className="text-slate-400">
                     {cannotFit
-                      ? 'Đầy ô Bùa — cần lên cấp hoặc bán bớt'
+                      ? 'Kệ Bùa đã đầy'
                       : !canAffordTickets
                         ? `Thiếu ${def.cost - tickets} Ticket`
                         : !canAffordHp
@@ -596,7 +754,50 @@ export const RightRail: React.FC<RightRailProps> = ({
                               Đã có
                             </span>
                           )}
+                          {!isDiscovered && (
+                            <span
+                              className="font-mono-num text-[10px] font-bold text-amber-300"
+                              title="Chức năng ẩn — Chưa từng mua Bùa này"
+                            >
+                              · ?
+                            </span>
+                          )}
                         </div>
+                        {/* Front-face Risk Warning Tag (hidden until first purchase so mechanics aren't spoiled) */}
+                        {isDiscovered && (() => {
+                          let riskLabel: string | null = null;
+                          let riskClass =
+                            'border-rose-500/55 bg-rose-950/70 text-rose-200';
+                          if (def.id === 'soul_socket_pact') {
+                            riskLabel = '-25 MAX HP';
+                          } else if (def.traits.includes('four_horsemen')) {
+                            riskLabel = 'CHỈ TÍNH CHỮ L';
+                            riskClass =
+                              'border-fuchsia-400/55 bg-fuchsia-950/65 text-fuchsia-200';
+                          } else if (
+                            def.description.includes('thuế') &&
+                            def.description.includes('Số 6')
+                          ) {
+                            riskLabel = '+THUẾ & SỐ 6';
+                            riskClass =
+                              'border-amber-400/55 bg-amber-950/65 text-amber-200';
+                          } else if (def.description.includes('thuế')) {
+                            riskLabel = '+THUẾ QUAY';
+                            riskClass =
+                              'border-amber-400/45 bg-amber-950/55 text-amber-200';
+                          }
+                          if (!riskLabel) return null;
+                          return (
+                            <div className="mt-0.5 flex items-center">
+                              <span
+                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-px font-mono-num text-[9px] font-bold tracking-wide ${riskClass}`}
+                              >
+                                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+                                <span>{riskLabel}</span>
+                              </span>
+                            </div>
+                          );
+                        })()}
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
                           <span style={{ color: rarityMeta.colorHex }}>
                             {rarityMeta.label}
@@ -664,3 +865,4 @@ export const RightRail: React.FC<RightRailProps> = ({
     </aside>
   );
 };
+

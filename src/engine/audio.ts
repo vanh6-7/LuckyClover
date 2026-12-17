@@ -683,6 +683,62 @@ class VaultAudioEngine {
     this.playTone(880, 0.2, 'sine', 0.1, 0.055, 1174.66);
   }
 
+  /** Distinct metallic-chime achievement unlock cue scaled by difficulty tier */
+  public playAchievementUnlock(
+    difficulty: 'easy' | 'medium' | 'hard' | 'very_hard' | 'nightmare',
+    isTrueVictory: boolean = false
+  ) {
+    if (isTrueVictory) {
+      this.duckBgm(2200);
+      const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.51];
+      chord.forEach((n, i) => {
+        this.playTone(n, 0.58, 'triangle', 0.16, i * 0.065);
+        this.playTone(n * 1.5, 0.38, 'sine', 0.09, 0.03 + i * 0.065);
+      });
+      this.playTone(1567.98, 0.72, 'sine', 0.14, 0.56);
+      return;
+    }
+
+    if (difficulty === 'nightmare') {
+      this.duckBgm(1200);
+      const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.51];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.34, 'triangle', 0.15, i * 0.055);
+        this.playTone(n * 0.5, 0.32, 'sine', 0.08, i * 0.055);
+      });
+      return;
+    }
+
+    if (difficulty === 'very_hard') {
+      this.duckBgm(800);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.26, 'triangle', 0.14, i * 0.05);
+        this.playTone(n * 2, 0.14, 'sine', 0.05, 0.02 + i * 0.05);
+      });
+      return;
+    }
+
+    if (difficulty === 'hard') {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'triangle', 0.13, i * 0.055);
+      });
+      return;
+    }
+
+    if (difficulty === 'medium') {
+      this.playTone(587.33, 0.16, 'triangle', 0.13, 0);
+      this.playTone(739.99, 0.18, 'triangle', 0.13, 0.065);
+      this.playTone(880.0, 0.26, 'sine', 0.12, 0.13);
+      return;
+    }
+
+    // easy
+    this.playTone(523.25, 0.14, 'sine', 0.13, 0);
+    this.playTone(783.99, 0.22, 'triangle', 0.13, 0.075);
+  }
+
   /** Anticipation pre-glow cue when a slot effect begins charging */
   public playEffectCharge(category: EffectMusicCategory, stepIndex: number = 0) {
     const transpose = Math.pow(1.059463, Math.min(stepIndex * 2, 7));

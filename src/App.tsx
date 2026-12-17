@@ -1,4 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AchievementToastQueue } from './components/AchievementToastQueue';
+import {
+  AchievementsModal,
+  TrueVictoryModal,
+} from './components/AchievementsModal';
 import {
   EncyclopediaModal,
   EncyclopediaTab,
@@ -9,6 +14,7 @@ import {
   AugmentModal,
   BossIntroModal,
   EndGameModal,
+  ResetProgressModal,
   SixUnlockNoticeModal,
 } from './components/Modals';
 import { getSellRefund, RightRail } from './components/RightRail';
@@ -25,6 +31,16 @@ import {
   TraitActivationEvent,
   TraitActivationFxOverlay,
 } from './components/TraitActivationFxOverlay';
+import {
+  ACHIEVEMENTS,
+  AchievementCareerStats,
+  AchievementDef,
+  AchievementSaveState,
+  clearAchievementSave,
+  evaluateAchievementUnlocks,
+  loadAchievementSave,
+  saveAchievementSave,
+} from './data/achievements';
 import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
@@ -97,9 +113,20 @@ import {
   Heart,
   HeartCrack,
   Shield,
+  Trophy,
+  Trash2,
 } from 'lucide-react';
 
 const BEST_RUN_STORAGE_KEY = 'ham_co_bon_la_best_run_v2';
+
+function createEmptyBestRun(): BestRunRecord {
+  return {
+    highestDeadline: 0,
+    highestBossDefeated: 0,
+    highestSingleSpin: 0,
+    victories: 0,
+  };
+}
 
 function loadBestRun(): BestRunRecord {
   try {
@@ -116,12 +143,7 @@ function loadBestRun(): BestRunRecord {
   } catch {
     // ignore storage errors
   }
-  return {
-    highestDeadline: 0,
-    highestBossDefeated: 0,
-    highestSingleSpin: 0,
-    victories: 0,
-  };
+  return createEmptyBestRun();
 }
 
 function saveBestRun(record: BestRunRecord) {
@@ -130,6 +152,15 @@ function saveBestRun(record: BestRunRecord) {
   } catch {
     // ignore storage errors
   }
+}
+
+function clearBestRun(): BestRunRecord {
+  try {
+    localStorage.removeItem(BEST_RUN_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  return createEmptyBestRun();
 }
 
 function createInitialGrid(): SymbolId[][] {
@@ -159,7 +190,6 @@ export default function App() {
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
   const [deadline, setDeadline] = useState(1);
-  const [endlessMode, setEndlessMode] = useState(false);
   const [bossesDefeatedCount, setBossesDefeatedCount] = useState(0);
   const [gameOverDetails, setGameOverDetails] = useState<GameOverDetails | null>(null);
   const [isResolvingFatalDamage, setIsResolvingFatalDamage] = useState(false);
@@ -247,6 +277,7 @@ export default function App() {
   const [deitySurgeSeq, setDeitySurgeSeq] = useState(0);
   const [deityEmergeKey, setDeityEmergeKey] = useState('none');
   const [deityAwakenBanner, setDeityAwakenBanner] = useState<TraitId | null>(null);
+  const [pinnedDeityId, setPinnedDeityId] = useState<TraitId | null>(null);
 
   // Refs for immediate accurate values during async spin resolution & pure state updates
   const roundEarnedRef = useRef(0);
@@ -269,6 +300,25 @@ export default function App() {
   const [encyclopediaTab, setEncyclopediaTab] = useState<EncyclopediaTab | null>(
     null
   );
+  const [showAchievements, setShowAchievements] = useState(false);
+  const [showTrueVictory, setShowTrueVictory] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [achievementSave, setAchievementSave] = useState<AchievementSaveState>(() =>
+    loadAchievementSave()
+  );
+  const [achievementToastQueue, setAchievementToastQueue] = useState<AchievementDef[]>(
+    []
+  );
+  const achievementSaveRef = useRef<AchievementSaveState>(achievementSave);
+  achievementSaveRef.current = achievementSave;
+  const enqueuedAchievementIdsRef = useRef<Set<string>>(
+    new Set(Object.keys(achievementSave.unlocked))
+  );
+  const runTookHpDamageRef = useRef(false);
+  const runHadUnpaidDebtRef = useRef(false);
+  const runConsecutiveUnpaidRef = useRef(0);
+  const deadlineSpinsUsedRef = useRef(0);
+
   const [muted, setMuted] = useState(false);
   const [recentToast, setRecentToast] = useState<string | null>(null);
   const [pulsingTraits, setPulsingTraits] = useState<Partial<Record<TraitId, number>>>({});
@@ -357,6 +407,45 @@ export default function App() {
     return id;
   }, []);
 
+  const recordCareerStats = useCallback(
+    (updater: (prev: AchievementCareerStats) => AchievementCareerStats) => {
+      const current = achievementSaveRef.current;
+      const nextStats = updater(current.stats);
+      const candidate: AchievementSaveState = {
+        ...current,
+        stats: nextStats,
+      };
+      const evaluated = evaluateAchievementUnlocks(candidate);
+      let finalSave = evaluated.nextSave;
+
+      const freshToEnqueue: AchievementDef[] = [];
+      for (const ach of evaluated.newlyUnlocked) {
+        if (!enqueuedAchievementIdsRef.current.has(ach.id)) {
+          enqueuedAchievementIdsRef.current.add(ach.id);
+          freshToEnqueue.push(ach);
+        }
+      }
+
+      if (evaluated.triggeredTrueVictory && !finalSave.trueVictoryCelebrated) {
+        finalSave = { ...finalSave, trueVictoryCelebrated: true };
+        setShowTrueVictory(true);
+      }
+
+      achievementSaveRef.current = finalSave;
+      saveAchievementSave(finalSave);
+      setAchievementSave(finalSave);
+
+      if (freshToEnqueue.length > 0) {
+        setAchievementToastQueue((prev) => [...prev, ...freshToEnqueue]);
+      }
+    },
+    []
+  );
+
+  const shiftAchievementToast = useCallback(() => {
+    setAchievementToastQueue((prev) => (prev.length > 0 ? prev.slice(1) : prev));
+  }, []);
+
   const gainShield = useCallback((rawAmount: number, capOverride?: number): number => {
     const add = Math.max(0, Math.round(rawAmount));
     if (add <= 0) return 0;
@@ -378,20 +467,28 @@ export default function App() {
     return actual;
   }, []);
 
-  const healHp = useCallback((rawAmount: number, capOverride?: number): number => {
-    const add = Math.max(0, Math.round(rawAmount));
-    if (add <= 0) return 0;
-    const cap = capOverride ?? maxHpRef.current;
-    const prev = hpRef.current;
-    const next = Math.min(cap, prev + add);
-    const actual = Math.max(0, next - prev);
-    hpRef.current = next;
-    setHp(next);
-    if (actual > 0) {
-      audioEngine.playHeal();
-    }
-    return actual;
-  }, []);
+  const healHp = useCallback(
+    (rawAmount: number, capOverride?: number): number => {
+      const add = Math.max(0, Math.round(rawAmount));
+      if (add <= 0) return 0;
+      const cap = capOverride ?? maxHpRef.current;
+      const prev = hpRef.current;
+      const next = Math.min(cap, prev + add);
+      const actual = Math.max(0, next - prev);
+      hpRef.current = next;
+      setHp(next);
+      if (actual > 0) {
+        audioEngine.playHeal();
+        recordCareerStats((s) => ({
+          ...s,
+          totalHpHealed: s.totalHpHealed + actual,
+          maxHpHeld: Math.max(s.maxHpHeld, next),
+        }));
+      }
+      return actual;
+    },
+    [recordCareerStats]
+  );
 
   const spendHpDirect = useCallback(
     (rawAmount: number, label?: string, forceTrackBloodfury = false): number => {
@@ -402,6 +499,15 @@ export default function App() {
       const actual = Math.max(0, prev - next);
       hpRef.current = next;
       setHp(next);
+      if (actual > 0) {
+        runTookHpDamageRef.current = true;
+        recordCareerStats((s) => ({
+          ...s,
+          totalHpLost: s.totalHpLost + actual,
+          survivedAtOneHp: s.survivedAtOneHp || next === 1,
+          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (next >= 1 && next <= 5),
+        }));
+      }
       if (actual > 0 && (bloodfuryCountRef.current >= 4 || forceTrackBloodfury)) {
         setDeityProgress((p) => ({
           ...p,
@@ -433,7 +539,7 @@ export default function App() {
       }
       return actual;
     },
-    []
+    [recordCareerStats]
   );
 
   const triggerHpDamage = useCallback(
@@ -461,6 +567,22 @@ export default function App() {
       setShield(nextShield);
       hpRef.current = nextHp;
       setHp(nextHp);
+
+      if (safeRaw > 0) {
+        const fullBlock = actualHpLoss === 0 && shieldAbsorbed > 0;
+        if (actualHpLoss > 0) {
+          runTookHpDamageRef.current = true;
+        }
+        recordCareerStats((s) => ({
+          ...s,
+          totalHpLost: s.totalHpLost + actualHpLoss,
+          totalShieldBlockedFullHits:
+            s.totalShieldBlockedFullHits + (fullBlock ? 1 : 0),
+          survivedAtOneHp: s.survivedAtOneHp || (!isLethal && nextHp === 1),
+          survivedAtFiveHpOrLess:
+            s.survivedAtFiveHpOrLess || (!isLethal && nextHp >= 1 && nextHp <= 5),
+        }));
+      }
 
       if (actualHpLoss > 0 && bloodfuryCountRef.current >= 4) {
         setDeityProgress((p) => ({
@@ -504,7 +626,7 @@ export default function App() {
 
       return { nextHp, nextShield, actualHpLoss, shieldAbsorbed, isLethal };
     },
-    [scheduleTimer]
+    [scheduleTimer, recordCareerStats]
   );
 
   const showToast = useCallback((msg: string) => {
@@ -705,12 +827,12 @@ export default function App() {
         audioEngine.playLevelUp();
         showToast(
           level < 6 && curLv >= 6
-            ? 'Đạt Cấp 6 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Huyền Thoại (1%).'
+            ? 'Đạt Cấp 6 · Mở khóa Bùa Huyền Thoại (1%).'
             : level < 4 && curLv >= 4
-              ? 'Đạt Cấp 4 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Sử Thi (12%).'
+              ? 'Đạt Cấp 4 · Mở khóa Bùa Sử Thi (12%).'
               : level < 2 && curLv >= 2
-                ? 'Đạt Cấp 2 · Chính thức mở khóa tỉ lệ xuất hiện Bùa Rất Hiếm (10%).'
-                : `Lên Cấp ${curLv}/${MAX_LEVEL} · Mở thêm ô Bùa & tăng tỉ lệ Bùa hiếm.`
+                ? 'Đạt Cấp 2 · Mở khóa Bùa Rất Hiếm (10%).'
+                : `Đạt Cấp ${curLv}/${MAX_LEVEL} · Thêm ô Bùa & tăng tỉ lệ Bùa hiếm.`
         );
       }
       return curLv;
@@ -718,7 +840,7 @@ export default function App() {
     [level, xp, showToast]
   );
 
-  const startNewGame = useCallback(() => {
+  const resetRunStates = useCallback(() => {
     clearAllTimers();
     clearTraitEffects();
     if (hpDamageTimerRef.current !== null) {
@@ -741,7 +863,6 @@ export default function App() {
     setLevel(1);
     setXp(0);
     setDeadline(1);
-    setEndlessMode(false);
     setRoundsUsed(0);
     setRoundInProgress(false);
     setSpinsLeft(0);
@@ -794,14 +915,42 @@ export default function App() {
     setDeitySurgeSeq(0);
     setDeityEmergeKey('none');
     setDeityAwakenBanner(null);
+    setPinnedDeityId(null);
     setEncyclopediaTab(null);
-    setRecentToast(
-      `Khởi đầu với ${INITIAL_MAX_HP} Máu. Thiếu nợ cuối kỳ trừ % Máu tương ứng · 6-6-6 trừ ${SIX_SIX_SIX_HP_DAMAGE} Máu · KH 3 mở ${TOTAL_BOSSES} Boss.`
-    );
+    setShowAchievements(false);
+    setShowTrueVictory(false);
+    setShowResetConfirm(false);
+    runTookHpDamageRef.current = false;
+    runHadUnpaidDebtRef.current = false;
+    runConsecutiveUnpaidRef.current = 0;
+    deadlineSpinsUsedRef.current = 0;
+  }, [clearAllTimers, clearTraitEffects]);
+
+  const startNewGame = useCallback(() => {
+    resetRunStates();
+    recordCareerStats((s) => ({
+      ...s,
+      totalRunsStarted: s.totalRunsStarted + 1,
+      maxDeadlineReached: Math.max(s.maxDeadlineReached, 1),
+    }));
+    setRecentToast(null);
     setPhase('PLAYING');
     audioEngine.ensureBgmPlaying();
     audioEngine.playBuy();
-  }, [clearAllTimers, clearTraitEffects]);
+  }, [resetRunStates, recordCareerStats]);
+
+  const handleResetAllProgress = useCallback(() => {
+    resetRunStates();
+    const emptySave = clearAchievementSave();
+    achievementSaveRef.current = emptySave;
+    enqueuedAchievementIdsRef.current = new Set();
+    setAchievementSave(emptySave);
+    setAchievementToastQueue([]);
+    setBestRun(clearBestRun());
+    setRecentToast(null);
+    setPhase('TITLE_MENU');
+    audioEngine.playBuy();
+  }, [resetRunStates]);
 
   const enterDeadline = useCallback(
     (
@@ -830,6 +979,7 @@ export default function App() {
       setRerollsThisDeadline(0);
       setTributeClaimedThisDeadline(false);
       setPendingNextDeadline(null);
+      deadlineSpinsUsedRef.current = 0;
 
       if (deadlineShieldGrant > 0) {
         gainShield(deadlineShieldGrant, shieldCapOverride);
@@ -841,6 +991,10 @@ export default function App() {
       setShopLocked(false);
 
       updateBestRun({ highestDeadline: nextDeadlineNum });
+      recordCareerStats((s) => ({
+        ...s,
+        maxDeadlineReached: Math.max(s.maxDeadlineReached, nextDeadlineNum),
+      }));
 
       if (nextDeadlineNum === 10) {
         setShowSixUnlockNotice(true);
@@ -853,7 +1007,7 @@ export default function App() {
         setPhase('PLAYING');
       }
     },
-    [gainShield, updateBestRun]
+    [gainShield, updateBestRun, recordCareerStats]
   );
 
   // Start a Round (3 spins +2T or 7 spins +1T)
@@ -922,6 +1076,7 @@ export default function App() {
     const nextSpinsRemaining = spinsLeft - 1;
     setSpinsLeft(nextSpinsRemaining);
     setTotalSpins((n) => n + 1);
+    deadlineSpinsUsedRef.current += 1;
 
     const {
       grid: finalGrid,
@@ -1252,6 +1407,63 @@ export default function App() {
           : 0;
       const interest = Math.min(stats.endOfRoundInterestCap, rawInterest);
 
+      // Career stats & achievements update for this settled spin
+      const chestHits = nonBonusMatches.filter((m) => m.symbolId === 'chest').length;
+      const sevenJackpotHit =
+        result.jackpotTriggered &&
+        result.matches.some(
+          (m) => m.patternId === 'jackpot' && m.symbolId === 'seven'
+        )
+          ? 1
+          : 0;
+      const deityTriggerCount = result.deityEffects?.length ?? 0;
+      const nextDryStreakValue =
+        result.matches.length === 0 ? drySpinStreak + 1 : drySpinStreak;
+      const isTripleSixDice = Boolean(
+        result.doomsdayDiceRolls &&
+          result.doomsdayDiceRolls.length >= 3 &&
+          result.doomsdayDiceRolls.filter((r) => r === 6).length >= 3
+      );
+      const earnedThisSpin = Math.max(0, spinNetDelta) + Math.max(0, interest);
+
+      recordCareerStats((s) => ({
+        ...s,
+        totalSpins: s.totalSpins + 1,
+        totalWinningSpins:
+          s.totalWinningSpins + (result.matches.length > 0 ? 1 : 0),
+        totalDrySpins: s.totalDrySpins + (result.matches.length === 0 ? 1 : 0),
+        totalPatternsHit: s.totalPatternsHit + nonBonusMatches.length,
+        totalGrandPatternsHit: s.totalGrandPatternsHit + grandHits,
+        totalLPatternsHit: s.totalLPatternsHit + horsemenLHits,
+        totalJackpotsHit: s.totalJackpotsHit + (result.jackpotTriggered ? 1 : 0),
+        totalSevenJackpotsHit: s.totalSevenJackpotsHit + sevenJackpotHit,
+        totalChestPatternsHit: s.totalChestPatternsHit + chestHits,
+        totalCoinsEarned: s.totalCoinsEarned + earnedThisSpin,
+        totalSixesSeen: s.totalSixesSeen + result.sixCount,
+        totalSixesBlocked: s.totalSixesBlocked + result.sixesBlockedCount,
+        total666Triggered: s.total666Triggered + (result.triggered666 ? 1 : 0),
+        total666Reversed:
+          s.total666Reversed +
+          (result.triggered666 && result.reversed666 ? 1 : 0),
+        totalDeityTriggers: s.totalDeityTriggers + deityTriggerCount,
+        maxSingleSpinPayout: Math.max(s.maxSingleSpinPayout, spinNetDelta),
+        maxPatternsInOneSpin: Math.max(
+          s.maxPatternsInOneSpin,
+          nonBonusMatches.length
+        ),
+        maxLPatternsInOneSpin: Math.max(s.maxLPatternsInOneSpin, horsemenLHits),
+        maxDryStreak: Math.max(s.maxDryStreak, nextDryStreakValue),
+        hitJackpotAfterDryStreak4:
+          s.hitJackpotAfterDryStreak4 ||
+          (result.jackpotTriggered && drySpinStreak >= 4),
+        ambushBurstAfterDry10:
+          s.ambushBurstAfterDry10 ||
+          (result.matches.length > 0 &&
+            drySpinStreak >= 10 &&
+            result.ambushBurstMultiplier > 1),
+        doomsdayTripleSixRoll: s.doomsdayTripleSixRoll || isTripleSixDice,
+      }));
+
       // Stage Rhythmic Pre-Scoring Effect Choreography (1.0s beat per effect -> Musical Cues!)
       type PreStep =
         | { kind: 'deity'; category: EffectMusicCategory }
@@ -1312,6 +1524,13 @@ export default function App() {
                   highestDeadline: deadline,
                   highestBossDefeated: bossesDefeatedRef.current,
                 });
+                recordCareerStats((s) => ({
+                  ...s,
+                  totalGameOvers: s.totalGameOvers + 1,
+                  diedTo666: true,
+                  diedAtDeadline52:
+                    s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
+                }));
                 setIsResolvingFatalDamage(false);
                 setPhase('GAME_OVER');
               }, fastMode ? 550 : 900);
@@ -1525,6 +1744,7 @@ export default function App() {
     gainShield,
     healHp,
     unlockedDeities,
+    recordCareerStats,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -1695,6 +1915,10 @@ export default function App() {
     }
 
     setRedButtonUsedThisRound(true);
+    recordCareerStats((s) => ({
+      ...s,
+      totalRedButtonPresses: s.totalRedButtonPresses + 1,
+    }));
     audioEngine.playRedButton();
     showToast(`Kích hoạt Nút Đỏ: ${activatedNames.join(', ')}.`);
   }, [
@@ -1710,6 +1934,7 @@ export default function App() {
     healHp,
     gainShield,
     showToast,
+    recordCareerStats,
   ]);
 
   // Pay Debt (Requires >= 1 round played; applies Vault Carryover Cap, Tribute Streak & Contraband bounties)
@@ -1809,11 +2034,10 @@ export default function App() {
 
     audioEngine.playDeadlineClear();
 
-    const nextBossesDefeated =
-      deadlineConfig.boss && !endlessMode
-        ? Math.min(TOTAL_BOSSES, bossesDefeatedRef.current + 1)
-        : bossesDefeatedRef.current;
-    if (deadlineConfig.boss && !endlessMode) {
+    const nextBossesDefeated = deadlineConfig.boss
+      ? Math.min(TOTAL_BOSSES, bossesDefeatedRef.current + 1)
+      : bossesDefeatedRef.current;
+    if (deadlineConfig.boss) {
       setBossesDefeatedCount(nextBossesDefeated);
       bossesDefeatedRef.current = nextBossesDefeated;
     }
@@ -1824,15 +2048,69 @@ export default function App() {
     });
 
     // Victory after defeating Boss #50 at Deadline 52!
-    if (deadline === FINAL_CAMPAIGN_DEADLINE && !endlessMode) {
+    const wasExactZero = remainingAfterDebt === 0;
+    const wasAtOneHp = hpRef.current === 1;
+    const wasOneSpinBossKill = Boolean(deadlineConfig.boss) && deadlineSpinsUsedRef.current === 1;
+    const defeatedBossId = deadlineConfig.boss?.id;
+    const hasFourHorsemenActive = stats.activeTraits.some(
+      (t) => t.trait.id === 'four_horsemen' && t.activeTierIndex >= 0
+    );
+    runConsecutiveUnpaidRef.current = 0;
+
+    if (deadline === FINAL_CAMPAIGN_DEADLINE) {
+      const wonCapstones = stats.activeTraits
+        .filter(
+          (t) =>
+            t.activeTierIndex >= 0 &&
+            t.activeTierIndex === t.trait.breakpoints.length - 1 &&
+            Boolean(t.trait.breakpoints[t.activeTierIndex]?.capstone)
+        )
+        .map((t) => t.trait.id);
       updateBestRun({
         highestDeadline: FINAL_CAMPAIGN_DEADLINE,
         highestBossDefeated: TOTAL_BOSSES,
         victories: 1,
       });
+      recordCareerStats((s) => ({
+        ...s,
+        totalVictories: s.totalVictories + 1,
+        totalEarlyPayoffs: s.totalEarlyPayoffs + (wasEarly ? 1 : 0),
+        totalRound1Payoffs: s.totalRound1Payoffs + (roundsUsed === 1 ? 1 : 0),
+        totalBossesDefeated: s.totalBossesDefeated + (defeatedBossId ? 1 : 0),
+        defeatedBossIds:
+          defeatedBossId && !s.defeatedBossIds.includes(defeatedBossId)
+            ? [...s.defeatedBossIds, defeatedBossId]
+            : s.defeatedBossIds,
+        wonRunCapstoneTraitIds:
+          wonCapstones.length > 0
+            ? Array.from(new Set([...s.wonRunCapstoneTraitIds, ...wonCapstones]))
+            : s.wonRunCapstoneTraitIds,
+        exactZeroLeftoverPayoff: s.exactZeroLeftoverPayoff || wasExactZero,
+        clearedDeadlineAtOneHp: s.clearedDeadlineAtOneHp || wasAtOneHp,
+        oneSpinBossKill: s.oneSpinBossKill || wasOneSpinBossKill,
+        wonRunNoDamage: s.wonRunNoDamage || !runTookHpDamageRef.current,
+        wonRunNoUnpaidDebt: s.wonRunNoUnpaidDebt || !runHadUnpaidDebtRef.current,
+        wonRunWithFourHorsemen: s.wonRunWithFourHorsemen || hasFourHorsemenActive,
+        wonRunAtOneHp: s.wonRunAtOneHp || hpRef.current === 1,
+        wonRunAtExact50Hp: s.wonRunAtExact50Hp || hpRef.current === 50,
+      }));
       setPhase('VICTORY');
       return;
     }
+
+    recordCareerStats((s) => ({
+      ...s,
+      totalEarlyPayoffs: s.totalEarlyPayoffs + (wasEarly ? 1 : 0),
+      totalRound1Payoffs: s.totalRound1Payoffs + (roundsUsed === 1 ? 1 : 0),
+      totalBossesDefeated: s.totalBossesDefeated + (defeatedBossId ? 1 : 0),
+      defeatedBossIds:
+        defeatedBossId && !s.defeatedBossIds.includes(defeatedBossId)
+          ? [...s.defeatedBossIds, defeatedBossId]
+          : s.defeatedBossIds,
+      exactZeroLeftoverPayoff: s.exactZeroLeftoverPayoff || wasExactZero,
+      clearedDeadlineAtOneHp: s.clearedDeadlineAtOneHp || wasAtOneHp,
+      oneSpinBossKill: s.oneSpinBossKill || wasOneSpinBossKill,
+    }));
 
     const healedOnPayoff = stats.healOnPayoff > 0 ? healHp(stats.healOnPayoff) : 0;
     const healNote = healedOnPayoff > 0 ? ` · +${healedOnPayoff} Máu` : '';
@@ -1884,17 +2162,24 @@ export default function App() {
     addXpWithLevelUp,
     healHp,
     deadline,
-    endlessMode,
     augmentIds,
     updateBestRun,
     enterDeadline,
     showToast,
+    recordCareerStats,
   ]);
 
   // Select Augment
   const handleSelectAugment = useCallback(
     (aug: AugmentDef) => {
       setAugmentIds((prev) => [...prev, aug.id]);
+      recordCareerStats((s) => ({
+        ...s,
+        totalAugmentsPicked: s.totalAugmentsPicked + 1,
+        discoveredAugmentIds: s.discoveredAugmentIds.includes(aug.id)
+          ? s.discoveredAugmentIds
+          : [...s.discoveredAugmentIds, aug.id],
+      }));
       audioEngine.playLevelUp();
 
       let bonusXp = 0;
@@ -2016,6 +2301,7 @@ export default function App() {
       spendHpDirect,
       healHp,
       gainShield,
+      recordCareerStats,
     ]
   );
 
@@ -2066,8 +2352,8 @@ export default function App() {
           prev.map((s) => (s.uid === slotUid ? { ...s, sold: true } : s))
         );
         if (def.id === 'clover_voucher') {
-          setTickets((t) => t + 4);
-          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +4 Ticket.');
+          setTickets((t) => t + 5);
+          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +5 Ticket.');
         } else if (def.id === 'car_battery') {
           setOwnedCharms((prev) =>
             prev.map((oc) => {
@@ -2107,11 +2393,19 @@ export default function App() {
           );
         }
         audioEngine.playCharmBuy(def.rarity);
+        recordCareerStats((s) => ({
+          ...s,
+          totalConsumablesBought: s.totalConsumablesBought + 1,
+          totalHpCharmsBought: s.totalHpCharmsBought + (effectiveHpCost > 0 ? 1 : 0),
+          discoveredCharmIds: s.discoveredCharmIds.includes(def.id)
+            ? s.discoveredCharmIds
+            : [...s.discoveredCharmIds, def.id],
+        }));
         return;
       }
 
       if (ownedCharms.length >= maxSlots) {
-        showToast('Kệ Bùa đã đầy. Hãy mua XP lên cấp hoặc bán bớt Bùa.');
+        showToast('Kệ Bùa đã đầy.');
         return;
       }
 
@@ -2134,6 +2428,14 @@ export default function App() {
         stacks: 0,
       };
       setOwnedCharms((prev) => [...prev, newCharm]);
+      recordCareerStats((s) => ({
+        ...s,
+        totalCharmsBought: s.totalCharmsBought + 1,
+        totalHpCharmsBought: s.totalHpCharmsBought + (effectiveHpCost > 0 ? 1 : 0),
+        discoveredCharmIds: s.discoveredCharmIds.includes(def.id)
+          ? s.discoveredCharmIds
+          : [...s.discoveredCharmIds, def.id],
+      }));
       audioEngine.playCharmBuy(def.rarity);
       showToast(
         effectiveHpCost > 0
@@ -2154,6 +2456,7 @@ export default function App() {
       healHp,
       gainShield,
       showToast,
+      recordCareerStats,
     ]
   );
 
@@ -2173,6 +2476,10 @@ export default function App() {
         setTickets((t) => t + refund.tickets);
       }
       setCoins((c) => c + refund.coins);
+      recordCareerStats((s) => ({
+        ...s,
+        totalCharmsSold: s.totalCharmsSold + 1,
+      }));
       audioEngine.playCoinGain();
       showToast(
         refund.tickets > 0
@@ -2180,7 +2487,7 @@ export default function App() {
           : `Đã bán ${def?.name ?? 'Bùa'}: +${formatMoney(refund.coins)} Φ.`
       );
     },
-    [isSpinBusy, ownedCharms, deadline, stats.sellRefundBonus, showToast]
+    [isSpinBusy, ownedCharms, deadline, stats.sellRefundBonus, showToast, recordCareerStats]
   );
 
   const handleRerollShop = useCallback(() => {
@@ -2189,8 +2496,12 @@ export default function App() {
     setRerollsThisDeadline((n) => n + 1);
     setShopSlots(rollShop(level, ownedCharms));
     setShopLocked(false);
+    recordCareerStats((s) => ({
+      ...s,
+      totalRerolls: s.totalRerolls + 1,
+    }));
     audioEngine.playBuy();
-  }, [isSpinBusy, coins, rerollCost, level, ownedCharms]);
+  }, [isSpinBusy, coins, rerollCost, level, ownedCharms, recordCareerStats]);
 
   const handleBuyXp = useCallback(() => {
     if (isSpinBusy || level >= MAX_LEVEL) return;
@@ -2201,8 +2512,12 @@ export default function App() {
     if (coins < cost) return;
     setCoins((c) => c - cost);
     addXpWithLevelUp(4);
+    recordCareerStats((s) => ({
+      ...s,
+      totalXpBuys: s.totalXpBuys + 1,
+    }));
     audioEngine.playBuy();
-  }, [isSpinBusy, level, levelCfg.xpBuyCost, stats.xpCostDiscount, coins, addXpWithLevelUp]);
+  }, [isSpinBusy, level, levelCfg.xpBuyCost, stats.xpCostDiscount, coins, addXpWithLevelUp, recordCareerStats]);
 
   // Tribute (Hòm Phúc Lộc) All-In Cashout — consumes ALL points into highest unlocked chest & resets Hold Streak
   const handleCashoutTribute = useCallback(() => {
@@ -2272,6 +2587,13 @@ export default function App() {
       }
     }
 
+    const cashedOutPoints = tributePoints;
+    recordCareerStats((s) => ({
+      ...s,
+      totalTributeCashouts: s.totalTributeCashouts + 1,
+      maxTributeCashoutPoints: Math.max(s.maxTributeCashoutPoints, cashedOutPoints),
+      totalCoinsEarned: s.totalCoinsEarned + Math.max(0, preview.coins),
+    }));
     audioEngine.playLevelUp();
     showToast(
       `Đập ${preview.tierLabel} Toàn Phần: +${formatMoney(preview.coins)} Φ · +${preview.tickets}T · +${preview.xp} XP${extraCharmMsg}`
@@ -2288,6 +2610,7 @@ export default function App() {
     addXpWithLevelUp,
     ownedCharms,
     showToast,
+    recordCareerStats,
   ]);
 
   // Contraband (Kho Ngoại Binh) Arms Dealer — 3 Tactical Boss-Counter Weapons & 4 High-Risk Smuggled Upgrades
@@ -2328,7 +2651,7 @@ export default function App() {
       if (item.charmGrantId) {
         if (ownedCharms.some((c) => c.charmId === item.charmGrantId)) return;
         if (ownedCharms.length >= maxSlots) {
-          showToast('Kệ Bùa đã đầy. Hãy mở thêm ô trước khi mua Bùa Cấm.');
+          showToast('Kệ Bùa đã đầy.');
           return;
         }
       }
@@ -2397,6 +2720,12 @@ export default function App() {
           break;
       }
 
+      recordCareerStats((s) => ({
+        ...s,
+        totalBlackCoinsSpent: s.totalBlackCoinsSpent + effectiveCost,
+        totalContrabandWeaponsUsed:
+          s.totalContrabandWeaponsUsed + (item.category === 'tactical' ? 1 : 0),
+      }));
       audioEngine.playCharmBuy(
         item.charmGrantId ? 'legendary' : item.category === 'tactical' ? 'epic' : 'rare'
       );
@@ -2420,6 +2749,7 @@ export default function App() {
       ownedCharms,
       maxSlots,
       showToast,
+      recordCareerStats,
     ]
   );
 
@@ -2479,6 +2809,8 @@ export default function App() {
         : `Thiếu ${penalty.missingPercentLabel} nợ (-${penalty.hpLoss} Máu)`
     );
 
+    runHadUnpaidDebtRef.current = true;
+
     if (dmgRes.isLethal) {
       setIsResolvingFatalDamage(true);
       setGameOverDetails({
@@ -2496,11 +2828,28 @@ export default function App() {
           highestDeadline: deadline,
           highestBossDefeated: bossesDefeatedRef.current,
         });
+        recordCareerStats((s) => ({
+          ...s,
+          totalGameOvers: s.totalGameOvers + 1,
+          diedToUnpaidDebt: true,
+          diedAtDeadline52:
+            s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
+        }));
         setIsResolvingFatalDamage(false);
         setPhase('GAME_OVER');
       }, 800);
       return;
     }
+
+    runConsecutiveUnpaidRef.current += 1;
+    const streakNow = runConsecutiveUnpaidRef.current;
+    recordCareerStats((s) => ({
+      ...s,
+      maxConsecutiveUnpaidPenalties: Math.max(
+        s.maxConsecutiveUnpaidPenalties,
+        streakNow
+      ),
+    }));
 
     // Survived with HP > 0: recharge Red Button charms and proceed
     const rechargeAmt = 1 + stats.redButtonBonusCharges;
@@ -2511,7 +2860,7 @@ export default function App() {
     });
     setOwnedCharms(updatedCharms);
 
-    const isFinalBossUnpaid = deadline === FINAL_CAMPAIGN_DEADLINE && !endlessMode;
+    const isFinalBossUnpaid = deadline === FINAL_CAMPAIGN_DEADLINE;
     const nextDeadlineNum = isFinalBossUnpaid ? deadline : deadline + 1;
 
     const dmgDesc =
@@ -2543,16 +2892,29 @@ export default function App() {
     deadline,
     stats.redButtonBonusCharges,
     ownedCharms,
-    endlessMode,
     enterDeadline,
     level,
     showToast,
+    recordCareerStats,
   ]);
 
-  const handleContinueEndless = useCallback(() => {
-    setEndlessMode(true);
-    enterDeadline(FINAL_CAMPAIGN_DEADLINE + 1, ownedCharms, level, stats.shieldPerDeadline);
-  }, [enterDeadline, ownedCharms, level, stats.shieldPerDeadline]);
+  const handleTogglePinDeity = useCallback(
+    (traitId: TraitId) => {
+      if (unlockedDeities.length >= 1) return;
+      setPinnedDeityId((cur) => {
+        const next = cur === traitId ? null : traitId;
+        if (next) {
+          showToast(
+            `Đã ghim Thần mục tiêu: ${DEITIES[next].name}. Các Thần khác sẽ bị khóa triệu hồi cho tới khi bỏ ghim.`
+          );
+        } else {
+          showToast('Đã bỏ ghim Thần mục tiêu — mọi Thần đạt nhiệm vụ đều có thể giáng lâm.');
+        }
+        return next;
+      });
+    },
+    [unlockedDeities.length, showToast]
+  );
 
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
@@ -2650,6 +3012,7 @@ export default function App() {
     const newlyUnlocked: TraitId[] = [];
     for (const deity of DEITY_LIST) {
       if (unlockedDeities.includes(deity.traitId)) continue;
+      if (pinnedDeityId !== null && deity.traitId !== pinnedDeityId) continue;
       const status = evaluateDeityQuestStatus(deity.traitId, {
         progress: deityProgress,
         activeTraits: stats.activeTraits,
@@ -2668,12 +3031,20 @@ export default function App() {
     const chosen = newlyUnlocked[0];
     const chosenDef = DEITIES[chosen];
     setUnlockedDeities([chosen]);
+    setPinnedDeityId(null);
     setFeaturedDeity(chosen);
     setDeityEmergeKey(`${chosen}-${Date.now()}`);
     setDeityAwakenBanner(chosen);
     setShakeMachine(true);
     scheduleTimer(() => setShakeMachine(false), 380);
     audioEngine.playDeityAwaken();
+    recordCareerStats((s) => ({
+      ...s,
+      awakenedDeityIds: s.awakenedDeityIds.includes(chosen)
+        ? s.awakenedDeityIds
+        : [...s.awakenedDeityIds, chosen],
+      awakenedThanatos: s.awakenedThanatos || chosen === 'four_horsemen',
+    }));
     showToast(
       `THẦN GIÁNG LÂM. ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (+${chosenDef.traitBonus ?? 2} mốc & ${chosenDef.powerName}).`
     );
@@ -2693,8 +3064,107 @@ export default function App() {
     augmentIds.length,
     tributePoints,
     unlockedDeities,
+    pinnedDeityId,
     scheduleTimer,
     showToast,
+    recordCareerStats,
+  ]);
+
+  // Reactive Career Peak & Collection Tracker (only writes when a record/collection actually advances)
+  useEffect(() => {
+    if (phase === 'TITLE_MENU') return;
+
+    const prev = achievementSaveRef.current.stats;
+    const activeTraitCount = stats.activeTraits.filter(
+      (t) => t.activeTierIndex >= 0
+    ).length;
+    const combinedMult =
+      Math.round(stats.symbolMult * stats.patternMult * 100) / 100;
+    const ownedIds = ownedCharms.map((o) => o.charmId);
+    const hasAllThreeHorsemen =
+      ownedIds.includes('pale_warhorse') &&
+      ownedIds.includes('crimson_warhorse') &&
+      ownedIds.includes('obsidian_warhorse');
+    const hasUniqueTrait = stats.activeTraits.some(
+      (t) => Boolean(t.trait.unique) && t.count >= 1
+    );
+    const hasFourHorsemenMax = stats.activeTraits.some(
+      (t) => t.trait.id === 'four_horsemen' && t.count >= 4
+    );
+
+    const missingCharms = ownedIds.filter(
+      (id) => !prev.discoveredCharmIds.includes(id)
+    );
+    const newCapstoneTraits = stats.activeTraits
+      .filter(
+        (t) =>
+          t.activeTierIndex >= 0 &&
+          t.activeTierIndex === t.trait.breakpoints.length - 1 &&
+          !prev.capstoneTraitIds.includes(t.trait.id)
+      )
+      .map((t) => t.trait.id);
+
+    const needsUpdate =
+      level > prev.maxLevelReached ||
+      tickets > prev.maxTicketsHeld ||
+      shield > prev.maxShieldHeld ||
+      hp > prev.maxHpHeld ||
+      stats.maxHp < prev.minMaxHpReached ||
+      activeTraitCount > prev.maxActiveTraitsSimultaneous ||
+      ownedCharms.length > prev.maxCharmsOwnedSimultaneous ||
+      stats.luck > prev.maxLuckReached ||
+      combinedMult > prev.maxCombinedMultReached ||
+      (hasAllThreeHorsemen && !prev.ownedAllThreeHorsemen) ||
+      (hasUniqueTrait && !prev.ownedUniqueCharm) ||
+      (hasFourHorsemenMax && !prev.reachedFourHorsemenCapstone) ||
+      missingCharms.length > 0 ||
+      newCapstoneTraits.length > 0;
+
+    if (!needsUpdate) return;
+
+    recordCareerStats((s) => ({
+      ...s,
+      maxLevelReached: Math.max(s.maxLevelReached, level),
+      maxTicketsHeld: Math.max(s.maxTicketsHeld, tickets),
+      maxShieldHeld: Math.max(s.maxShieldHeld, shield),
+      maxHpHeld: Math.max(s.maxHpHeld, hp),
+      minMaxHpReached: Math.min(s.minMaxHpReached, stats.maxHp),
+      maxActiveTraitsSimultaneous: Math.max(
+        s.maxActiveTraitsSimultaneous,
+        activeTraitCount
+      ),
+      maxCharmsOwnedSimultaneous: Math.max(
+        s.maxCharmsOwnedSimultaneous,
+        ownedCharms.length
+      ),
+      maxLuckReached: Math.max(s.maxLuckReached, stats.luck),
+      maxCombinedMultReached: Math.max(s.maxCombinedMultReached, combinedMult),
+      ownedAllThreeHorsemen: s.ownedAllThreeHorsemen || hasAllThreeHorsemen,
+      ownedUniqueCharm: s.ownedUniqueCharm || hasUniqueTrait,
+      reachedFourHorsemenCapstone:
+        s.reachedFourHorsemenCapstone || hasFourHorsemenMax,
+      discoveredCharmIds:
+        missingCharms.length > 0
+          ? Array.from(new Set([...s.discoveredCharmIds, ...missingCharms]))
+          : s.discoveredCharmIds,
+      capstoneTraitIds:
+        newCapstoneTraits.length > 0
+          ? Array.from(new Set([...s.capstoneTraitIds, ...newCapstoneTraits]))
+          : s.capstoneTraitIds,
+    }));
+  }, [
+    phase,
+    level,
+    tickets,
+    shield,
+    hp,
+    stats.maxHp,
+    stats.luck,
+    stats.symbolMult,
+    stats.patternMult,
+    stats.activeTraits,
+    ownedCharms,
+    recordCareerStats,
   ]);
 
   const handleSelectFeaturedDeity = useCallback((id: TraitId) => {
@@ -2705,7 +3175,7 @@ export default function App() {
 
   // Keyboard shortcuts
   useEffect(() => {
-    if (phase !== 'PLAYING') return;
+    if (phase !== 'PLAYING' && phase !== 'TITLE_MENU') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
@@ -2716,8 +3186,38 @@ export default function App() {
         return;
       }
 
+      if (phase === 'TITLE_MENU') {
+        if (e.key === 'Escape' && showResetConfirm) {
+          e.preventDefault();
+          setShowResetConfirm(false);
+          return;
+        }
+        if (
+          (e.key === 'a' || e.key === 'A') &&
+          encyclopediaTab === null &&
+          !showTrueVictory &&
+          !showResetConfirm
+        ) {
+          e.preventDefault();
+          setShowAchievements((cur) => !cur);
+        }
+        return;
+      }
+
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (showResetConfirm) {
+          setShowResetConfirm(false);
+          return;
+        }
+        if (showTrueVictory) {
+          setShowTrueVictory(false);
+          return;
+        }
+        if (showAchievements) {
+          setShowAchievements(false);
+          return;
+        }
         if (showTributeModal) {
           setShowTributeModal(false);
           return;
@@ -2730,7 +3230,16 @@ export default function App() {
         return;
       }
 
-      if (encyclopediaTab !== null || showTributeModal || showBlackMarket) return;
+      if (
+        encyclopediaTab !== null ||
+        showAchievements ||
+        showTrueVictory ||
+        showTributeModal ||
+        showBlackMarket ||
+        showResetConfirm
+      ) {
+        return;
+      }
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -2749,6 +3258,8 @@ export default function App() {
         setEncyclopediaTab('rules');
       } else if (e.key === 'g' || e.key === 'G') {
         setEncyclopediaTab('deities');
+      } else if (e.key === 'a' || e.key === 'A') {
+        setShowAchievements(true);
       }
     };
 
@@ -2757,8 +3268,11 @@ export default function App() {
   }, [
     phase,
     encyclopediaTab,
+    showAchievements,
+    showTrueVictory,
     showTributeModal,
     showBlackMarket,
+    showResetConfirm,
     roundInProgress,
     spinsLeft,
     isSpinBusy,
@@ -2767,6 +3281,13 @@ export default function App() {
     handleBuyXp,
     handleRerollShop,
   ]);
+
+  const unlockedAchievementCount = useMemo(
+    () => Object.keys(achievementSave.unlocked).length,
+    [achievementSave.unlocked]
+  );
+  const totalAchievementCount = ACHIEVEMENTS.length;
+  const isTrueVictoryUnlocked = Boolean(achievementSave.unlocked['true_victory_100']);
 
   const ownedCharmIds = useMemo(
     () => ownedCharms.map((o) => o.charmId),
@@ -2792,23 +3313,64 @@ export default function App() {
         <TitleScreen
           onStart={startNewGame}
           onOpenEncyclopedia={() => setEncyclopediaTab('rules')}
+          onOpenAchievements={() => setShowAchievements(true)}
+          onRequestResetProgress={() => setShowResetConfirm(true)}
+          achievementsUnlocked={unlockedAchievementCount}
+          achievementsTotal={totalAchievementCount}
+          isTrueVictory={isTrueVictoryUnlocked}
           bestRun={bestRun}
-          disableKeyboard={encyclopediaTab !== null}
+          disableKeyboard={
+            encyclopediaTab !== null ||
+            showAchievements ||
+            showTrueVictory ||
+            showResetConfirm
+          }
         />
         {encyclopediaTab && (
           <EncyclopediaModal
             initialTab={encyclopediaTab}
+            discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+            awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
             onClose={() => setEncyclopediaTab(null)}
           />
         )}
+        <AchievementsModal
+          isOpen={showAchievements}
+          onClose={() => setShowAchievements(false)}
+          save={achievementSave}
+          onOpenTrueVictory={() => setShowTrueVictory(true)}
+          onRequestResetProgress={() => setShowResetConfirm(true)}
+        />
+        <TrueVictoryModal
+          isOpen={showTrueVictory}
+          onClose={() => setShowTrueVictory(false)}
+          save={achievementSave}
+        />
+        <ResetProgressModal
+          isOpen={showResetConfirm}
+          unlockedAchievements={unlockedAchievementCount}
+          totalAchievements={totalAchievementCount}
+          onConfirm={handleResetAllProgress}
+          onCancel={() => setShowResetConfirm(false)}
+        />
+        <AchievementToastQueue
+          queue={achievementToastQueue}
+          unlockedCount={unlockedAchievementCount}
+          totalCount={totalAchievementCount}
+          onShift={shiftAchievementToast}
+          onOpenAchievements={() => setShowAchievements(true)}
+        />
       </>
     );
   }
 
   const hasOpenModal =
     Boolean(encyclopediaTab) ||
+    showAchievements ||
+    showTrueVictory ||
     showTributeModal ||
     showBlackMarket ||
+    showResetConfirm ||
     phase !== 'PLAYING' ||
     showSixUnlockNotice;
 
@@ -2825,7 +3387,7 @@ export default function App() {
             Hầm Cỏ Bốn Lá
           </span>
           <span className="hidden xl:inline text-xs font-mono-num text-cyan-300/80">
-            {endlessMode ? 'Chế độ Vô Tận' : `Boss ${bossesDefeatedCount}/${TOTAL_BOSSES}`}
+            Boss {bossesDefeatedCount}/{TOTAL_BOSSES}
           </span>
         </div>
 
@@ -2866,7 +3428,7 @@ export default function App() {
                   Vé Ticket ({tickets}T)
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Đơn vị duy nhất để mua Bùa trong Cửa Hàng. Nhận thêm từ gói [3] (+2T), gói [7] (+1T) và trả nợ sớm.
+                  Dùng để mua Bùa trong Cửa Hàng. Nhận thêm từ gói [3] (+2T), gói [7] (+1T) và trả nợ sớm.
                 </p>
               </div>
             }
@@ -2906,10 +3468,10 @@ export default function App() {
                   </p>
                 )}
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  · <strong>Thiếu nợ cuối kỳ:</strong> Trừ thẳng <strong>% Máu</strong> theo <strong>% nợ còn thiếu</strong>. <strong>Khiên</strong> chặn trước sát thương 6-6-6 &amp; Phạt Nợ.
+                  · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ còn thiếu.
                 </p>
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  · <strong>Lời nguyền 6-6-6:</strong> Mất <strong>-{SIX_SIX_SIX_HP_DAMAGE}</strong> (miễn trừ khi Đảo Ngược 6-6-6).
+                  · <strong>6-6-6:</strong> Mất <strong>{SIX_SIX_SIX_HP_DAMAGE} Máu</strong>. <strong>Khiên</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPreview.missingDebt > 0 && (
                   <p className="rounded bg-rose-950/60 border border-rose-500/35 px-2 py-1 text-[11px] font-mono-num text-rose-200">
@@ -3015,6 +3577,23 @@ export default function App() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={() => setShowAchievements(true)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              isTrueVictoryUnlocked
+                ? 'border-amber-300/75 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                : 'border-amber-400/35 bg-[#12141E] text-amber-200 hover:border-amber-300 hover:text-amber-100'
+            }`}
+            title={`Bảng Thành Tựu (${unlockedAchievementCount}/${totalAchievementCount} · ${((unlockedAchievementCount / totalAchievementCount) * 100).toFixed(1)}%) — Phím A`}
+          >
+            <Trophy className="h-3.5 w-3.5 text-amber-300" />
+            <span className="hidden xl:inline">Thành Tựu</span>
+            <span className="font-mono-num text-[11px] text-amber-300">
+              {unlockedAchievementCount}/{totalAchievementCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setEncyclopediaTab('deities')}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               unlockedDeities.length > 0
@@ -3071,11 +3650,21 @@ export default function App() {
           <button
             type="button"
             onClick={startNewGame}
-            className="rounded-lg border border-slate-700 bg-[#0C1420] p-2 text-slate-300 transition-colors hover:border-rose-400/60 hover:text-rose-300 cursor-pointer"
+            className="rounded-lg border border-slate-700 bg-[#0C1420] p-2 text-slate-300 transition-colors hover:border-cyan-400/60 hover:text-cyan-200 cursor-pointer"
             aria-label="Chơi lại ván mới"
             title="Chơi lại ván mới"
           >
             <RotateCcw className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowResetConfirm(true)}
+            className="rounded-lg border border-rose-500/35 bg-[#120A10] p-2 text-rose-300 transition-colors hover:border-rose-400 hover:bg-rose-950/60 hover:text-white cursor-pointer"
+            aria-label="Reset toàn bộ tiến trình chơi"
+            title="Reset toàn bộ tiến trình chơi"
+          >
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -3104,6 +3693,9 @@ export default function App() {
             onOpenDeitiesCodex={() => setEncyclopediaTab('deities')}
             deityProgress={deityProgress}
             unlockedDeities={unlockedDeities}
+            awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
+            pinnedDeityId={pinnedDeityId}
+            onTogglePinDeity={handleTogglePinDeity}
             pulsingTraits={pulsingTraits}
             disabled={isSpinBusy}
           />
@@ -3171,6 +3763,8 @@ export default function App() {
             rerollCost={rerollCost}
             deadline={deadline}
             stats={stats}
+            discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+            awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
             disabled={isSpinBusy}
             onBuyCharm={handleBuyCharm}
             onSellCharm={handleSellCharm}
@@ -3208,6 +3802,7 @@ export default function App() {
           buffs={blackMarketBuffs}
           weapons={contrabandWeapons}
           hasCannon={ownedCharms.some((c) => c.charmId === 'contraband_cannon')}
+          discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
           usedSlots={ownedCharms.length}
           maxSlots={maxSlots}
           disabled={isSpinBusy}
@@ -3225,6 +3820,8 @@ export default function App() {
           currentLevel={level}
           ownedCharmIds={ownedCharmIds}
           ownedAugmentIds={augmentIds}
+          discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+          awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
           deityProgress={deityProgress}
           unlockedDeities={unlockedDeities}
           tributePoints={tributePoints}
@@ -3267,17 +3864,19 @@ export default function App() {
           victory={phase === 'VICTORY'}
           deadlineReached={deadline}
           bossesDefeated={phase === 'VICTORY' ? TOTAL_BOSSES : bossesDefeatedCount}
+          level={level}
           totalSpins={totalSpins}
           highestSingleSpin={highestSingleSpin}
           jackpotsHit={jackpotsHit}
           sixSixSixCount={sixSixSixCount}
           finalHp={hp}
           maxHp={maxHp}
+          ownedCharms={ownedCharms}
+          activeTraits={stats.activeTraits}
+          augmentIds={augmentIds}
+          unlockedDeities={unlockedDeities}
           gameOverDetails={gameOverDetails}
           onRestart={startNewGame}
-          onContinueEndless={
-            phase === 'VICTORY' ? handleContinueEndless : undefined
-          }
         />
       )}
 
@@ -3411,6 +4010,35 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Achievements Gallery, True Victory 100% Celebration & Top-Down FIFO Toast Queue */}
+      <AchievementsModal
+        isOpen={showAchievements}
+        onClose={() => setShowAchievements(false)}
+        save={achievementSave}
+        onOpenTrueVictory={() => setShowTrueVictory(true)}
+        onRequestResetProgress={() => setShowResetConfirm(true)}
+      />
+      <TrueVictoryModal
+        isOpen={showTrueVictory}
+        onClose={() => setShowTrueVictory(false)}
+        save={achievementSave}
+      />
+      <ResetProgressModal
+        isOpen={showResetConfirm}
+        unlockedAchievements={unlockedAchievementCount}
+        totalAchievements={totalAchievementCount}
+        onConfirm={handleResetAllProgress}
+        onCancel={() => setShowResetConfirm(false)}
+      />
+      <AchievementToastQueue
+        queue={achievementToastQueue}
+        unlockedCount={unlockedAchievementCount}
+        totalCount={totalAchievementCount}
+        paused={Boolean(deityAwakenBanner)}
+        onShift={shiftAchievementToast}
+        onOpenAchievements={() => setShowAchievements(true)}
+      />
     </div>
   );
 }

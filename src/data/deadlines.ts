@@ -124,7 +124,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 10,
     modifierType: 'six_surge',
     modifierPower: 3.0,
-    mechanicSummary: 'Khởi nguyên Tam Lục. Từ Kỳ hạn 10 trở đi Số 6 chính thức xuất hiện (gốc 2.0%), và Boss này tăng thêm +3.0% tỉ lệ Số 6 tại 3 ô giữa',
+    mechanicSummary: 'Mở khóa Số 6 (gốc 2.0% từ Kỳ hạn 10) và tăng thêm +3.0% tỉ lệ Số 6 tại 3 ô giữa.',
     rewardTickets: 2,
     rewardXp: 4,
     accentHex: '#F43F5E',
@@ -832,28 +832,8 @@ export function getDeadlineConfig(deadline: number): DeadlineConfig {
   const cost3Spins = Math.round(unitSpinCost * 3);
   const cost7Spins = Math.round(unitSpinCost * 7);
 
-  let boss: BossDef | null = BOSS_BY_DEADLINE[deadline] ?? null;
-  // Fallback Vô tận
-  if (!boss && deadline > FINAL_CAMPAIGN_DEADLINE) {
-    boss = {
-      index: 99,
-      id: 'endless_boss',
-      name: 'Bóng Ma Vô Tận',
-      title: `Vô Tận · Kỳ Hạn ${deadline}`,
-      deadline,
-      modifierType: 'eclipse_sovereign',
-      modifierPower: 1,
-      mechanicSummary: 'Chế độ Vô Tận: Trừng phạt ngẫu nhiên mỗi hiệp.',
-      rewardTickets: 10,
-      rewardXp: 15,
-      accentHex: '#DC2626',
-    };
-  }
-
-  const grantAugmentAfter =
-    deadline <= FINAL_CAMPAIGN_DEADLINE
-      ? AUGMENT_DEADLINES.has(deadline)
-      : (deadline - FINAL_CAMPAIGN_DEADLINE) % 4 === 0;
+  const boss: BossDef | null = BOSS_BY_DEADLINE[deadline] ?? null;
+  const grantAugmentAfter = AUGMENT_DEADLINES.has(deadline);
 
   return {
     deadline,

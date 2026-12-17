@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
 import { RARITY_META, TRIBUTE_TIERS } from '../data/charms';
 import { getLevelConfig, MAX_LEVEL } from '../data/deadlines';
-import { DEITIES, DEITY_LIST, evaluateDeityQuestStatus } from '../data/deities';
+import { DEITIES, evaluateDeityQuestStatus, maskDeityNamesInText } from '../data/deities';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
+import { TRAITS } from '../data/traits';
 import { formatMoney, TOTAL_UNIQUE_CHARMS_BY_TRAIT } from '../engine/slotEngine';
 import {
   ActiveTraitState,
@@ -16,7 +17,7 @@ import {
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { HologramAnchor } from './HologramPopover';
-import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers } from 'lucide-react';
+import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff } from 'lucide-react';
 
 interface LeftRailProps {
   level: number;
@@ -39,6 +40,9 @@ interface LeftRailProps {
   onOpenDeitiesCodex: () => void;
   deityProgress: DeityProgress;
   unlockedDeities: TraitId[];
+  awakenedDeityIds?: string[];
+  pinnedDeityId?: TraitId | null;
+  onTogglePinDeity?: (traitId: TraitId) => void;
   pulsingTraits?: Partial<Record<TraitId, number>>;
   disabled: boolean;
 }
@@ -74,9 +78,16 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   onOpenDeitiesCodex,
   deityProgress,
   unlockedDeities,
+  awakenedDeityIds = [],
+  pinnedDeityId = null,
+  onTogglePinDeity,
   pulsingTraits = {},
   disabled,
 }) => {
+  const awakenedDeitySet = useMemo(
+    () => new Set([...awakenedDeityIds, ...unlockedDeities]),
+    [awakenedDeityIds, unlockedDeities]
+  );
   const levelCfg = getLevelConfig(level);
   const nextLevelCfg = level < MAX_LEVEL ? getLevelConfig(level + 1) : null;
   const isMaxLevel = level >= MAX_LEVEL;
@@ -390,7 +401,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     Hòm Phúc Lộc ({tributePoints} điểm · Chuỗi {Math.min(5, tributeStreak)}/5)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Lối chơi <strong>Tham lam – Đánh chậm</strong>: kéo sang Hiệp 2 (+35%) &amp; Hiệp 3 (+80%) để cày điểm, giữ hòm nuôi Chuỗi &amp; Hào Quang, rồi <strong>Đập Toàn Phần</strong>.
+                    Điểm tăng thêm ở <strong>Hiệp 2 (+35%)</strong> và <strong>Hiệp 3 (+80%)</strong>. Giữ điểm tích <strong>Chuỗi &amp; Hào Quang</strong>; Đập Hòm tiêu thụ toàn bộ điểm.
                   </p>
                   <div className="font-mono-num text-[11px] text-amber-300">
                     Hào Quang: +{stats.tributeHoardSymBonus.toFixed(2)}× KH · +{stats.tributeHoardPatBonus.toFixed(2)}× Pat
@@ -464,7 +475,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     Kho Ngoại Binh ({blackCoins} HHĐ)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Lối chơi <strong>Tốc chiến – Săn Boss</strong>: trả sớm &amp; hạ Boss gom HHĐ, nạp <strong>Vũ Khí Phá Boss</strong> tức thì hoặc mua Hàng Lậu rủi ro cao.
+                    Nhận Huy Hiệu Đen khi trả nợ sớm hoặc hạ Boss để nạp <strong>Vũ Khí Tác Chiến</strong> hoặc mua <strong>Hàng Lậu Vĩnh Viễn</strong>.
                   </p>
                   {(stats.contrabandRoundOverdrive ||
                     stats.contrabandBossBreaker ||
@@ -574,6 +585,30 @@ export const LeftRail: React.FC<LeftRailProps> = ({
           </div>
         </div>
 
+        {/* Active Pinned Target Deity Banner (Anti-Accidental Summon Guard) */}
+        {unlockedDeities.length === 0 && pinnedDeityId && (
+          <div className="mb-1.5 flex items-center justify-between gap-2 rounded-md border border-amber-400/45 bg-amber-950/35 px-2 py-1 text-[10px]">
+            <span className="truncate text-amber-200">
+              <strong className="text-amber-300">Ghim Thần:</strong>{' '}
+              {awakenedDeitySet.has(pinnedDeityId)
+                ? DEITIES[pinnedDeityId].name
+                : `??? (Tộc ${TRAITS[pinnedDeityId].name})`}{' '}
+              (chỉ triệu hồi Thần này)
+            </span>
+            {onTogglePinDeity && (
+              <button
+                type="button"
+                onClick={() => onTogglePinDeity(pinnedDeityId)}
+                className="inline-flex items-center gap-0.5 text-amber-300 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                title="Bỏ ghim Thần mục tiêu"
+              >
+                <PinOff className="h-3 w-3" />
+                <span>Bỏ</span>
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="vault-scroll flex-1 space-y-1.5 overflow-y-auto pt-5 pb-3 px-2 -mx-2">
           {visibleTraits.length === 0 ? (
             <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-lg border border-dashed border-cyan-500/20 bg-[#070D16] px-4 py-5 text-center">
@@ -584,7 +619,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                 Chưa có Tộc / Hệ nào trên kệ
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                Mua Bùa ở Cửa Hàng bên phải. Rê chuột vào từng Tộc để xem Hologram chi tiết.
+                Tộc và Hệ sẽ xuất hiện khi trang bị Bùa.
               </p>
               <button
                 type="button"
@@ -602,6 +637,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               const isPulsing = Boolean(pulseSeq);
               const deity = DEITIES[item.trait.id];
               const deityUnlocked = unlockedDeities.includes(item.trait.id);
+              const isDeityEverSummoned = deityUnlocked || awakenedDeitySet.has(item.trait.id);
+              const displayDeityName = isDeityEverSummoned ? deity.name : '???';
               const deityQuest = evaluateDeityQuestStatus(item.trait.id, {
                 progress: deityProgress,
                 activeTraits: stats.activeTraits,
@@ -737,7 +774,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                           >
                             {isCapstone ? `★(${bp.count})` : `(${bp.count})`}
                           </span>
-                          {bp.summary}
+                          {maskDeityNamesInText(bp.summary, awakenedDeitySet)}
                         </div>
                       );
                     })}
@@ -757,7 +794,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                         style={{ color: deity.accentHex }}
                       >
                         <Crown className="h-3 w-3 shrink-0" />
-                        <span>Thần: {deity.name}</span>
+                        <span>Thần: {displayDeityName}</span>
                       </span>
                       <span
                         className={`font-mono-num text-[10px] font-bold shrink-0 ${
@@ -780,14 +817,26 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                         <strong>{deity.powerName}:</strong> {deity.powerSummary}
                       </p>
                     ) : unlockedDeities.length >= 1 ? (
-                      <p className="text-[10px] leading-snug text-slate-400">
-                        Ván này đã triệu hồi {DEITIES[unlockedDeities[0]].name} (tối đa 1 Thần/ván).
-                      </p>
+                      <div className="space-y-0.5 text-[10px] leading-snug text-slate-400">
+                        {!isDeityEverSummoned && (
+                          <p className="text-slate-300">
+                            Sức mạnh: <strong className="font-mono-num text-amber-300">?</strong> (Chưa từng triệu hồi)
+                          </p>
+                        )}
+                        <p>
+                          Ván này đã triệu hồi {DEITIES[unlockedDeities[0]].name} (tối đa 1 Thần/ván).
+                        </p>
+                      </div>
                     ) : (
                       <>
                         <p className="text-[10px] leading-snug text-slate-300">
                           {deity.questDescription}
                         </p>
+                        {!isDeityEverSummoned && (
+                          <p className="text-[10px] italic text-slate-400">
+                            Sức mạnh: <strong className="not-italic font-mono-num text-amber-300">?</strong> (Triệu hồi lần đầu để mở khóa)
+                          </p>
+                        )}
                         <div className="h-1 w-full rounded-full bg-black/60 overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all duration-300"
@@ -822,16 +871,18 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                           }
                         : undefined
                     }
-                    className={`rounded-lg border transition-all duration-300 px-2.5 py-2 cursor-help ${
-                      isPulsing ? 'animate-trait-card-activate relative z-20 ' : ''
+                    className={`relative overflow-hidden rounded-lg border transition-all duration-300 px-2.5 py-2 cursor-help ${
+                      isPulsing ? 'animate-trait-card-activate z-20 ' : ''
                     }${
                       deityUnlocked
                         ? 'border-amber-400/75 bg-gradient-to-r from-amber-500/20 via-[#151822] to-[#0F1826] shadow-[0_0_12px_rgba(251,191,36,0.16)]'
-                        : isUnique && isActive
-                          ? 'border-amber-400/65 bg-gradient-to-r from-amber-500/18 to-[#0F1826]'
-                          : isActive
-                            ? 'border-cyan-400/40 bg-[#101C2C] hover:border-cyan-300/70'
-                            : 'border-slate-800 bg-[#0C1420] opacity-80 hover:opacity-100 hover:border-slate-600'
+                        : pinnedDeityId === item.trait.id && unlockedDeities.length === 0
+                          ? 'border-amber-300/70 bg-gradient-to-r from-amber-500/12 to-[#101C2C]'
+                          : isUnique && isActive
+                            ? 'border-amber-400/65 bg-gradient-to-r from-amber-500/18 to-[#0F1826]'
+                            : isActive
+                              ? 'border-cyan-400/40 bg-[#101C2C] hover:border-cyan-300/70'
+                              : 'border-slate-800 bg-[#0C1420] opacity-80 hover:opacity-100 hover:border-slate-600'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -872,6 +923,16 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                                 style={{ color: deity.accentHex }}
                               />
                             )}
+                            {!deityUnlocked &&
+                              unlockedDeities.length === 0 &&
+                              deityPct >= 80 && (
+                                <span
+                                  title={`Nhiệm vụ Thần ${isDeityEverSummoned ? deity.name : `??? (Tộc ${item.trait.name})`} đã đạt ${deityPct}%`}
+                                  className="inline-flex shrink-0 animate-pulse"
+                                >
+                                  <Crown className="h-3.5 w-3.5 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]" />
+                                </span>
+                              )}
                             <span
                               className={`truncate text-xs font-semibold ${
                                 deityUnlocked || (isUnique && isActive)
@@ -934,25 +995,72 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                           </div>
                         </div>
                       </div>
-                      {(() => {
-                        const isCapstoneActive =
-                          item.activeTierIndex === item.trait.breakpoints.length - 1 &&
-                          Boolean(item.trait.breakpoints[item.activeTierIndex]?.capstone);
-                        return (
-                          <span
-                            className={`font-mono-num text-[10px] font-bold shrink-0 ${
-                              isCapstoneActive
-                                ? 'text-amber-300'
-                                : isActive
-                                  ? 'text-emerald-300'
-                                  : 'text-slate-600'
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Target Deity Pin/Lock button to prevent accidentally summoning the wrong God */}
+                        {unlockedDeities.length === 0 && onTogglePinDeity && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onTogglePinDeity(item.trait.id);
+                            }}
+                            title={
+                              pinnedDeityId === item.trait.id
+                                ? `Đang ghim Thần ${isDeityEverSummoned ? deity.name : `??? (Tộc ${item.trait.name})`} — Bấm để bỏ ghim`
+                                : `Ghim Thần ${isDeityEverSummoned ? deity.name : `??? (Tộc ${item.trait.name})`} (chỉ triệu hồi Thần này)`
+                            }
+                            aria-label={`Ghim Thần ${isDeityEverSummoned ? deity.name : `??? (${item.trait.name})`}`}
+                            className={`flex h-5 w-5 items-center justify-center rounded border transition-colors cursor-pointer ${
+                              pinnedDeityId === item.trait.id
+                                ? 'border-amber-300/80 bg-amber-500/25 text-amber-200'
+                                : 'border-slate-700/70 bg-[#080E18] text-slate-500 hover:border-amber-400/50 hover:text-amber-300'
                             }`}
                           >
-                            {isCapstoneActive ? 'MAX ★' : isActive ? 'ACTIVE' : '—'}
-                          </span>
-                        );
-                      })()}
+                            <Pin className="h-2.5 w-2.5" />
+                          </button>
+                        )}
+                        {(() => {
+                          const isCapstoneActive =
+                            item.activeTierIndex === item.trait.breakpoints.length - 1 &&
+                            Boolean(item.trait.breakpoints[item.activeTierIndex]?.capstone);
+                          return (
+                            <span
+                              className={`font-mono-num text-[10px] font-bold shrink-0 ${
+                                isCapstoneActive
+                                  ? 'text-amber-300'
+                                  : isActive
+                                    ? 'text-emerald-300'
+                                    : 'text-slate-600'
+                              }`}
+                            >
+                              {isCapstoneActive ? 'MAX ★' : isActive ? 'ACTIVE' : '—'}
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </div>
+
+                    {/* Ultra-slim 2px Deity Quest Progress Bar along bottom edge */}
+                    {!deityUnlocked &&
+                      unlockedDeities.length === 0 &&
+                      deityQuest.current > 0 && (
+                        <div
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-black/50"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className={`h-full transition-[width] duration-300 ${
+                              deityPct >= 80 ? 'animate-pulse' : ''
+                            }`}
+                            style={{
+                              width: `${deityPct}%`,
+                              backgroundColor:
+                                deityPct >= 80 ? '#FBBF24' : deity.accentHex,
+                            }}
+                          />
+                        </div>
+                      )}
                   </div>
                 </HologramAnchor>
               );

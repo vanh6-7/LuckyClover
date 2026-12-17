@@ -18,6 +18,18 @@ export interface FxBurstLayer {
   accentHex?: string;
 }
 
+export interface FxFloatingText {
+  /** Normalized grid x position in [0..1] across the 5-column reel grid */
+  nx: number;
+  /** Normalized grid y position in [0..1] across the 3-row reel grid */
+  ny: number;
+  text: string;
+  color: string;
+  strokeColor?: string;
+  size?: 'sm' | 'md' | 'lg';
+  delayMs?: number;
+}
+
 export interface FxBurstEvent {
   seq: number;
   cells: PatternCoord[];
@@ -25,6 +37,7 @@ export interface FxBurstEvent {
   deityStyle?: DeityParticleStyle;
   accentHex?: string;
   layers?: FxBurstLayer[];
+  floatingTexts?: FxFloatingText[];
 }
 
 interface SpinFxCanvasProps {
@@ -66,6 +79,19 @@ interface Particle {
   spinSpeed: number;
   swayAmp?: number;
   luminous?: boolean;
+}
+
+interface FloatingTextParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  text: string;
+  color: string;
+  strokeColor: string;
+  fontSize: number;
 }
 
 const COIN_COLORS = ['#FDE047', '#FBBF24', '#F59E0B'];
@@ -613,6 +639,7 @@ function pickDeityParticleVisual(
 export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particle[]>([]);
+  const textsRef = useRef<FloatingTextParticle[]>([]);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
 
@@ -751,9 +778,57 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
       }
 
       list.length = writeIdx;
+
+      const texts = textsRef.current;
+      let writeTextIdx = 0;
+      for (let i = 0; i < texts.length; i++) {
+        const ft = texts[i];
+        ft.life += dt;
+        if (ft.life < 0) {
+          texts[writeTextIdx++] = ft;
+          continue;
+        }
+        if (ft.life >= ft.maxLife) continue;
+
+        ft.x += ft.vx * dt;
+        ft.y += ft.vy * dt;
+        ft.vy *= Math.pow(0.28, dt);
+
+        const p = ft.life / ft.maxLife;
+        const scale =
+          p < 0.14
+            ? 0.62 + (p / 0.14) * 0.54
+            : p < 0.28
+              ? 1.16 - ((p - 0.14) / 0.14) * 0.16
+              : 1;
+        const alpha =
+          p > 0.72
+            ? Math.max(0, 1 - (p - 0.72) / 0.28)
+            : Math.min(1, p / 0.08);
+
+        ctx.save();
+        ctx.translate(Math.round(ft.x), Math.round(ft.y));
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+        ctx.font = `700 ${ft.fontSize}px 'Silkscreen', 'JetBrains Mono', monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(3.5, Math.round(ft.fontSize * 0.28));
+        ctx.strokeStyle = ft.strokeColor;
+        ctx.strokeText(ft.text, 0, 0);
+        ctx.fillStyle = '#05080F';
+        ctx.fillText(ft.text, 1.5, 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, 0, 0);
+        ctx.restore();
+
+        texts[writeTextIdx++] = ft;
+      }
+      texts.length = writeTextIdx;
       ctx.globalAlpha = 1;
 
-      if (list.length > 0) {
+      if (list.length > 0 || texts.length > 0) {
         rafRef.current = window.requestAnimationFrame(tick);
       } else {
         rafRef.current = null;
@@ -902,6 +977,50 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
 
     if (list.length > 300) {
       list.splice(0, list.length - 300);
+    }
+
+    if (burst.floatingTexts && burst.floatingTexts.length > 0) {
+      const texts = textsRef.current;
+      const pad = 16;
+      const innerW = Math.max(120, cw - pad * 2);
+      const innerH = Math.max(90, ch - pad * 2);
+      const compactFont = cw < 420;
+
+      for (const ft of burst.floatingTexts) {
+        const fontSize =
+          ft.size === 'lg'
+            ? compactFont
+              ? 16
+              : 20
+            : ft.size === 'md'
+              ? compactFont
+                ? 13
+                : 15
+              : compactFont
+                ? 11
+                : 13;
+        const rawX = pad + ft.nx * innerW;
+        const rawY = pad + ft.ny * innerH;
+        const clampedX = Math.max(52, Math.min(cw - 52, rawX));
+        const clampedY = Math.max(26, Math.min(ch - 20, rawY));
+
+        texts.push({
+          x: clampedX,
+          y: clampedY,
+          vx: (Math.random() - 0.5) * 10,
+          vy: ft.size === 'lg' ? -58 : -50,
+          life: ft.delayMs ? -(ft.delayMs / 1000) : 0,
+          maxLife: ft.size === 'lg' ? 1.25 : 1.05,
+          text: ft.text,
+          color: ft.color,
+          strokeColor: ft.strokeColor ?? '#090D16',
+          fontSize,
+        });
+      }
+
+      if (texts.length > 24) {
+        texts.splice(0, texts.length - 24);
+      }
     }
 
     ensureLoop();

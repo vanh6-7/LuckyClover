@@ -149,7 +149,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   ambush: {
     id: 'ambush',
     name: 'Phục Kích',
-    tagline: 'Lối chơi Chờ Thời — tích chuỗi quay trượt để tung 1 cú nổ hủy diệt',
+    tagline: 'Tích chuỗi quay trượt để bùng nổ ở lượt trúng tiếp theo',
     accentHex: '#FB923C',
     breakpoints: [
       { count: 2, summary: '+1.10× K.hiệu · +0.88× Pattern · Mỗi lượt trượt +10 May Mắn & +1.0× bùng nổ cho lượt trúng kế tiếp' },

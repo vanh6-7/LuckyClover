@@ -3,12 +3,17 @@ import { TOTAL_BOSSES } from '../data/deadlines';
 import { formatMoney } from '../engine/slotEngine';
 import { BestRunRecord } from '../types/game';
 import { CoinPhiIcon, SymbolSvg } from './SymbolIcons';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Crown, Trash2, Trophy } from 'lucide-react';
 import backdropUrl from '../assets/images/title_vault_backdrop_1797299004104.jpg';
 
 interface TitleScreenProps {
   onStart: () => void;
   onOpenEncyclopedia: () => void;
+  onOpenAchievements: () => void;
+  onRequestResetProgress?: () => void;
+  achievementsUnlocked: number;
+  achievementsTotal: number;
+  isTrueVictory: boolean;
   bestRun: BestRunRecord;
   disableKeyboard?: boolean;
 }
@@ -16,9 +21,19 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onOpenEncyclopedia,
+  onOpenAchievements,
+  onRequestResetProgress,
+  achievementsUnlocked,
+  achievementsTotal,
+  isTrueVictory,
   bestRun,
   disableKeyboard = false,
 }) => {
+  const achievementPct =
+    achievementsTotal > 0
+      ? ((achievementsUnlocked / achievementsTotal) * 100).toFixed(1)
+      : '0.0';
+
   useEffect(() => {
     if (disableKeyboard) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -80,6 +95,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span>Chiến Thuật Tộc Hệ</span>
             <span aria-hidden="true">·</span>
             <span>Bùa & Lõi Công Nghệ</span>
+            {isTrueVictory && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-mono-num font-bold text-amber-300">
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>100% CHIẾN THẮNG THẬT SỰ</span>
+                </span>
+              </>
+            )}
           </div>
           {bestRun.highestDeadline > 0 && (
             <div className="hidden sm:flex items-center gap-3 font-mono-num text-amber-300">
@@ -96,7 +120,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         {/* Center-Left Hero Title Lockup + Primary CTA */}
-        <div className="max-w-xl">
+        <div className="max-w-2xl">
           <div className="mb-4 flex items-center gap-3">
             <div className="h-px w-12 bg-gradient-to-r from-transparent to-cyan-400/80" />
             <SymbolSvg symbolId="clover" className="h-7 w-7" />
@@ -112,14 +136,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             Khế Ước Hầm Sâu · Cỗ Máy Quay Định Mệnh
           </p>
 
-          <p className="mt-5 text-[15px] leading-relaxed text-slate-300 max-w-lg mb-3.5">
-            Bị giam cầm dưới căn hầm ngầm neon với <strong className="text-rose-300">100 Máu</strong> sinh lực, thứ duy nhất đứng giữa bạn và khoản nợ chết người là cỗ máy quay 3D 3×5. Gạt cần cơ khí, xoay chuyển vận may bằng Bùa kỳ dị, kích hoạt sức mạnh các Tộc Hệ và đánh bại {TOTAL_BOSSES} kẻ gác ngục.
-          </p>
-          <p className="text-xs leading-relaxed text-slate-400 max-w-lg mb-8">
-            Thiếu nợ cuối kỳ trừ thẳng % Máu tương ứng · Trúng 6-6-6 mất 13 Máu · Rê chuột để xem chiếu Hologram mọi chỉ số · Mở khóa Kho Ngoại Binh, Hòm Phúc Lộc, Ban Phước.
+          <p className="mt-5 text-[15px] leading-relaxed text-slate-300 max-w-lg mb-8">
+            Mắc kẹt dưới căn hầm neon với món nợ chất chồng và cỗ máy quay 3×5. Thu thập Bùa, đánh thức các Tộc Hệ và vượt qua {TOTAL_BOSSES} kẻ gác ngục trước khi cạn sinh lực.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onStart}
@@ -137,6 +158,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <BookOpen className="h-4 w-4 text-amber-300" />
               <span>Bách Khoa Toàn Thư</span>
             </button>
+
+            <button
+              type="button"
+              onClick={onOpenAchievements}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3.5 text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                isTrueVictory
+                  ? 'border-amber-300/70 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                  : 'border-amber-400/35 bg-[#0B121D]/85 text-amber-100 hover:border-amber-300 hover:bg-[#151A26]'
+              }`}
+            >
+              <Trophy className="h-4 w-4 text-amber-300" />
+              <span>Thành Tựu</span>
+              <span className="font-mono-num text-xs text-amber-300/95">
+                {achievementsUnlocked}/{achievementsTotal} ({achievementPct}%)
+              </span>
+            </button>
+
+            {onRequestResetProgress && (
+              <button
+                type="button"
+                onClick={onRequestResetProgress}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/35 bg-[#120A10]/85 px-4 py-3.5 text-sm font-medium text-rose-200 transition-colors duration-150 hover:border-rose-400 hover:bg-rose-950/60 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                title="Xóa sạch toàn bộ thành tựu, kỷ lục và dữ liệu mở khóa để chơi lại từ đầu"
+              >
+                <Trash2 className="h-4 w-4 text-rose-400" />
+                <span>Reset Tiến Trình</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -154,8 +203,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span>P: Mẫu hình</span>
             <span aria-hidden="true">·</span>
             <span>E: Bách khoa</span>
+            <span aria-hidden="true">·</span>
+            <span>A: Thành tựu</span>
           </div>
-          <span className="text-slate-500">Kỷ lục cá nhân tự động lưu trên trình duyệt</span>
+          <span className="text-slate-500">Hầm Cỏ Bốn Lá</span>
         </div>
       </div>
     </div>

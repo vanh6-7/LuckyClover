@@ -8,7 +8,6 @@ import {
 } from '../data/deadlines';
 import { DEITIES } from '../data/deities';
 import {
-  INITIAL_MAX_HP,
   SIX_SIX_SIX_HP_DAMAGE,
   calculateUnpaidDebtHpLoss,
   formatMoney,
@@ -34,6 +33,7 @@ import {
   FxBurstEvent,
   FxBurstIntensity,
   FxBurstLayer,
+  FxFloatingText,
 } from './SpinFxCanvas';
 import {
   Zap,
@@ -391,7 +391,7 @@ const AnimatedDebtBar: React.FC<{
 };
 
 /**
- * Vital HP Gauge with delayed damage-drain trail, numeric counter, and non-hue-only status text
+ * Vital HP Gauge with delayed damage-drain trail, 30%/50% threshold ticks, debt forecast slice, and Shield bar
  */
 const AnimatedHpBar: React.FC<{
   hp: number;
@@ -399,7 +399,24 @@ const AnimatedHpBar: React.FC<{
   shield: number;
   maxShield: number;
   hpDamageFx: HpDamageFxInfo | null;
-}> = ({ hp, maxHp, shield, maxShield, hpDamageFx }) => {
+  incomingPenalty?: {
+    hpLoss: number;
+    shieldAbsorbed: number;
+    remainingHp: number;
+    remainingShield: number;
+  } | null;
+  showDebtForecast?: boolean;
+  bloodfuryActive?: boolean;
+}> = ({
+  hp,
+  maxHp,
+  shield,
+  maxShield,
+  hpDamageFx,
+  incomingPenalty = null,
+  showDebtForecast = false,
+  bloodfuryActive = false,
+}) => {
   const [trailPct, setTrailPct] = useState(() =>
     maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0
   );
@@ -412,6 +429,26 @@ const AnimatedHpBar: React.FC<{
   const isFullShieldBlock = Boolean(
     hpDamageFx && hpDamageFx.amount === 0 && (hpDamageFx.shieldAbsorbed ?? 0) > 0
   );
+
+  const hasHpForecast = Boolean(
+    showDebtForecast && incomingPenalty && incomingPenalty.hpLoss > 0 && maxHp > 0
+  );
+  const projectedHpPct = hasHpForecast && incomingPenalty
+    ? Math.max(0, Math.min(currentPct, (incomingPenalty.remainingHp / maxHp) * 100))
+    : currentPct;
+  const forecastHpLossPct = Math.max(0, currentPct - projectedHpPct);
+
+  const hasShieldForecast = Boolean(
+    showDebtForecast &&
+      incomingPenalty &&
+      incomingPenalty.shieldAbsorbed > 0 &&
+      shield > 0 &&
+      maxShield > 0
+  );
+  const projectedShieldPct = hasShieldForecast && incomingPenalty
+    ? Math.max(0, Math.min(shieldPct, (incomingPenalty.remainingShield / maxShield) * 100))
+    : shieldPct;
+  const forecastShieldLossPct = Math.max(0, shieldPct - projectedShieldPct);
 
   useEffect(() => {
     if (currentPct >= trailPct) {
@@ -479,6 +516,15 @@ const AnimatedHpBar: React.FC<{
                 : `-${hpDamageFx.amount}`}
             </span>
           )}
+          {!hpDamageFx && (hasHpForecast || hasShieldForecast) && incomingPenalty && (
+            <span className="rounded border border-rose-400/65 bg-rose-950/90 px-1 py-px text-[9px] font-black text-rose-200 animate-debt-forecast-pulse">
+              {incomingPenalty.hpLoss > 0
+                ? incomingPenalty.remainingHp <= 0
+                  ? `-${incomingPenalty.hpLoss} 💀`
+                  : `-${incomingPenalty.hpLoss}`
+                : `-${incomingPenalty.shieldAbsorbed} 🛡️`}
+            </span>
+          )}
           <span className={`text-sm sm:text-base tabular-nums ${textCls}`}>
             {hp}/{maxHp}
           </span>
@@ -497,11 +543,13 @@ const AnimatedHpBar: React.FC<{
             ? isFullShieldBlock
               ? 'border-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.75)]'
               : 'border-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.75)]'
-            : shield > 0
-              ? 'border-cyan-400/55 shadow-[0_0_10px_rgba(34,211,238,0.25)]'
-              : status.tier === 'critical'
-                ? 'border-rose-500/70'
-                : 'border-rose-500/35'
+            : hasHpForecast
+              ? 'border-rose-400/80 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
+              : shield > 0
+                ? 'border-cyan-400/55 shadow-[0_0_10px_rgba(34,211,238,0.25)]'
+                : status.tier === 'critical'
+                  ? 'border-rose-500/70'
+                  : 'border-rose-500/35'
         }`}
       >
         {/* Delayed white-amber damage drain trail */}
@@ -523,11 +571,26 @@ const AnimatedHpBar: React.FC<{
                 : '0 0 10px rgba(244,63,94,0.45)',
           }}
         />
+        {/* Slay the Spire / Darkest Dungeon-style Debt Damage Forecast slice on HP bar */}
+        {hasHpForecast && forecastHpLossPct > 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0.5 z-10 rounded-r-full border-l border-amber-200/90 animate-debt-forecast-pulse"
+            style={{
+              left: `calc(${projectedHpPct.toFixed(2)}% + 1px)`,
+              width: `calc(${forecastHpLossPct.toFixed(2)}% - 3px)`,
+              minWidth: '4px',
+              background:
+                'repeating-linear-gradient(-45deg, rgba(254,240,138,0.92) 0px, rgba(254,240,138,0.92) 3px, rgba(225,29,72,0.95) 3px, rgba(225,29,72,0.95) 6px)',
+              boxShadow: '0 0 10px rgba(251,191,36,0.75)',
+            }}
+          />
+        )}
         {/* Cyan Aegis Shield Top Overlay Band */}
         {shieldPct > 0 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0.5 h-[4px] rounded-full transition-[width] duration-250 ease-out"
+            className="pointer-events-none absolute top-0 left-0.5 z-10 h-[4px] rounded-full transition-[width] duration-250 ease-out"
             style={{
               width: `calc(${shieldPct.toFixed(2)}% - 4px)`,
               background: 'linear-gradient(90deg, #06B6D4, #38BDF8, #CFFAFE)',
@@ -535,6 +598,33 @@ const AnimatedHpBar: React.FC<{
             }}
           />
         )}
+        {/* Shield shatter forecast slice when debt will break shield */}
+        {hasShieldForecast && forecastShieldLossPct > 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 z-20 h-[4px] rounded-r-full animate-debt-forecast-pulse"
+            style={{
+              left: `calc(${projectedShieldPct.toFixed(2)}% + 1px)`,
+              width: `calc(${Math.max(2, forecastShieldLossPct).toFixed(2)}% - 3px)`,
+              minWidth: '4px',
+              background: 'linear-gradient(90deg, #FDE047, #FB7185)',
+              boxShadow: '0 0 8px rgba(253,224,71,0.95)',
+            }}
+          />
+        )}
+        {/* Crisp 30% (Nguy Kịch) & 50% (Cuồng Huyết) Threshold Ticks */}
+        <span
+          aria-hidden="true"
+          title="Ngưỡng Nguy Kịch (30% HP)"
+          className="pointer-events-none absolute inset-y-0 left-[30%] z-20 w-[1.5px] -translate-x-1/2 bg-rose-200/80 shadow-[0_0_4px_rgba(0,0,0,0.95)]"
+        />
+        <span
+          aria-hidden="true"
+          title="Ngưỡng Cuồng Huyết (50% HP)"
+          className={`pointer-events-none absolute inset-y-0 left-[50%] z-20 w-[1.5px] -translate-x-1/2 shadow-[0_0_4px_rgba(0,0,0,0.95)] ${
+            bloodfuryActive ? 'bg-amber-300/95' : 'bg-white/55'
+          }`}
+        />
       </div>
     </div>
   );
@@ -998,14 +1088,45 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     ledgerFlash,
   ]);
 
-  // ── Canvas Particle Burst Synchronization (staged: Transform steps FIRST, then Scoring!) ──
+  // ── Canvas Particle Burst & 60fps Floating Combat Text Synchronization ──
   const burstSeqRef = useRef(0);
   const [fxBurst, setFxBurst] = useState<FxBurstEvent | null>(null);
   const lastTransformBurstRef = useRef<{ result: SpinResult; stepIdx: number } | null>(null);
   const lastFiredResultRef = useRef<SpinResult | null>(null);
+  const lastSettledFxResultRef = useRef<SpinResult | null>(null);
+
+  const [taxChipFx, setTaxChipFx] = useState<{ seq: number; amount: number } | null>(null);
+  const taxChipSeqRef = useRef(0);
+  const lastTaxResultRef = useRef<SpinResult | null>(null);
+
+  useEffect(() => {
+    if (isSpinning || !lastResult || spinFxStage !== 'settled') return;
+    if (lastTaxResultRef.current === lastResult) return;
+    lastTaxResultRef.current = lastResult;
+    if (lastResult.taxDeducted > 0) {
+      taxChipSeqRef.current += 1;
+      const nextSeq = taxChipSeqRef.current;
+      setTaxChipFx({ seq: nextSeq, amount: lastResult.taxDeducted });
+      const t = window.setTimeout(() => {
+        setTaxChipFx((prev) => (prev && prev.seq === nextSeq ? null : prev));
+      }, 1350);
+      return () => window.clearTimeout(t);
+    }
+  }, [isSpinning, lastResult, spinFxStage]);
 
   useEffect(() => {
     if (isSpinning || !lastResult) return;
+
+    const getCellsCentroid = (cells: PatternCoord[]) => {
+      if (cells.length === 0) return { nx: 0.5, ny: 0.5 };
+      let sumC = 0;
+      let sumR = 0;
+      for (const c of cells) {
+        sumC += (c.col + 0.5) / 5;
+        sumR += (c.row + 0.5) / 3;
+      }
+      return { nx: sumC / cells.length, ny: sumR / cells.length };
+    };
 
     // Stage 1: Pre-Scoring Deity & Doomsday Dice Particle Explosion on symbol morph (per beat!)
     if (
@@ -1065,6 +1186,47 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     if (lastResult.triggered666 && lastFiredResultRef.current !== lastResult) {
       lastFiredResultRef.current = lastResult;
       burstSeqRef.current += 1;
+      const floatingTexts: FxFloatingText[] = [];
+      if (lastResult.reversed666) {
+        floatingTexts.push({
+          nx: 0.5,
+          ny: 0.42,
+          text: 'ĐẢO NGƯỢC 6-6-6!',
+          color: '#34D399',
+          strokeColor: '#022C22',
+          size: 'lg',
+        });
+        if (lastResult.sixBonusPayout > 0) {
+          floatingTexts.push({
+            nx: 0.5,
+            ny: 0.58,
+            text: `+${formatMoney(lastResult.sixBonusPayout)} Φ`,
+            color: '#FDE047',
+            strokeColor: '#422006',
+            size: 'md',
+            delayMs: 120,
+          });
+        }
+      } else if ((lastResult.sixHpDamage ?? 0) > 0) {
+        floatingTexts.push({
+          nx: 0.5,
+          ny: 0.46,
+          text: `-${lastResult.sixHpDamage} MÁU`,
+          color: '#FB7185',
+          strokeColor: '#4C0519',
+          size: 'lg',
+        });
+      } else {
+        floatingTexts.push({
+          nx: 0.5,
+          ny: 0.46,
+          text: 'KHIÊN CHẶN 6-6-6!',
+          color: '#22D3EE',
+          strokeColor: '#083344',
+          size: 'md',
+        });
+      }
+
       setFxBurst({
         seq: burstSeqRef.current,
         cells: [
@@ -1073,12 +1235,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           { row: 1, col: 3 },
         ],
         intensity: lastResult.reversed666 ? 'reversed666' : '666',
+        floatingTexts,
       });
       return;
     }
 
-    // Stage 2B: Sequential match pop-off coin/star fountains
+    // Stage 2B: Sequential match pop-off coin/star fountains + 60fps floating payout text
     if (
+      spinFxStage === 'scoring' &&
       highlightedMatchIndex >= 0 &&
       highlightedMatchIndex < lastResult.matches.length
     ) {
@@ -1095,12 +1259,89 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       ) {
         intensity = 'big';
       }
+
+      const { nx, ny } = getCellsCentroid(m.cells);
+      const floatingTexts: FxFloatingText[] = [
+        {
+          nx,
+          ny: Math.max(0.2, ny - 0.04),
+          text: `+${formatMoney(m.payout)} Φ`,
+          color:
+            intensity === 'jackpot'
+              ? '#FEF08A'
+              : intensity === 'big'
+                ? '#FBBF24'
+                : '#67E8F9',
+          strokeColor: '#070B12',
+          size: intensity === 'jackpot' ? 'lg' : 'md',
+        },
+      ];
+
+      if (
+        highlightedMatchIndex === 0 &&
+        lastResult.fortuneMultiplier &&
+        lastResult.fortuneMultiplier > 1
+      ) {
+        floatingTexts.push({
+          nx,
+          ny: Math.min(0.84, ny + 0.14),
+          text: `CRIT ×${lastResult.fortuneMultiplier.toFixed(1).replace(/\.0$/, '')}!`,
+          color: '#F472B6',
+          strokeColor: '#500724',
+          size: 'md',
+          delayMs: 95,
+        });
+      }
+
       burstSeqRef.current += 1;
       setFxBurst({
         seq: burstSeqRef.current,
         cells: m.cells,
         intensity,
+        floatingTexts,
       });
+      return;
+    }
+
+    // Stage 2C: Spin-settled Shield / HP Heal floating combat text
+    if (spinFxStage === 'settled' && lastSettledFxResultRef.current !== lastResult) {
+      lastSettledFxResultRef.current = lastResult;
+      const settledFloats: FxFloatingText[] = [];
+      const shieldGain = lastResult.shieldGained ?? 0;
+      const healGain = lastResult.hpHealed ?? 0;
+
+      if (shieldGain > 0) {
+        settledFloats.push({
+          nx: healGain > 0 ? 0.34 : 0.5,
+          ny: 0.38,
+          text: `+${shieldGain} KHIÊN`,
+          color: '#22D3EE',
+          strokeColor: '#083344',
+          size: 'md',
+        });
+      }
+      if (healGain > 0) {
+        settledFloats.push({
+          nx: shieldGain > 0 ? 0.66 : 0.5,
+          ny: 0.38,
+          text: `+${healGain} MÁU`,
+          color: '#4ADE80',
+          strokeColor: '#052E16',
+          size: 'md',
+          delayMs: shieldGain > 0 ? 110 : 0,
+        });
+      }
+
+      if (settledFloats.length > 0) {
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: [{ row: 1, col: 2 }],
+          intensity: 'deity',
+          deityStyle: shieldGain > 0 ? 'aegis_bulwark' : 'vine_sprout',
+          floatingTexts: settledFloats,
+        });
+      }
     }
   }, [
     isSpinning,
@@ -1262,7 +1503,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         </div>
       </div>
       <p className="text-[11px] leading-relaxed text-slate-300">
-        Nhận ngay <strong className="text-emerald-300">+2 Ticket</strong> để xoay shop nhanh hơn. Tốn ít Xu, tối ưu cho lối chơi trả nợ sớm.
+        Nhận ngay <strong className="text-emerald-300">+2 Ticket</strong> khi bắt đầu hiệp.
       </p>
       <div className="flex items-center justify-between text-[10px] text-cyan-300/90 border-t border-cyan-400/15 pt-1.5">
         <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
@@ -1303,7 +1544,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         </div>
       </div>
       <p className="text-[11px] leading-relaxed text-slate-300">
-        Tối đa hóa số lượt quay mỗi hiệp để tích chuỗi <strong className="text-cyan-300">Phục Kích</strong>, điểm <strong className="text-amber-300">Phúc Lộc</strong> và săn Mẫu Hình lớn.
+        Nhận ngay <strong className="text-emerald-300">+1 Ticket</strong> với nhiều lượt quay hơn trong hiệp.
       </p>
       <div className="flex items-center justify-between text-[10px] text-amber-300/90 border-t border-amber-400/15 pt-1.5">
         <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
@@ -1334,7 +1575,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         </p>
       ) : redButtonDetails.length === 0 ? (
         <p className="text-[11px] text-slate-300">
-          Chưa đeo Bùa có kỹ năng Nút Đỏ. Mua các Bùa mang biểu tượng sét đỏ trong Cửa Hàng để nạp năng lượng kích nổ.
+          Chưa trang bị Bùa có kỹ năng Nút Đỏ.
         </p>
       ) : (
         <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
@@ -1506,9 +1747,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     <p className="text-[11px] leading-relaxed text-slate-200">
                       {nextBoss.mechanicSummary}
                     </p>
-                    <p className="text-[10px] text-amber-300/85 border-t border-amber-400/15 pt-1">
-                      Mẹo: Có thể bán bùa bị khắc chế (hoàn ~72% Ticket) để xoay bài trước khi gặp Boss này.
-                    </p>
                   </div>
                 }
               >
@@ -1634,11 +1872,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 )}
 
                 <p className="text-[11px] leading-relaxed text-slate-200">
-                  · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ thiếu. <strong>Khiên</strong> chặn sát thương 6-6-6 &amp; Phạt Nợ trước khi trừ Máu.
+                  · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ còn thiếu.
                 </p>
                 <p className="text-[11px] leading-relaxed text-slate-200">
-                  · <strong>Lời nguyền 6-6-6:</strong> Mất{' '}
-                  <strong className="text-rose-300">-{SIX_SIX_SIX_HP_DAMAGE}</strong> (chưa tính Giảm ST / Khiên). Khởi đầu {INITIAL_MAX_HP} HP.
+                  · <strong>6-6-6:</strong> Mất <strong className="text-rose-300">{SIX_SIX_SIX_HP_DAMAGE} Máu</strong>. <strong>Khiên</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPenalty.missingDebt > 0 ? (
                   <div className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 py-1.5 font-mono-num text-[11px] text-rose-200">
@@ -1663,6 +1900,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 shield={shield}
                 maxShield={stats.maxShield}
                 hpDamageFx={hpDamageFx}
+                incomingPenalty={unpaidPenalty}
+                showDebtForecast={isOutOfRounds && !canPayDebt}
+                bloodfuryActive={stats.bloodfuryTier > 0}
               />
             </div>
           </HologramAnchor>
@@ -1829,6 +2069,21 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
             />
           )}
 
+          {/* Near-Death (<30% HP) / Active Bloodfury (<=50% HP) Heartbeat Crimson Corner Vignette */}
+          {hp > 0 &&
+            maxHp > 0 &&
+            (hp / maxHp <= 0.3 || (stats.bloodfuryTier > 0 && hp / maxHp <= 0.5)) && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 rounded-2xl animate-critical-heartbeat"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, transparent 58%, rgba(225,29,72,0.24) 84%, rgba(190,18,60,0.48) 100%)',
+                  boxShadow: 'inset 0 0 28px rgba(244,63,94,0.45)',
+                }}
+              />
+            )}
+
           {/* ── 60fps Articulated Vector Deity Hands embracing left & right cabinet flanks ── */}
           {featuredDeity && (
             <DeityHandsOverlay
@@ -1954,6 +2209,25 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   }`}
                 />
                 <CoinPhiIcon className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
+
+                {/* Floating Tax Deduction / Shield Block Feedback Chips beside LED Box */}
+                {taxChipFx && (
+                  <span
+                    key={`led-tax-${taxChipFx.seq}`}
+                    className="pointer-events-none absolute -top-3.5 right-0 z-30 inline-flex items-center gap-0.5 rounded-md border border-rose-400/60 bg-[#2A0B14]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.5)] whitespace-nowrap animate-led-float-chip"
+                  >
+                    -{formatMoney(taxChipFx.amount)} thuế
+                  </span>
+                )}
+                {hpDamageFx && (hpDamageFx.shieldAbsorbed ?? 0) > 0 && (
+                  <span
+                    key={`led-shield-${hpDamageFx.seq}`}
+                    className="pointer-events-none absolute -bottom-3.5 right-0 z-30 inline-flex items-center gap-1 rounded-md border border-cyan-300/75 bg-[#062432]/95 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.6)] whitespace-nowrap animate-led-float-chip"
+                  >
+                    <Shield className="h-2.5 w-2.5 text-cyan-300 fill-cyan-400/35" />
+                    <span>CHẶN {hpDamageFx.shieldAbsorbed}</span>
+                  </span>
+                )}
               </div>
 
               {/* Dynamic Label & Subtext synchronized with slot machine state */}
@@ -2085,7 +2359,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 : 'max-w-[720px] xl:max-w-[800px] 2xl:max-w-[880px]'
             }`}
           >
-            <div className="crt-scanlines relative w-full rounded-2xl border-2 border-cyan-500/40 bg-[#050910] p-2 sm:p-3 shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_28px_rgba(34,211,238,0.15)]">
+            <div
+              className={`crt-scanlines relative w-full rounded-2xl border-2 p-2 sm:p-3 transition-colors duration-300 ${
+                stats.fourHorsemenActive
+                  ? 'border-rose-500/75 ring-1 ring-slate-200/35 bg-[#09070F] shadow-[inset_0_8px_32px_rgba(159,18,57,0.34),inset_0_0_18px_rgba(226,232,240,0.16),0_0_30px_rgba(225,29,72,0.28)]'
+                  : 'border-cyan-500/40 bg-[#050910] shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_28px_rgba(34,211,238,0.15)]'
+              }`}
+            >
+              {stats.fourHorsemenActive && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1.5 right-2.5 z-20 flex items-center gap-1 rounded border border-rose-400/55 bg-[#190A12]/90 px-1.5 py-0.5 font-pixel text-[9px] tracking-widest text-slate-100 shadow-[0_0_10px_rgba(225,29,72,0.45)]"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                  <span>L-MODE</span>
+                  <span className="text-rose-300/90">· CHỈ CHỮ L</span>
+                </div>
+              )}
               <div className="relative grid grid-cols-5 gap-1.5 sm:gap-2.5">
                 {grid.map((rowArr, r) =>
                   rowArr.map((symId, col) => {
@@ -3001,10 +3291,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                           </div>
                           <p className="text-[11px] text-slate-300 leading-relaxed">
                             {unpaidPenalty.isLethal
-                              ? 'Máu sẽ giảm về 0 và kết thúc ván ngay. Hãy thử bán Bùa bên phải để gom đủ Xu trả nợ!'
+                              ? 'Sinh lực sẽ giảm về 0 và kết thúc ván chơi.'
                               : isFinalCampaignUnpaid
-                                ? 'Toàn bộ Xu hiện có được thu để bù nợ. Bạn sẽ giữ nguyên sinh lực còn lại và tái đấu Kỳ hạn 52 với 0 Φ.'
-                                : `Toàn bộ Xu hiện có được thu để bù nợ. Bạn vẫn sống sót bước sang Kỳ hạn ${deadlineConfig.deadline + 1} với 0 Φ (dùng Tín Dụng 0 Φ hoặc bán Bùa để hồi vốn).`}
+                                ? 'Toàn bộ Xu hiện có được thu để bù nợ. Giữ nguyên sinh lực còn lại và tái đấu Kỳ hạn 52 với 0 Φ.'
+                                : `Toàn bộ Xu hiện có được thu để bù nợ, bước sang Kỳ hạn ${deadlineConfig.deadline + 1} với 0 Φ.`}
                           </p>
                         </div>
                       }

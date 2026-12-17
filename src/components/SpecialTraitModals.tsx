@@ -141,10 +141,10 @@ export const TributeModal: React.FC<TributeModalProps> = ({
             <Gift className="h-5 w-5 text-amber-300" />
             <div>
               <h2 className="font-display text-lg font-bold text-amber-100">
-                Hòm Phúc Lộc — Lối Chơi Tham Lam &amp; Đập Hòm Toàn Phần
+                Hòm Phúc Lộc
               </h2>
               <p className="text-xs text-slate-400">
-                Kéo dài sang <strong>Hiệp 2 (+35%)</strong> &amp; <strong>Hiệp 3 (+80%)</strong> để cày Điểm Phúc Lộc, giữ hòm nuôi <strong>Chuỗi &amp; Hào Quang</strong>, rồi Đập Toàn Phần.
+                Điểm tăng thêm ở <strong>Hiệp 2 (+35%)</strong> và <strong>Hiệp 3 (+80%)</strong>. Giữ điểm tích <strong>Chuỗi &amp; Hào Quang</strong>; Đập Hòm tiêu thụ toàn bộ điểm hiện có.
               </p>
             </div>
           </div>
@@ -229,7 +229,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
             </div>
           ) : (
             <div className="text-xs text-slate-300">
-              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mở khóa Hòm Đồng. Hãy tiếp tục quay (đặc biệt Hiệp 2–3) để tích điểm &amp; nuôi Hào Quang.
+              Cần tối thiểu <strong className="font-mono-num text-amber-300">{TRIBUTE_TIERS[0].points} điểm</strong> để mở khóa Hòm Đồng.
             </div>
           )}
 
@@ -362,6 +362,7 @@ interface BlackMarketModalProps {
   hasCannon: boolean;
   usedSlots: number;
   maxSlots: number;
+  discoveredCharmIds?: string[];
   disabled: boolean;
   onBuyItem: (itemId: string) => void;
   onClose: () => void;
@@ -376,10 +377,18 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   hasCannon,
   usedSlots,
   maxSlots,
+  discoveredCharmIds = [],
   disabled,
   onBuyItem,
   onClose,
 }) => {
+  const discoveredCharmSet = React.useMemo(
+    () =>
+      new Set(
+        hasCannon ? [...discoveredCharmIds, 'contraband_cannon'] : discoveredCharmIds
+      ),
+    [discoveredCharmIds, hasCannon]
+  );
   const activeBreakpointNum =
     contrabandTier >= 3 ? 6 : contrabandTier === 2 ? 4 : contrabandTier === 1 ? 2 : 0;
 
@@ -408,6 +417,13 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       item.maxPurchases !== undefined && boughtCount >= item.maxPurchases;
     const needsOpenSlot =
       Boolean(item.charmGrantId) && usedSlots >= maxSlots;
+    const isHiddenCharm = Boolean(
+      item.charmGrantId && !discoveredCharmSet.has(item.charmGrantId)
+    );
+    const displayName = isHiddenCharm ? 'Hàng Lậu Cấm: ???' : item.name;
+    const displayDesc = isHiddenCharm
+      ? '? — Chưa từng sở hữu Bùa này. Mua bằng Huy Hiệu Đen tại Chợ Đen để khám phá công dụng.'
+      : item.description;
     const canBuy =
       !disabled &&
       !tierLocked &&
@@ -434,7 +450,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-sm text-[#FFF2E2]">
-                  {item.name}
+                  {displayName}
                 </span>
                 {isTacticalActive && (
                   <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
@@ -475,7 +491,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
           </div>
 
           <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            {item.description}
+            {displayDesc}
           </p>
         </div>
 
@@ -523,10 +539,10 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             <Anchor className="h-5 w-5 text-orange-400" />
             <div>
               <h2 className="font-display text-lg font-bold text-orange-100">
-                Kho Ngoại Binh — Tốc Chiến Săn Boss &amp; Chợ Đen
+                Kho Ngoại Binh · Chợ Đen
               </h2>
               <p className="text-xs text-slate-400">
-                Trả nợ sớm &amp; hạ Boss để gom <strong>Huy Hiệu Đen (HHĐ)</strong>. Mua <strong>Vũ Khí Phá Boss</strong> tức thì hoặc đánh đổi Thuế/Số 6 lấy <strong>Hàng Lậu Vĩnh Viễn</strong>.
+                Dùng <strong>Huy Hiệu Đen (HHĐ)</strong> từ trả nợ sớm và hạ Boss để nạp <strong>Vũ Khí Tác Chiến</strong> hoặc mua <strong>Hàng Lậu Vĩnh Viễn</strong>.
               </p>
             </div>
           </div>
@@ -606,7 +622,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             <div className="mb-2.5 flex items-center gap-2">
               <Crosshair className="h-4 w-4 text-cyan-400" />
               <h3 className="font-display text-sm font-bold uppercase tracking-wide text-cyan-200">
-                Vũ Khí Tác Chiến — Dùng Ngay Khắc Chế Boss (Tái Mua Mọi Kỳ Hạn)
+                Vũ Khí Tác Chiến (Tái Mua Mọi Kỳ Hạn)
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -619,7 +635,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             <div className="mb-2.5 flex items-center gap-2">
               <Skull className="h-4 w-4 text-orange-400" />
               <h3 className="font-display text-sm font-bold uppercase tracking-wide text-orange-200">
-                Hàng Lậu Vĩnh Viễn — Sức Mạnh Cấm &amp; Đánh Đổi Rủi Ro
+                Hàng Lậu Vĩnh Viễn
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

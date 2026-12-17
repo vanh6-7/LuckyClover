@@ -1,15 +1,25 @@
 import React from 'react';
-import { AUGMENT_TIER_META } from '../data/augments';
+import { AUGMENT_MAP, AUGMENT_TIER_META } from '../data/augments';
+import { CHARM_MAP } from '../data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
   TOTAL_BOSSES,
   getAugmentTierForDeadline,
 } from '../data/deadlines';
+import { DEITIES } from '../data/deities';
 import { INITIAL_MAX_HP, SIX_SIX_SIX_HP_DAMAGE, formatMoney } from '../engine/slotEngine';
-import { AugmentDef, BossDef, GameOverDetails } from '../types/game';
-import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon, Heart } from 'lucide-react';
+import {
+  ActiveTraitState,
+  AugmentDef,
+  BossDef,
+  GameOverDetails,
+  OwnedCharm,
+  TraitId,
+} from '../types/game';
+import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon, Heart, Crown, Trash2 } from 'lucide-react';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
+import { CharmPixelAvatar, TraitPixelAvatar } from './PixelAvatars';
 
 /* ===================== AUGMENT PICK MODAL ===================== */
 interface AugmentModalProps {
@@ -205,9 +215,13 @@ interface EndGameModalProps {
   sixSixSixCount: number;
   finalHp?: number;
   maxHp?: number;
+  level?: number;
+  ownedCharms?: OwnedCharm[];
+  activeTraits?: ActiveTraitState[];
+  augmentIds?: string[];
+  unlockedDeities?: TraitId[];
   gameOverDetails?: GameOverDetails | null;
   onRestart: () => void;
-  onContinueEndless?: () => void;
 }
 
 export const EndGameModal: React.FC<EndGameModalProps> = ({
@@ -220,9 +234,13 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   sixSixSixCount,
   finalHp = INITIAL_MAX_HP,
   maxHp = INITIAL_MAX_HP,
+  level = 1,
+  ownedCharms = [],
+  activeTraits = [],
+  augmentIds = [],
+  unlockedDeities = [],
   gameOverDetails = null,
   onRestart,
-  onContinueEndless,
 }) => {
   const defeatTitle =
     gameOverDetails?.reason === 'six_six_six'
@@ -233,89 +251,217 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
     gameOverDetails?.reason === 'six_six_six'
       ? `Lời nguyền 6-6-6 (-${gameOverDetails.hpLoss} Máu) đã rút cạn sinh lực cuối cùng tại Kỳ hạn ${deadlineReached}.`
       : gameOverDetails?.missingPercentLabel
-        ? `Thiếu ${gameOverDetails.missingPercentLabel} nợ nên bị trừ -${gameOverDetails.hpLoss} Máu, đưa sinh lực về 0/${maxHp} tại Kỳ hạn ${deadlineReached}.`
+        ? `Thiếu ${gameOverDetails.missingPercentLabel} nợ và mất ${gameOverDetails.hpLoss} Máu, đưa sinh lực về 0/${maxHp} tại Kỳ hạn ${deadlineReached}.`
         : `Sinh lực đã giảm về 0/${maxHp} tại Kỳ hạn ${deadlineReached}.`;
 
+  const activatedTraits = activeTraits
+    .filter((t) => t.activeTierIndex >= 0)
+    .sort((a, b) => {
+      const aMax = a.activeTierIndex === a.trait.breakpoints.length - 1 ? 1 : 0;
+      const bMax = b.activeTierIndex === b.trait.breakpoints.length - 1 ? 1 : 0;
+      if (bMax !== aMax) return bMax - aMax;
+      return b.count - a.count;
+    });
+  const guardianDeity = unlockedDeities.length > 0 ? DEITIES[unlockedDeities[0]] : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-3 sm:p-4">
       <div
-        className={`w-full max-w-lg rounded-2xl border p-7 text-center shadow-2xl ${
+        className={`max-h-[92dvh] w-full max-w-2xl overflow-y-auto vault-scroll rounded-2xl border p-5 sm:p-7 text-center shadow-2xl ${
           victory
             ? 'border-amber-400/65 bg-gradient-to-b from-[#171610] to-[#0B141D]'
             : 'border-rose-500/55 bg-gradient-to-b from-[#1D0C14] to-[#10090E]'
         }`}
       >
         <div
-          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 ${
+          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 ${
             victory
               ? 'border-amber-300/70 bg-amber-950/60 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.28)]'
               : 'border-rose-500/65 bg-rose-950/60 text-rose-400 shadow-[0_0_24px_rgba(244,63,94,0.25)]'
           }`}
         >
-          {victory ? <Trophy className="h-8 w-8" /> : <Skull className="h-8 w-8" />}
+          {victory ? <Trophy className="h-7 w-7" /> : <Skull className="h-7 w-7" />}
         </div>
 
-        <h2 className="mt-4 font-display text-2xl font-bold text-white">
+        <h2 className="mt-3 font-display text-2xl font-bold text-white">
           {victory ? `Chinh Phục Toàn Bộ ${TOTAL_BOSSES} Boss` : defeatTitle}
         </h2>
-        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+        <p className="mt-1 text-xs text-slate-300 leading-relaxed">
           {victory
             ? `Bạn đã đánh bại Đế Vương Hố Sâu Vĩnh Hằng tại Kỳ hạn ${FINAL_CAMPAIGN_DEADLINE} và làm chủ Hầm Cỏ Bốn Lá.`
             : defeatSubtitle}
         </p>
 
-        <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left text-xs">
-          <div className="rounded-xl border border-amber-400/25 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Kỳ hạn đạt được</div>
-            <div className="mt-0.5 font-mono-num text-base font-bold text-amber-300">
-              KH {deadlineReached}
+        {/* Core Run KPIs */}
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-left text-xs">
+          <div className="rounded-xl border border-amber-400/25 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Kỳ hạn · Cấp độ</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-amber-300">
+              KH {deadlineReached} · Lv.{level}
             </div>
           </div>
-          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Boss đã hạ</div>
-            <div className="mt-0.5 font-mono-num text-base font-bold text-rose-400">
+          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Boss đã hạ</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-rose-400">
               {bossesDefeated} / {TOTAL_BOSSES}
             </div>
           </div>
-          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-3 col-span-2 sm:col-span-1">
-            <div className="text-[11px] text-slate-400 flex items-center gap-1">
+          <div className="rounded-xl border border-rose-400/25 bg-[#090F18] p-2.5 col-span-2 sm:col-span-1">
+            <div className="text-[10px] text-slate-400 flex items-center gap-1">
               <Heart className="h-3 w-3 text-rose-400" />
               <span>Máu cuối ván</span>
             </div>
-            <div className={`mt-0.5 font-mono-num text-base font-bold ${finalHp > 0 ? 'text-emerald-300' : 'text-rose-400'}`}>
+            <div className={`mt-0.5 font-mono-num text-sm font-bold ${finalHp > 0 ? 'text-emerald-300' : 'text-rose-400'}`}>
               {finalHp} / {maxHp}
             </div>
           </div>
-          <div className="rounded-xl border border-emerald-400/25 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Thưởng cao nhất</div>
+          <div className="rounded-xl border border-emerald-400/25 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Thưởng cao nhất</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-emerald-300 truncate">
               {formatMoney(highestSingleSpin)} Φ
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Tổng lượt / Jackpot</div>
+          <div className="rounded-xl border border-white/10 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Tổng lượt / Jackpot</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-cyan-300">
               {totalSpins} · {jackpotsHit} JP
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#090F18] p-3">
-            <div className="text-[11px] text-slate-400">Số lần 6-6-6</div>
+          <div className="rounded-xl border border-white/10 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Số lần 6-6-6</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-rose-300">
               {sixSixSixCount}
             </div>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2.5">
-          {victory && onContinueEndless && (
-            <button
-              type="button"
-              onClick={onContinueEndless}
-              className="w-full rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 py-3 text-sm font-display font-bold text-[#04140D] hover:brightness-110 cursor-pointer"
-            >
-              Tiếp Tục Chế Độ Vô Tận (Kỳ hạn {FINAL_CAMPAIGN_DEADLINE + 1}+)
-            </button>
-          )}
+        {/* Run Summary Build Card (Screenshot-friendly Showcase) */}
+        <div className="mt-4 rounded-xl border border-cyan-400/25 bg-[#070D16]/95 p-3.5 text-left space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+            <span className="font-display text-xs font-bold uppercase tracking-wider text-cyan-200">
+              Tổng Kết Đội Hình Ván Này
+            </span>
+            {guardianDeity ? (
+              <span
+                className="inline-flex items-center gap-1 font-display text-xs font-bold"
+                style={{ color: guardianDeity.accentHex }}
+              >
+                <Crown className="h-3.5 w-3.5" />
+                <span>Thần Hộ Mệnh: {guardianDeity.name}</span>
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-500">Chưa triệu hồi Thần</span>
+            )}
+          </div>
+
+          {/* Active & Capstone Traits */}
+          <div>
+            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Tộc / Hệ Đã Kích ({activatedTraits.length})
+            </div>
+            {activatedTraits.length === 0 ? (
+              <p className="text-[11px] text-slate-500">Chưa kích hoạt mốc Tộc/Hệ nào.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {activatedTraits.map((t) => {
+                  const isMax =
+                    t.activeTierIndex === t.trait.breakpoints.length - 1 &&
+                    Boolean(t.trait.breakpoints[t.activeTierIndex]?.capstone);
+                  return (
+                    <div
+                      key={t.trait.id}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] ${
+                        isMax
+                          ? 'border-amber-300/70 bg-amber-950/45 text-amber-100'
+                          : 'border-cyan-400/30 bg-[#0D1624] text-slate-200'
+                      }`}
+                    >
+                      <TraitPixelAvatar
+                        traitId={t.trait.id}
+                        active
+                        unique={Boolean(t.trait.unique)}
+                        accentHex={t.trait.accentHex}
+                        sizeClass="h-4 w-4"
+                      />
+                      <span className="font-semibold" style={{ color: t.trait.accentHex }}>
+                        {t.trait.name}
+                      </span>
+                      <span className="font-mono-num text-[10px] font-bold text-white">
+                        ({t.count}{isMax ? '★' : ''})
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Equipped Charms Strip */}
+          <div>
+            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Bùa Đã Đeo ({ownedCharms.length})
+            </div>
+            {ownedCharms.length === 0 ? (
+              <p className="text-[11px] text-slate-500">Không có Bùa nào trên kệ.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {ownedCharms.map((oc) => {
+                  const def = CHARM_MAP[oc.charmId];
+                  if (!def) return null;
+                  return (
+                    <div
+                      key={oc.uid}
+                      title={`${def.name}${oc.stacks > 0 ? ` (+${oc.stacks})` : ''}`}
+                      className="relative"
+                    >
+                      <CharmPixelAvatar
+                        iconKey={def.iconKey}
+                        rarity={def.rarity}
+                        sizeClass="h-9 w-9"
+                      />
+                      {oc.stacks > 0 && (
+                        <span className="pointer-events-none absolute -top-1 -right-1 rounded bg-emerald-950 border border-emerald-400/60 px-1 font-mono-num text-[8px] font-bold text-emerald-300">
+                          +{oc.stacks}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Augments Strip */}
+          <div>
+            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Lõi Công Nghệ ({augmentIds.length})
+            </div>
+            {augmentIds.length === 0 ? (
+              <p className="text-[11px] text-slate-500">Chưa sở hữu Lõi Công Nghệ nào.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {augmentIds.map((augId) => {
+                  const aug = AUGMENT_MAP[augId];
+                  if (!aug) return null;
+                  const meta = AUGMENT_TIER_META[aug.tier];
+                  return (
+                    <div
+                      key={augId}
+                      className={`inline-flex items-center gap-1.5 rounded-md border ${meta.borderClass} bg-[#0B1320] px-2 py-1 text-[11px]`}
+                    >
+                      <AugmentCoreIcon tier={aug.tier} className="h-3.5 w-3.5 shrink-0" />
+                      <span className="font-semibold" style={{ color: meta.colorHex }}>
+                        {aug.name}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={onRestart}
@@ -371,22 +517,22 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
           </h2>
 
           <p className="mt-2 text-xs sm:text-sm text-rose-200/90 leading-relaxed font-sans">
-            Kể từ <strong>Kỳ Hạn 10</strong> trở đi, hầm ngầm chính thức giải phóng lời nguyền <strong>Số 6 Đỏ</strong> tại 3 ô trung tâm của máy quay.
+            Từ <strong>Kỳ Hạn 10</strong>, ký hiệu <strong>Số 6</strong> bắt đầu xuất hiện tại 3 ô trung tâm của máy quay.
           </p>
 
           {/* Details list */}
           <div className="mt-4 w-full rounded-xl border border-rose-500/35 bg-[#1C0B14]/90 p-4 text-left space-y-2.5 text-xs text-slate-200">
             <div className="flex items-start gap-2.5">
-              <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Tỉ lệ xuất hiện:</span>
-              <span>Bắt đầu từ <strong>2.0%</strong> ở Kỳ hạn 10 và tăng thêm <strong>+0.45%</strong> mỗi kỳ hạn tiếp theo.</span>
+              <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Vị trí:</span>
+              <span>Chỉ xuất hiện ở <strong>3 ô giữa</strong> (Hàng 2 · Cột 2, 3, 4).</span>
             </div>
             <div className="flex items-start gap-2.5">
-              <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Lời nguyền 6-6-6:</span>
-              <span>Nếu cả 3 ô trung tâm đều rơi vào Số 6, bạn bị <strong className="text-rose-300">trừ thẳng -{SIX_SIX_SIX_HP_DAMAGE} Máu</strong> và <strong>mất tiền tích lũy của hiệp hiện tại</strong>. Nếu Máu chạm 0 sẽ thua ngay!</span>
+              <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ Tỉ lệ:</span>
+              <span>Khởi điểm <strong>2.0%</strong> ở Kỳ hạn 10, tăng <strong>+0.45%</strong> mỗi kỳ hạn.</span>
             </div>
             <div className="flex items-start gap-2.5">
-              <span className="font-mono-num font-bold text-emerald-400 shrink-0">✦ Cách khắc chế:</span>
-              <span>Dùng Bùa hộ mệnh, tăng <strong>May Mắn</strong>, hoặc kích hoạt <strong>Đảo Ngược 6-6-6</strong> (Tộc Huyết Ấn / Chúa Tể Lục Ấn) để miễn trừ -13 Máu và biến lời nguyền thành thưởng lớn.</span>
+              <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ 6-6-6:</span>
+              <span>Cả 3 ô giữa cùng ra Số 6 sẽ mất <strong className="text-rose-300">{SIX_SIX_SIX_HP_DAMAGE} Máu</strong> và <strong>mất toàn bộ Xu kiếm được trong hiệp hiện tại</strong>.</span>
             </div>
           </div>
 
@@ -404,3 +550,92 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
   );
 };
 
+/* ===================== FULL PROGRESS RESET CONFIRMATION MODAL ===================== */
+interface ResetProgressModalProps {
+  isOpen: boolean;
+  unlockedAchievements: number;
+  totalAchievements: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export const ResetProgressModal: React.FC<ResetProgressModalProps> = ({
+  isOpen,
+  unlockedAchievements,
+  totalAchievements,
+  onConfirm,
+  onCancel,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Xác nhận xóa toàn bộ tiến trình chơi"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-black/85 p-4"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border-2 border-rose-500/75 bg-[#12080E] p-6 text-slate-100 shadow-[0_24px_70px_rgba(244,63,94,0.3)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/55 bg-rose-950/75 text-rose-300">
+              <Trash2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-pixel text-[10px] uppercase tracking-wider text-rose-400">
+                Thao Tác Không Thể Hoàn Tác
+              </div>
+              <h2 className="font-display text-lg font-bold text-white">
+                Reset Toàn Bộ Tiến Trình?
+              </h2>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Đóng"
+            className="rounded-lg border border-slate-700/80 bg-slate-900/90 p-1.5 text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p className="mt-4 text-xs leading-relaxed text-slate-300">
+          Toàn bộ dữ liệu lưu trên trình duyệt sẽ bị xóa sạch và đưa trò chơi về trạng thái ban đầu như mới:
+        </p>
+
+        <ul className="mt-3 space-y-1.5 rounded-xl border border-rose-500/30 bg-[#1A0B13] p-3.5 text-xs text-rose-100/90">
+          <li>
+            · Thành Tựu đã mở (<strong className="font-mono-num text-amber-300">{unlockedAchievements}/{totalAchievements}</strong>) &amp; huy hiệu Chiến Thắng Thật Sự
+          </li>
+          <li>· Lịch sử mở khóa toàn bộ Bùa &amp; Vị Thần (sẽ ẩn lại thành ?)</li>
+          <li>· Kỷ lục Kỳ hạn cao nhất, số Boss đã hạ &amp; thống kê tích lũy</li>
+          <li>· Ván chơi hiện tại (quay về màn hình chính)</li>
+        </ul>
+
+        <div className="mt-5 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-xl border border-slate-700 bg-[#0B121D] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 hover:text-white cursor-pointer transition-colors"
+          >
+            Hủy Bỏ
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 px-4 py-2.5 text-xs font-bold text-white shadow-[0_0_22px_rgba(244,63,94,0.45)] hover:brightness-110 active:scale-[0.98] cursor-pointer transition-all"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Xác Nhận Reset Toàn Bộ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
