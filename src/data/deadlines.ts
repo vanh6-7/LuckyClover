@@ -732,10 +732,10 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  * - Will be further micro-tuned via 100,000-game Monte Carlo simulation
  */
 const DEBT_TABLE: number[] = [
-  100,            // D1  (Setup)
-  220,           // D2  (Setup -> Aug #1)
-  500,           // D3  (Boss 1)
-  1100,          // D4  (Boss 2)
+  150,            // D1  (Setup)
+  320,           // D2  (Setup -> Aug #1)
+  610,           // D3  (Boss 1)
+  1313,          // D4  (Boss 2)
   2800,          // D5  (Boss 3 -> Aug #2)
   7500,          // D6  (Boss 4)
   18000,         // D7  (Boss 5)
