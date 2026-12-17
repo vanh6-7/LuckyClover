@@ -3294,9 +3294,37 @@ export default function App() {
       }
 
       if (phase === 'TITLE_MENU') {
-        if (e.key === 'Escape' && showResetConfirm) {
+        if (e.key === 'Escape') {
+          if (showResetConfirm) {
+            e.preventDefault();
+            setShowResetConfirm(false);
+            return;
+          }
+          if (showTrueVictory) {
+            e.preventDefault();
+            setShowTrueVictory(false);
+            return;
+          }
+          if (showAchievements) {
+            e.preventDefault();
+            setShowAchievements(false);
+            return;
+          }
+          if (encyclopediaTab !== null) {
+            e.preventDefault();
+            setEncyclopediaTab(null);
+            return;
+          }
+          return;
+        }
+        if (
+          (e.key === 'e' || e.key === 'E') &&
+          !showAchievements &&
+          !showTrueVictory &&
+          !showResetConfirm
+        ) {
           e.preventDefault();
-          setShowResetConfirm(false);
+          setEncyclopediaTab((cur) => (cur ? null : 'rules'));
           return;
         }
         if (

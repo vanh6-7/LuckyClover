@@ -2,6 +2,7 @@ import React, {
   memo,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -121,7 +122,7 @@ const MiniGrid: React.FC<{ cells: PatternCoord[]; accent?: 'gold' | 'crimson' }>
 MiniGrid.displayName = 'MiniGrid';
 
 const TABS: { id: EncyclopediaTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'rules', label: 'Ký Hiệu & Số 6', icon: <Flame className="h-3.5 w-3.5" /> },
+  { id: 'rules', label: 'Mechanics', icon: <Flame className="h-3.5 w-3.5" /> },
   { id: 'patterns', label: `Mẫu Hình (${PATTERN_DISPLAY_LIST.length})`, icon: <Grid3X3 className="h-3.5 w-3.5" /> },
   { id: 'charms', label: `Bùa (${CHARMS.length})`, icon: <Sparkles className="h-3.5 w-3.5" /> },
   { id: 'traits', label: `Tộc Hệ (${TRAIT_LIST.length})`, icon: <Zap className="h-3.5 w-3.5" /> },
@@ -819,6 +820,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
     });
   }, []);
 
+  useEffect(() => {
+    setDisplayTab(initialTab);
+    setActiveTab(initialTab);
+    scrollBodyRef.current?.scrollTo({ top: 0 });
+  }, [initialTab]);
+
   const unlockedDeitySet = useMemo(() => new Set(unlockedDeities), [unlockedDeities]);
   const awakenedDeitySet = useMemo(
     () => new Set([...awakenedDeityIds, ...unlockedDeities]),
@@ -916,7 +923,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
               <p className="text-xs text-slate-400">
                 {currentDeadline > 0
                   ? `Đang ở Kỳ hạn ${currentDeadline} · Cấp ${currentLevel} · Đang đeo ${ownedCharmIds.length} Bùa · Sở hữu ${ownedAugmentIds.length} Lõi`
-                  : `Tra cứu toàn bộ Ký hiệu · ${PATTERN_DISPLAY_LIST.length} Mẫu Hình · ${CHARMS.length} Bùa · ${TRAIT_LIST.length} Tộc Hệ · ${DEITY_LIST.length} Vị Thần · ${AUGMENTS.length} Lõi · ${TOTAL_BOSSES} Boss`}
+                  : `Tra cứu toàn bộ Mechanics · ${PATTERN_DISPLAY_LIST.length} Mẫu Hình · ${CHARMS.length} Bùa · ${TRAIT_LIST.length} Tộc Hệ · ${DEITY_LIST.length} Vị Thần · ${AUGMENTS.length} Lõi · ${TOTAL_BOSSES} Boss`}
               </p>
             </div>
           </div>
@@ -956,10 +963,212 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
 
         {/* Body Content */}
         <div ref={scrollBodyRef} className="vault-scroll flex-1 overflow-y-auto p-5 sm:p-6">
-          {/* ============== TAB 1: RULES, SYMBOLS & 6-6-6 ============== */}
+          {/* ============== TAB 1: MECHANICS ============== */}
           {activeTab === 'rules' && (
             <div className="space-y-6">
-              {/* Survival, HP, Shield & Debt Penalty */}
+              {/* 1. 7 Core Symbols */}
+              <div>
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-[#F5E7C6]">
+                    7 Ký Hiệu Cơ Bản
+                  </h3>
+                  <span className="font-mono-num text-xs text-slate-400">
+                    Tổng trọng số hiện tại:{' '}
+                    <strong className="text-[#5EEAD4]">{totalSymbolWeight}</strong>
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                  {SYMBOL_LIST.map((sym) => {
+                    const liveVal = stats ? stats.symbolValues[sym.id] : sym.baseValue;
+                    const deltaVal = liveVal - sym.baseValue;
+                    const weight = stats ? Math.max(1, stats.symbolWeights[sym.id]) : sym.baseWeight;
+                    const pct = ((weight / totalSymbolWeight) * 100).toFixed(1);
+                    const barPct = Math.round((weight / maxSymbolWeight) * 100);
+                    return (
+                      <div
+                        key={sym.id}
+                        className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#0F1824] p-3"
+                      >
+                        <div className="flex flex-col items-center text-center">
+                          <div className="flex h-13 w-13 items-center justify-center rounded-xl border border-white/10 bg-[#090F18]">
+                            <SymbolSvg symbolId={sym.id} className="h-10 w-10" />
+                          </div>
+                          <span className="mt-2 text-xs font-bold text-[#F4EFE4]">{sym.name}</span>
+                          <span
+                            className={`mt-0.5 text-[10px] font-semibold ${
+                              sym.category === 'fruit' ? 'text-emerald-400/90' : 'text-amber-300/90'
+                            }`}
+                          >
+                            {sym.category === 'fruit' ? 'Trái Cây' : 'Kho Báu'}
+                          </span>
+                        </div>
+
+                        <div className="mt-2.5 space-y-1.5 border-t border-white/8 pt-2 text-[11px] font-mono-num">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-400">Giá trị</span>
+                            <span className="font-bold text-[#F5CE73]">
+                              {liveVal} Φ
+                              {deltaVal > 0 && (
+                                <span className="ml-0.5 text-[10px] text-emerald-300">
+                                  (+{deltaVal})
+                                </span>
+                              )}
+                              {deltaVal < 0 && (
+                                <span className="ml-0.5 text-[10px] text-rose-400">
+                                  ({deltaVal})
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-400">Tỉ lệ</span>
+                            <span className="font-semibold text-cyan-200">
+                              {weight} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#070B12]">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${Math.max(8, barPct)}%`,
+                                backgroundColor: sym.accentHex,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. 6-6-6 Dedicated Feature Guide */}
+              <div className="rounded-xl border border-[#F43F5E]/40 bg-[#1B1014] p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-start gap-4">
+                    <SymbolSvg symbolId="six" className="h-14 w-14 shrink-0" />
+                    <div className="max-w-2xl">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#FB7185]">
+                        <AlertTriangle className="h-4 w-4" />
+                        <span>Xuất Hiện Từ Kỳ Hạn 10</span>
+                      </div>
+                      <h3 className="mt-1 font-display text-lg font-bold text-[#FFE4E6]">
+                        Ký Hiệu Số 6 &amp; Lời Nguyền 6-6-6
+                      </h3>
+                      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#E4CDD2]">
+                        <li>
+                          · <strong>Vị trí xuất hiện:</strong> Chỉ rơi tại{' '}
+                          <strong>3 ô giữa</strong> (Hàng 2 · Cột 2, 3, 4), không xuất hiện ở 12 ô
+                          viền ngoài.
+                        </li>
+                        <li>
+                          · <strong>Tỉ lệ theo kỳ hạn:</strong> Kỳ hạn 1–9 là{' '}
+                          <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 bắt đầu ở{' '}
+                          <strong className="font-mono-num text-[#FB7185]">2.0%</strong> và tăng{' '}
+                          <strong className="font-mono-num">+0.45%</strong> mỗi kỳ hạn (tối đa{' '}
+                          <strong className="font-mono-num">12.0%</strong> gốc).
+                        </li>
+                        <li>
+                          · <strong>Khi rơi 6-6-6:</strong> Mất{' '}
+                          <strong className="text-[#FB7185]">13 Máu</strong> và{' '}
+                          <strong>số Xu vừa kiếm trong hiệp hiện tại</strong> (giữ nguyên Xu đã có
+                          từ trước hiệp). Nếu Máu còn &gt; 0, tiếp tục các lượt quay còn lại trong
+                          hiệp.
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <MiniGrid cells={SIX_CENTER_CELLS} accent="crimson" />
+                    <span className="text-[11px] text-[#FDA4AF]">3 ô giữa của bảng 3×5</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Deadlines, Vault Cap & Early Payoff */}
+              <div className="rounded-xl border border-amber-400/35 bg-[#0F1824] p-5 space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                      Nhịp Độ Vòng Đấu
+                    </div>
+                    <h4 className="mt-0.5 font-display text-base font-bold text-[#F5CE73]">
+                      Kỳ Hạn, Trần Két &amp; Trả Nợ Sớm
+                    </h4>
+                  </div>
+                  <div className="rounded-lg border border-amber-400/35 bg-[#09111B] px-3 py-1.5 font-mono-num text-xs font-bold text-amber-200">
+                    Mỗi Kỳ hạn: 3 Hiệp · Tối thiểu 1 Hiệp để trả nợ
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed text-slate-300">
+                  <div className="rounded-lg border border-white/8 bg-[#0A111B] p-3.5 space-y-1.5">
+                    <p>
+                      · Đầu mỗi hiệp chọn gói <strong>3 lượt quay (+2 Ticket)</strong> hoặc{' '}
+                      <strong>7 lượt quay (+1 Ticket)</strong>.
+                    </p>
+                    <p>
+                      · Khi hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> với mức
+                      tăng nợ <strong className="font-mono-num text-rose-300">+12%</strong> mỗi
+                      lần vay (nhận 0 Ticket).
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-white/8 bg-[#0A111B] p-3.5 space-y-1.5">
+                    <p>
+                      · Cuối mỗi hiệp nhận <strong className="text-emerald-300">1.5% lãi suất cơ bản</strong>{' '}
+                      trên Xu giữ lại (tối đa 3% Nợ).
+                    </p>
+                    <p>
+                      · Trả nợ xong từ <strong>Hiệp 1</strong> hoặc <strong>Hiệp 2</strong> sẽ được
+                      thưởng thêm <strong>Ticket</strong> và nới rộng <strong>Trần Két</strong> cho
+                      kỳ hạn tiếp theo.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Clear Vault Cap (Trần Két) Explanation */}
+                <div className="rounded-lg border border-amber-400/25 bg-[#09111B] p-3.5 text-xs leading-relaxed text-slate-300 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-amber-300">
+                      Trần Két là gì? (Giới hạn Xu mang sang kỳ sau)
+                    </span>
+                    <span className="font-mono-num text-[11px] text-amber-200/90">
+                      Mặc định: 15% Nợ kỳ kế tiếp (tối thiểu 2× phí gói 7 lượt)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    Sau khi trả đủ nợ hiện tại, số Xu còn dư không được giữ lại toàn bộ mà chỉ được
+                    mang sang kỳ mới tối đa bằng mức <strong className="text-amber-200">Trần Két</strong>{' '}
+                    (phần dư vượt mức sẽ bị thu hồi). Ví dụ: nếu Nợ kỳ sau là{' '}
+                    <strong className="font-mono-num text-slate-100">1.000 Φ</strong> với Trần Két{' '}
+                    <strong className="font-mono-num text-amber-200">15%</strong>, bạn giữ được tối
+                    đa <strong className="font-mono-num text-emerald-300">150 Φ</strong>; nếu trả
+                    nợ sớm sau Hiệp 1 (<strong className="font-mono-num text-amber-300">+12% Két</strong>{' '}
+                    → tổng <strong className="font-mono-num">27%</strong>), bạn mang sang được tới{' '}
+                    <strong className="font-mono-num text-emerald-300">270 Φ</strong>.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 pt-0.5 font-mono-num text-[11px] text-center">
+                  <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
+                    <div className="text-slate-400">Sau Hiệp 1/3</div>
+                    <div className="font-bold text-[#4ADE80]">+7 Ticket</div>
+                    <div className="font-bold text-[#FBBF24]">+12% Két</div>
+                  </div>
+                  <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
+                    <div className="text-slate-400">Sau Hiệp 2/3</div>
+                    <div className="font-bold text-[#86EFAC]">+3 Ticket</div>
+                    <div className="font-bold text-[#FBBF24]">+8% Két</div>
+                  </div>
+                  <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
+                    <div className="text-slate-400">Hết Hiệp 3/3</div>
+                    <div className="font-bold text-[#F87171]">0 Ticket</div>
+                    <div className="text-slate-500">+0% Két</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Survival, HP, Shield & Debt Penalty */}
               <div className="rounded-xl border border-rose-500/45 bg-gradient-to-br from-[#190B12] to-[#0E131D] p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
@@ -1011,120 +1220,99 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 </div>
               </div>
 
-              {/* 6-6-6 Dedicated Feature Guide */}
-              <div className="rounded-xl border border-[#F43F5E]/40 bg-[#1B1014] p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <SymbolSvg symbolId="six" className="h-14 w-14 shrink-0" />
-                    <div className="max-w-2xl">
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#FB7185]">
-                        <AlertTriangle className="h-4 w-4" />
-                        <span>Xuất Hiện Từ Kỳ Hạn 10</span>
-                      </div>
-                      <h3 className="mt-1 font-display text-lg font-bold text-[#FFE4E6]">
-                        Ký Hiệu Số 6 &amp; Lời Nguyền 6-6-6
-                      </h3>
-                      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#E4CDD2]">
-                        <li>
-                          · <strong>Vị trí xuất hiện:</strong> Chỉ rơi tại{' '}
-                          <strong>3 ô giữa</strong> (Hàng 2 · Cột 2, 3, 4), không xuất hiện ở 12 ô
-                          viền ngoài.
-                        </li>
-                        <li>
-                          · <strong>Tỉ lệ theo kỳ hạn:</strong> Kỳ hạn 1–9 là{' '}
-                          <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 bắt đầu ở{' '}
-                          <strong className="font-mono-num text-[#FB7185]">2.0%</strong> và tăng{' '}
-                          <strong className="font-mono-num">+0.45%</strong> mỗi kỳ hạn.
-                        </li>
-                        <li>
-                          · <strong>Khi rơi 6-6-6:</strong> Mất{' '}
-                          <strong className="text-[#FB7185]">13 Máu</strong> và{' '}
-                          <strong>số Xu vừa kiếm trong hiệp hiện tại</strong> (giữ nguyên Xu đã có
-                          từ trước hiệp). Nếu Máu còn &gt; 0, tiếp tục các lượt quay còn lại trong
-                          hiệp.
-                        </li>
-                      </ul>
+              {/* 5. Reward Formula */}
+              <div className="rounded-xl border border-indigo-400/30 bg-[#0F1824] p-5 space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+                      Tính Điểm
                     </div>
+                    <h4 className="mt-0.5 font-display text-base font-bold text-[#F5CE73]">
+                      Công Thức Thưởng
+                    </h4>
                   </div>
-                  <div className="flex flex-col items-center gap-1.5">
-                    <MiniGrid cells={SIX_CENTER_CELLS} accent="crimson" />
-                    <span className="text-[11px] text-[#FDA4AF]">3 ô giữa của bảng 3×5</span>
+                </div>
+
+                <div className="rounded-lg border border-cyan-400/25 bg-[#08101A] px-3.5 py-2.5 font-mono-num text-xs text-[#5EEAD4]">
+                  Thưởng = Giá trị Ký hiệu × Hệ số Ký hiệu × Mẫu Hình × Hệ số Pattern × Thưởng Cuối
+                  × Bùng Nổ (− Thuế lượt quay)
+                </div>
+              </div>
+
+              {/* 6. Dedicated Luck Mechanics Guide */}
+              <div className="rounded-xl border border-[#4ADE80]/30 bg-[#0F1B18] p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#4ADE80]">
+                      Chỉ Số May Mắn
+                    </div>
+                    <h4 className="mt-0.5 font-display text-base font-bold text-[#ECFDF5]">
+                      Cơ Chế Hoạt Động Của May Mắn (Luck)
+                    </h4>
+                  </div>
+                  {stats && (
+                    <div className="rounded-lg border border-[#4ADE80]/35 bg-[#0A1411] px-3 py-1.5 font-mono-num text-xs text-[#86EFAC]">
+                      Hiện tại: <strong>{Math.round(stats.luck)} Luck</strong> · Tỉ lệ gieo Pattern:{' '}
+                      <strong>
+                        {stats.drySpinStreak >= 5
+                          ? '100.0% (Bảo hộ ≥5 trượt)'
+                          : `${Math.min(95, 22 + Math.max(0, stats.luck) * 0.68 * 1.1).toFixed(1)}%`}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+
+                <p className="mt-2 text-xs leading-relaxed text-[#C4D4CA]">
+                  Khởi đầu với <strong className="font-mono-num text-[#ECFDF5]">12 May Mắn</strong>{' '}
+                  (tối thiểu 0). Điểm May Mắn quy đổi qua hệ số{' '}
+                  <strong className="font-mono-num text-[#86EFAC]">×0.68</strong> và tác động lên 3
+                  lớp xác suất ở mỗi lượt quay:
+                </p>
+
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed text-[#C4D4CA]">
+                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
+                    <div className="font-bold text-[#86EFAC]">1. Tỉ Lệ Gieo Cụm Mẫu Hình</div>
+                    <p className="font-mono-num text-[11px] text-[#5EEAD4]">
+                      22% + (Luck × 0.748%) · Tối đa 95%
+                    </p>
+                    <p className="text-[11px] text-[#9FB2A7]">
+                      Sau khi quay ngẫu nhiên 15 ô, máy kiểm tra tỉ lệ này để gieo trực tiếp một cụm
+                      Mẫu Hình đồng nhất lên bảng. Từ <strong>5 lượt trượt liên tiếp</strong> trở
+                      lên sẽ đảm bảo <strong>100%</strong> gieo cụm.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
+                    <div className="font-bold text-[#F5CE73]">
+                      2. Hạng Mẫu Hình &amp; JACKPOT
+                    </div>
+                    <p className="font-mono-num text-[11px] text-[#FDE68A]">
+                      Nâng Cao: ≤45% · Đại Hình: ≤32% · JACKPOT: ≤18%
+                    </p>
+                    <p className="text-[11px] text-[#9FB2A7]">
+                      May Mắn cao tăng tỉ lệ xuất hiện các mẫu <strong>Nâng Cao</strong>,{' '}
+                      <strong>Đại Hình</strong> và <strong>JACKPOT 15 ô</strong> (khởi điểm 0.2%,
+                      tối đa 18%).
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
+                    <div className="font-bold text-[#C084FC]">
+                      3. Nổ Kép (Mẫu Hình Thứ 2)
+                    </div>
+                    <p className="font-mono-num text-[11px] text-[#E9D5FF]">
+                      Từ 53 Luck · Tối đa 62%
+                    </p>
+                    <p className="text-[11px] text-[#9FB2A7]">
+                      Từ <strong>53 May Mắn</strong> trở lên (khởi điểm ~10%), mỗi lần gieo cụm
+                      thành công có thêm xác suất gieo Mẫu Hình thứ 2 trên cùng bảng (+0.68% mỗi
+                      điểm Luck thêm).
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* 7 Core Symbols */}
-              <div>
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-[#F5E7C6]">
-                    7 Ký Hiệu Cơ Bản
-                  </h3>
-                  <span className="font-mono-num text-xs text-slate-400">
-                    Tổng trọng số hiện tại:{' '}
-                    <strong className="text-[#5EEAD4]">{totalSymbolWeight}</strong>
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                  {SYMBOL_LIST.map((sym) => {
-                    const liveVal = stats ? stats.symbolValues[sym.id] : sym.baseValue;
-                    const deltaVal = liveVal - sym.baseValue;
-                    const weight = stats ? Math.max(1, stats.symbolWeights[sym.id]) : sym.baseWeight;
-                    const pct = ((weight / totalSymbolWeight) * 100).toFixed(1);
-                    const barPct = Math.round((weight / maxSymbolWeight) * 100);
-                    return (
-                      <div
-                        key={sym.id}
-                        className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#0F1824] p-3"
-                      >
-                        <div className="flex flex-col items-center text-center">
-                          <div className="flex h-13 w-13 items-center justify-center rounded-xl border border-white/10 bg-[#090F18]">
-                            <SymbolSvg symbolId={sym.id} className="h-10 w-10" />
-                          </div>
-                          <span className="mt-2 text-xs font-bold text-[#F4EFE4]">{sym.name}</span>
-                          <span
-                            className={`mt-0.5 text-[10px] font-semibold ${
-                              sym.category === 'fruit' ? 'text-emerald-400/90' : 'text-amber-300/90'
-                            }`}
-                          >
-                            {sym.category === 'fruit' ? 'Trái Cây' : 'Kho Báu'}
-                          </span>
-                        </div>
-
-                        <div className="mt-2.5 space-y-1.5 border-t border-white/8 pt-2 text-[11px] font-mono-num">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Giá trị</span>
-                            <span className="font-bold text-[#F5CE73]">
-                              {liveVal} Φ
-                              {deltaVal > 0 && (
-                                <span className="ml-0.5 text-[10px] text-emerald-300">
-                                  (+{deltaVal})
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Tỉ lệ</span>
-                            <span className="font-semibold text-cyan-200">
-                              {weight} ({pct}%)
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#070B12]">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${Math.max(8, barPct)}%`,
-                                backgroundColor: sym.accentHex,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Appearance Weight Reference */}
+              {/* 7. Appearance Weight Reference */}
               <div className="rounded-xl border border-cyan-400/30 bg-[#0D1A22] p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
@@ -1177,139 +1365,80 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 </div>
               </div>
 
-              {/* Core Rules Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed text-slate-300">
-                <div className="rounded-xl border border-white/10 bg-[#0F1824] p-4 space-y-2">
-                  <h4 className="font-display text-sm font-bold text-[#F5CE73]">
-                    Kỳ Hạn, Trần Két &amp; Trả Nợ Sớm
-                  </h4>
-                  <p>
-                    Mỗi Kỳ hạn gồm <strong>3 Hiệp</strong> và cần quay tối thiểu{' '}
-                    <strong>1 Hiệp</strong> trước khi trả nợ. Đầu mỗi hiệp chọn gói{' '}
-                    <strong>3 lượt quay (+2 Ticket)</strong> hoặc{' '}
-                    <strong>7 lượt quay (+1 Ticket)</strong>. Khi hết Xu, có thể dùng{' '}
-                    <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> với mức tăng nợ{' '}
-                    <strong>+12%</strong> mỗi lần vay.
-                  </p>
-                  <p>
-                    Cuối mỗi hiệp nhận <strong>1.5% lãi suất cơ bản</strong> (tối đa 3% Nợ). Khi
-                    sang kỳ hạn mới, phần Xu vượt <strong>Trần Két 15% Nợ kế tiếp</strong> sẽ bị
-                    thu hồi. Trả nợ sớm thưởng thêm Ticket và mở rộng Trần Két cho kỳ hạn sau.
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 pt-1 font-mono-num text-[11px] text-center">
-                    <div className="rounded-lg bg-[#080F18] border border-white/8 p-2">
-                      <div className="text-slate-400">Sau Hiệp 1/3</div>
-                      <div className="font-bold text-[#4ADE80]">+7 Ticket</div>
-                      <div className="font-bold text-[#FBBF24]">+12% Két</div>
-                    </div>
-                    <div className="rounded-lg bg-[#080F18] border border-white/8 p-2">
-                      <div className="text-slate-400">Sau Hiệp 2/3</div>
-                      <div className="font-bold text-[#86EFAC]">+3 Ticket</div>
-                      <div className="font-bold text-[#FBBF24]">+8% Két</div>
-                    </div>
-                    <div className="rounded-lg bg-[#080F18] border border-white/8 p-2">
-                      <div className="text-slate-400">Hết Hiệp 3/3</div>
-                      <div className="font-bold text-[#F87171]">0 Ticket</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-white/10 bg-[#0F1824] p-4 space-y-2">
-                  <h4 className="font-display text-sm font-bold text-[#F5CE73]">
-                    Công Thức Thưởng, Cấp Độ &amp; Lõi Công Nghệ
-                  </h4>
-                  <p className="font-mono-num text-[#5EEAD4]">
-                    Thưởng = Giá trị Ký hiệu × Hệ số Ký hiệu × Mẫu Hình × Hệ số Pattern
-                  </p>
-                  <p>
-                    · <strong>Cửa hàng &amp; Cấp độ:</strong> Cấp tối đa là{' '}
-                    <strong>{MAX_LEVEL}</strong> (tối đa <strong>17 ô Bùa cơ bản</strong>). Bùa{' '}
-                    <strong>Rất Hiếm</strong> xuất hiện từ <strong>Cấp 2 (10%)</strong>,{' '}
-                    <strong>Sử Thi</strong> từ <strong>Cấp 4 (12%)</strong>,{' '}
-                    <strong>Huyền Thoại</strong> từ <strong>Cấp 6 (1%)</strong> đến{' '}
-                    <strong>20% ở Cấp {MAX_LEVEL}</strong>.
-                  </p>
-                  <p>
-                    · <strong>Bán Bùa:</strong> Hoàn lại một phần Xu và tối đa khoảng{' '}
-                    <strong>72% Ticket</strong> đối với Bùa mua bằng Ticket.
-                  </p>
-                  <p>
-                    · <strong>Lõi Công Nghệ:</strong> Kỳ hạn <strong>2, 5, 8</strong> chọn{' '}
-                    <strong>Lõi Bạc</strong> · Kỳ hạn <strong>12, 16, 20</strong> chọn{' '}
-                    <strong>Lõi Vàng</strong> · Kỳ hạn <strong>24, 28, 32, 36, 40, 44, 48</strong>{' '}
-                    chọn <strong>Lõi Kim Cương</strong>.
-                  </p>
-                  <p>
-                    · <strong>Phím tắt:</strong> Space (Quay) · R (Nút Đỏ) · F (Mua XP) · D (Đổi
-                    shop) · P (Mẫu hình) · G (Thần) · E (Bách khoa) · Esc (Đóng).
-                  </p>
-                </div>
-              </div>
-
-              {/* Dedicated Luck Mechanics Guide */}
-              <div className="rounded-xl border border-[#4ADE80]/30 bg-[#0F1B18] p-5">
+              {/* 8. Burst Index & Dry-Spin Streak Mechanics */}
+              <div className="rounded-xl border border-[#FB923C]/35 bg-[#19120D] p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#4ADE80]">
-                      Chỉ Số May Mắn
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#FB923C]">
+                      Tích Lũy &amp; Bùng Nổ
                     </div>
-                    <h4 className="mt-0.5 font-display text-base font-bold text-[#ECFDF5]">
-                      Cơ Chế Hoạt Động Của May Mắn (Luck)
+                    <h4 className="mt-0.5 font-display text-base font-bold text-[#FFF1E6]">
+                      Chỉ Số Bùng Nổ &amp; Chuỗi Quay Trượt
                     </h4>
                   </div>
                   {stats && (
-                    <div className="rounded-lg border border-[#4ADE80]/35 bg-[#0A1411] px-3 py-1.5 font-mono-num text-xs text-[#86EFAC]">
-                      Hiện tại: <strong>{Math.round(stats.luck)} Luck</strong> · Tỉ lệ gieo Pattern:{' '}
-                      <strong>
-                        {Math.min(95, 22 + Math.max(0, stats.luck) * 0.68 * 1.1).toFixed(1)}%
-                      </strong>
+                    <div className="rounded-lg border border-[#FB923C]/35 bg-[#120C08] px-3 py-1.5 font-mono-num text-xs text-[#FDBA74]">
+                      Chuỗi trượt: <strong>{stats.drySpinStreak}</strong>
+                      {stats.ambushBurstPerDry > 0 && (
+                        <>
+                          {' '}
+                          · Bùng nổ: <strong>+{stats.ambushBurstPerDry.toFixed(2)}×/trượt</strong>
+                          {stats.drySpinStreak > 0 && (
+                            <>
+                              {' '}
+                              (Chờ{' '}
+                              <strong className="text-amber-300">
+                                ×{(1 + stats.drySpinStreak * stats.ambushBurstPerDry).toFixed(2)}
+                              </strong>
+                              )
+                            </>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
 
-                <p className="mt-2 text-xs leading-relaxed text-[#C4D4CA]">
-                  Khởi đầu với <strong className="font-mono-num text-[#ECFDF5]">12 May Mắn</strong>{' '}
-                  (tối thiểu 0). Điểm May Mắn quy đổi qua hệ số{' '}
-                  <strong className="font-mono-num text-[#86EFAC]">×0.68</strong> và tác động lên 3
-                  lớp xác suất ở mỗi lượt quay:
+                <p className="mt-2 text-xs leading-relaxed text-[#E2CFC2]">
+                  Mỗi lượt quay không trúng bất kỳ Mẫu Hình nào sẽ cộng{' '}
+                  <strong className="font-mono-num text-[#FDBA74]">+1</strong> vào{' '}
+                  <strong>Chuỗi quay trượt</strong>. Khi sở hữu trang bị hoặc hiệu ứng có{' '}
+                  <strong className="text-[#FB923C]">Chỉ Số Bùng Nổ</strong>, chuỗi trượt này tích
+                  lũy thành hệ số nhân trực tiếp cho lần nổ thưởng tiếp theo:
                 </p>
 
-                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed text-[#C4D4CA]">
-                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
-                    <div className="font-bold text-[#86EFAC]">1. Tỉ Lệ Gieo Cụm Mẫu Hình</div>
-                    <p className="font-mono-num text-[11px] text-[#5EEAD4]">
-                      22% + (Luck × 0.748%) · Tối đa 95%
-                    </p>
-                    <p className="text-[11px] text-[#9FB2A7]">
-                      Sau khi quay ngẫu nhiên 15 ô, máy kiểm tra tỉ lệ này để gieo trực tiếp một cụm
-                      Mẫu Hình đồng nhất lên bảng.
+                <div className="mt-2.5 rounded-lg border border-[#FB923C]/25 bg-[#110B07] px-3.5 py-2 font-mono-num text-xs text-[#FDBA74]">
+                  Hệ số Bùng Nổ = 1 + (Số lượt trượt tích lũy × Chỉ số Bùng Nổ mỗi trượt)
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed text-[#E2CFC2]">
+                  <div className="rounded-lg border border-white/8 bg-[#120C08] p-3.5 space-y-1">
+                    <div className="font-bold text-[#FDBA74]">1. Tích Lũy Khi Quay Trượt</div>
+                    <p className="text-[11px] text-[#C7B3A5]">
+                      Mỗi lượt trượt cộng dồn <strong>Chỉ số Bùng Nổ</strong> (và có thể cộng thêm{' '}
+                      <strong>May Mắn tạm thời</strong> nếu có hiệu ứng cộng Luck theo lượt trượt),
+                      tạo hệ số nhân chờ sẵn trên máy quay.
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
-                    <div className="font-bold text-[#F5CE73]">
-                      2. Hạng Mẫu Hình &amp; JACKPOT
-                    </div>
-                    <p className="font-mono-num text-[11px] text-[#FDE68A]">
-                      Nâng Cao: ≤45% · Đại Hình: ≤32% · JACKPOT: ≤18%
-                    </p>
-                    <p className="text-[11px] text-[#9FB2A7]">
-                      May Mắn cao tăng tỉ lệ xuất hiện các mẫu <strong>Nâng Cao</strong>,{' '}
-                      <strong>Đại Hình</strong> và <strong>JACKPOT 15 ô</strong> (khởi điểm 0.2%,
-                      tối đa 18%).
+                  <div className="rounded-lg border border-white/8 bg-[#120C08] p-3.5 space-y-1">
+                    <div className="font-bold text-[#FDE68A]">2. Kích Nổ &amp; Hoàn Lượt</div>
+                    <p className="text-[11px] text-[#C7B3A5]">
+                      Ngay khi có lượt quay trúng Mẫu Hình, toàn bộ tiền thưởng lượt đó được nhân
+                      với <strong>Hệ số Bùng Nổ</strong>. Một số hiệu ứng còn có tỉ lệ{' '}
+                      <strong>hoàn +1 lượt quay</strong> mỗi khi trượt (tối đa{' '}
+                      <strong className="font-mono-num">85%</strong>).
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
-                    <div className="font-bold text-[#C084FC]">
-                      3. Nổ Kép (Mẫu Hình Thứ 2)
-                    </div>
-                    <p className="font-mono-num text-[11px] text-[#E9D5FF]">
-                      Từ 53 Luck · Tối đa 62%
-                    </p>
-                    <p className="text-[11px] text-[#9FB2A7]">
-                      Từ <strong>53 May Mắn</strong> trở lên, mỗi lần gieo cụm thành công có thêm
-                      xác suất gieo Mẫu Hình thứ 2 trên cùng bảng (+0.68% mỗi điểm Luck trên 39).
+                  <div className="rounded-lg border border-white/8 bg-[#120C08] p-3.5 space-y-1">
+                    <div className="font-bold text-[#FCA5A5]">3. Giữ Chuỗi &amp; Né Mẫu Nhỏ</div>
+                    <p className="text-[11px] text-[#C7B3A5]">
+                      Sau khi nổ thưởng, chuỗi trượt mặc định trở về <strong className="font-mono-num">0</strong>.
+                      Hiệu ứng <strong>giữ chuỗi</strong> giữ lại{' '}
+                      <strong className="font-mono-num">⌊Chuỗi × % giữ⌋</strong> lượt để tiếp tục
+                      nuôi chuỗi, còn hiệu ứng <strong>bỏ qua mẫu nhỏ</strong> (Ngang-3 / Dọc-3)
+                      tránh làm đứt chuỗi sớm.
                     </p>
                   </div>
                 </div>
