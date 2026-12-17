@@ -75,18 +75,19 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       { count: 16, capstone: true, summary: 'TỐI THƯỢNG (Đủ 14 Bùa + Chronos-Prime): +12 lượt quay/Hiệp · +7 NL Nút Đỏ · +105.0× KH · +84.0× Pat · +95 Luck · +1550% thưởng cuối!' },
     ],
   },
+  // THƯƠNG BUÔN BỊ NEFT RẤT MẠNH LÃI SUẤT VÀ TRẦN THƯỞNG CUỐI
   tycoon: {
     id: 'tycoon',
     name: 'Thương Buôn',
     tagline: 'Chuyên tích lũy lãi suất, giảm giá XP/Shop & nới trần Két Dự Trữ chuyển nợ',
     accentHex: '#14B8A6',
     breakpoints: [
-      { count: 2, summary: 'Lãi +8% Xu cuối Hiệp · Giảm 15% Đổi shop · Trần Két giữ 55% Nợ kế · +1.25× KH · +1.00× Pat' },
-      { count: 4, summary: 'Lãi +16% Xu · Giảm 25% XP & Shop · +1T trả sớm · Trần Két 78% Nợ kế · +6.80× KH · +5.44× Pat · +18 Luck' },
-      { count: 6, summary: 'Lãi +24% Xu · Giảm 45% XP & Shop · +2T trả sớm · Trần Két 105% Nợ kế · +4 mọi Ký hiệu · +36.5× KH · +29.2× Pat · +48 Luck · +465% thưởng cuối' },
-      { count: 9, summary: 'Lãi +32% Xu · Giảm 55% XP & Shop · +3T trả sớm · Trần Két 135% Nợ kế · +8 mọi Ký hiệu · +68.0× KH · +54.4× Pat · +68 Luck · +820% thưởng cuối' },
-      { count: 12, summary: 'Lãi +42% Xu · Giảm 65% XP & Shop · +4T trả sớm · Trần Két 175% Nợ kế · +14 mọi Ký hiệu · +120.0× KH · +96.0× Pat · +90 Luck · +1450% thưởng cuối' },
-      { count: 15, capstone: true, summary: 'TỐI THƯỢNG (Đủ 13 Bùa + Plutus-Rex): Lãi +60% Xu · Giảm 75% XP & Shop · +6T trả sớm · Trần Két 250% Nợ kế · +24 mọi KH · +230× KH · +184× Pat · +125 Luck · +2800% thưởng cuối!' },
+      { count: 2, summary: 'Lãi +5% Xu cuối Hiệp · Giảm 10% Đổi shop · Trần Két giữ 25% Nợ kế · +0.85× KH · +0.65× Pat' },
+      { count: 4, summary: 'Lãi +10% Xu · Giảm 18% XP & Shop · +1T trả sớm · Trần Két 40% Nợ kế · +4.20× KH · +3.36× Pat · +12 Luck' },
+      { count: 6, summary: 'Lãi +15% Xu · Giảm 32% XP & Shop · +2T trả sớm · Trần Két 65% Nợ kế · +3 mọi Ký hiệu · +18.5× KH · +14.8× Pat · +32 Luck · +180% thưởng cuối' },
+      { count: 9, summary: 'Lãi +22% Xu · Giảm 42% XP & Shop · +3T trả sớm · Trần Két 90% Nợ kế · +6 mọi Ký hiệu · +38.0× KH · +30.4× Pat · +48 Luck · +350% thưởng cuối' },
+      { count: 12, summary: 'Lãi +30% Xu · Giảm 55% XP & Shop · +4T trả sớm · Trần Két 125% Nợ kế · +10 mọi Ký hiệu · +72.0× KH · +57.6× Pat · +66 Luck · +680% thưởng cuối' },
+      { count: 15, capstone: true, summary: 'TỐI THƯỢNG (Đủ 13 Bùa + Plutus-Rex): Lãi +45% Xu · Giảm 65% XP & Shop · +5T trả sớm · Trần Két 180% Nợ kế · +18 mọi KH · +110× KH · +88× Pat · +95 Luck · +1500% thưởng cuối!' },
     ],
   },
   cursed: {
@@ -95,12 +96,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tagline: 'Chịu thuế lượt quay nặng hơn để đổi lấy hệ số nhân cực đại',
     accentHex: '#EF4444',
     breakpoints: [
-      { count: 2, summary: '+2.15× Ký hiệu & +1.72× Pattern · Chịu thêm 6% thuế mỗi lượt' },
-      { count: 4, summary: '+10.20× Ký hiệu & +8.16× Pattern · +30 May Mắn · Chịu thêm 9% thuế' },
-      { count: 6, summary: '+30.50× Ký hiệu & +24.40× Pattern · +52 May Mắn · +360% thưởng cuối · Chịu thêm 12% thuế' },
-      { count: 8, summary: '+58.00× KH & +46.40× Pat · +72 Luck · +680% thưởng cuối · Chịu thêm 15% thuế' },
-      { count: 10, summary: '+105.0× KH & +84.00× Pat · +95 Luck · +1250% thưởng cuối · Chịu thêm 18% thuế' },
-      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Baal-Vex): +220.0× KH & +176.0× Pat · +130 Luck · +2600% thưởng cuối · Chịu thêm 20% thuế!' },
+      { count: 2, summary: '+1.85× Ký hiệu & +1.48× Pattern · Chịu thêm 8% thuế mỗi lượt' },
+      { count: 4, summary: '+7.50× Ký hiệu & +6.00× Pattern · +22 May Mắn · Chịu thêm 12% thuế' },
+      { count: 6, summary: '+22.50× Ký hiệu & +18.00× Pattern · +42 May Mắn · +280% thưởng cuối · Chịu thêm 16% thuế' },
+      { count: 8, summary: '+48.00× KH & +38.40× Pat · +60 Luck · +520% thưởng cuối · Chịu thêm 22% thuế' },
+      { count: 10, summary: '+85.0× KH & +68.00× Pat · +80 Luck · +980% thưởng cuối · Chịu thêm 28% thuế' },
+      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Baal-Vex): +145.0× KH & +116.0× Pat · +110 Luck · +1600% thưởng cuối · Chịu thêm 35% thuế!' },
     ],
   },
   hex666: {
@@ -165,12 +166,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tagline: 'Đa tộc linh hoạt — càng kích hoạt nhiều Tộc/Hệ khác nhau càng mạnh',
     accentHex: '#2DD4BF',
     breakpoints: [
-      { count: 2, summary: '+2.0× KH, +1.6× Pat · Mỗi Tộc/Hệ kích hoạt cộng thêm +1.15× KH, +0.92× Pat & +4 May Mắn' },
-      { count: 4, summary: '+9.0× KH, +7.2× Pat · Mỗi Tộc/Hệ kích hoạt cộng thêm +3.80× KH, +3.04× Pat & +8 May Mắn' },
-      { count: 6, summary: '+32.0× KH, +25.6× Pat · Mỗi Tộc/Hệ kích hoạt +11.4× KH, +9.12× Pat, +14 Luck · +280% (+100%/tộc) thưởng cuối' },
-      { count: 8, summary: '+64.0× KH, +51.2× Pat · Mỗi Tộc/Hệ kích hoạt +22.0× KH, +17.6× Pat, +20 Luck · +620% (+180%/tộc) thưởng cuối' },
-      { count: 10, summary: '+120× KH, +96.0× Pat · Mỗi Tộc/Hệ kích hoạt +38.0× KH, +30.4× Pat, +28 Luck · +1250% (+320%/tộc) thưởng cuối' },
-      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Orpheus-∞): +250× KH, +200× Pat · Mỗi Tộc/Hệ kích hoạt +75× KH, +60× Pat, +40 Luck · +2800% (+650%/tộc) thưởng cuối!' },
+      { count: 2, summary: '+1.5× KH, +1.2× Pat · Mỗi Tộc/Hệ kích hoạt cộng thêm +1.50× KH, +1.20× Pat & +4 May Mắn' },
+      { count: 4, summary: '+6.0× KH, +4.8× Pat · Mỗi Tộc/Hệ kích hoạt cộng thêm +4.50× KH, +3.60× Pat & +8 May Mắn' },
+      { count: 6, summary: '+22.0× KH, +17.6× Pat · Mỗi Tộc/Hệ kích hoạt +14.5× KH, +11.6× Pat, +15 Luck · +220% (+80%/tộc) thưởng cuối' },
+      { count: 8, summary: '+45.0× KH, +36.0× Pat · Mỗi Tộc/Hệ kích hoạt +28.0× KH, +22.4× Pat, +22 Luck · +450% (+140%/tộc) thưởng cuối' },
+      { count: 10, summary: '+85.0× KH, +68.0× Pat · Mỗi Tộc/Hệ kích hoạt +48.0× KH, +38.4× Pat, +32 Luck · +850% (+240%/tộc) thưởng cuối' },
+      { count: 13, capstone: true, summary: 'TỐI THƯỢNG (Đủ 11 Bùa + Orpheus-∞): +160× KH, +128× Pat · Mỗi Tộc/Hệ kích hoạt +95× KH, +76× Pat, +45 Luck · +1600% (+480%/tộc) thưởng cuối!' },
     ],
   },
   tribute: {
@@ -228,7 +229,6 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     ],
   },
 
-  // ============ UNIQUE 1-PIECE TRAITS (ĐỘC NHẤT) ============
   exorcist: {
     id: 'exorcist',
     name: 'Thánh Tẩy',
@@ -236,8 +236,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     accentHex: '#FEF08A',
     unique: true,
     breakpoints: [
-      { count: 1, summary: 'Độc Nhất: 55% xác suất thanh tẩy mọi ô Số 6 thành ký hiệu ngẫu nhiên · Mỗi Số 6 bị thanh tẩy tích vĩnh viễn +0.18× Ký hiệu!' },
-      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Michaelis-7): Thanh tẩy 100% mọi Số 6 · Mỗi Số 6 bị thanh tẩy tích +0.55× KH & +0.44× Pat · +35.0× KH, +28.0× Pat, +50 Luck · +550% thưởng cuối!' },
+      { count: 1, summary: 'Độc Nhất: 55% xác suất thanh tẩy mọi ô Số 6 thành ký hiệu ngẫu nhiên · Mỗi Số 6 bị thanh tẩy tích vĩnh viễn +0.25× Ký hiệu!' },
+      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Michaelis-7): Thanh tẩy 100% mọi Số 6 · Mỗi Số 6 bị thanh tẩy tích +0.85× KH & +0.68× Pat · +65.0× KH, +52.0× Pat, +60 Luck · +1850% thưởng cuối!' },
     ],
   },
   archfiend: {
@@ -248,7 +248,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     unique: true,
     breakpoints: [
       { count: 1, summary: 'Độc Nhất: Miễn nhiễm mất tiền từ 6-6-6! Khi nổ 6-6-6, thưởng ngay +180% tiền đã quay trong hiệp & +1 Ticket.' },
-      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Lucifer-IX): ĐẢO NGƯỢC 6-6-6 tối thượng · +4.5% tỉ lệ Số 6 (KH10+) · +45.0× KH, +36.0× Pat, +55 Luck · +650% thưởng cuối!' },
+      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Lucifer-IX): ĐẢO NGƯỢC 6-6-6 tối thượng · +5.5% tỉ lệ Số 6 (KH10+) · +85.0× KH, +68.0× Pat, +65 Luck · +1900% thưởng cuối!' },
     ],
   },
   sovereign: {
@@ -258,8 +258,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     accentHex: '#FBBF24',
     unique: true,
     breakpoints: [
-      { count: 1, summary: 'Độc Nhất: Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đã kích (từ ≥ 3 Bùa, tối đa +2 tổng) · Nhân 1.22× tổng tiền thưởng cuối cùng!' },
-      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Imperator-Ω): Nhân 2.00× tổng tiền thưởng cuối cùng · +40.0× KH, +32.0× Pat, +60 Luck · +500% thưởng cuối!' },
+      { count: 1, summary: 'Độc Nhất: Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đã kích (từ ≥ 3 Bùa, tối đa +2 tổng) · Nhân 1.35× tổng tiền thưởng cuối cùng!' },
+      { count: 3, capstone: true, summary: 'TỐI THƯỢNG (1 Bùa + Imperator-Ω): Nhân 2.50× tổng tiền thưởng cuối cùng · +80.0× KH, +64.0× Pat, +75 Luck · +1750% thưởng cuối!' },
     ],
   },
 };
