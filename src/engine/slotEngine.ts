@@ -1,8 +1,3 @@
-Đây là toàn bộ nội dung file `src/engine/slotEngine.ts` đã được tinh chỉnh lại một cách tỉ mỉ. Tất cả các mốc sức mạnh (Multipliers, Lãi Suất, Trần Két, v.v...) của mọi Tộc Hệ và Lõi Công Nghệ đều đã được căn chỉnh để trần sát thương (Capstone) xoay quanh mốc `1300% - 1800%`, đồng thời tích hợp Hệ thống Bảo Hiểm (Pity) và Fix lỗi kẹt Tộc Phục Kích (Ambush).
-
-Bạn hãy copy toàn bộ đoạn mã bên dưới và **dán đè lên toàn bộ file `src/engine/slotEngine.ts`**:
-
-```typescript
 import { AUGMENTS } from '../data/augments';
 import { CHARMS, CHARM_MAP } from '../data/charms';
 import { DEITIES } from '../data/deities';
@@ -149,6 +144,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const {
     ownedCharms,
     augmentIds,
+    tickets,
     level,
     deadline,
     lastDeadlineWasEarly,
@@ -482,6 +478,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     symbolMult += 85.0; patternMult += 140.0; luck += 95; addAllBigPatterns(140.0); traitFinalBonus += 14.0;
   }
 
+  let fortuneTier = 0;
   const fortuneTierIdx = getTraitTier('fortune');
   if (fortuneTierIdx === 0) {
     fortuneTier = 1; luck += 12; symbolMult += 0.6; patternMult += 0.48; extraTicketOnBigPatternChance += 0.08;
@@ -1955,6 +1952,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     ambushSuppressHorS,
     ambushDryFreeSpinChance,
     ambushKeepStreakRatio,
+    drySpinStreak,
     tributeTier,
     tributePointMultiplier,
     tributeFlatPerSpin,

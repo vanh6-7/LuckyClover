@@ -422,6 +422,7 @@ export interface ComputedStats {
   ambushSuppressHorS: boolean;
   ambushDryFreeSpinChance: number;
   ambushKeepStreakRatio: number;
+  drySpinStreak: number;
   // Tribute (Hòm Phúc Lộc — Streak Cashout + Hoard Aura)
   tributeTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
   tributePointMultiplier: number;
