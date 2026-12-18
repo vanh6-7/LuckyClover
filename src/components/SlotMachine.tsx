@@ -1702,15 +1702,15 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     (lastResult?.sixSixSixCoinDelta ?? 0) < 0;
 
   return (
-    <div className={`flex h-full flex-col justify-between ${featuredDeityDef ? 'gap-1.5' : 'gap-2.5'}`}>
+    <div className="flex h-full min-h-0 flex-col justify-between gap-1.5 sm:gap-2">
       {/* ── Top Cyber Debt & Boss Header Bar ── */}
-      <div className={`rounded-2xl border-2 border-cyan-400/35 bg-gradient-to-b from-[#0F1E30]/98 via-[#0A1422]/95 to-[#060B14]/95 px-4 sm:px-5 ${featuredDeityDef ? 'py-2.5' : 'py-3 sm:py-3.5'} shadow-[0_8px_32px_rgba(0,0,0,0.6),0_0_22px_rgba(34,211,238,0.12)]`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="font-display text-lg sm:text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 drop-shadow-[0_2px_12px_rgba(251,191,36,0.35)]">
+      <div className="shrink-0 rounded-2xl border-2 border-cyan-400/35 bg-gradient-to-b from-[#0F1E30]/98 via-[#0A1422]/95 to-[#060B14]/95 px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.6),0_0_22px_rgba(34,211,238,0.12)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+            <span className="font-display text-base sm:text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 drop-shadow-[0_2px_12px_rgba(251,191,36,0.35)] whitespace-nowrap">
               Kỳ Hạn {deadlineConfig.deadline}
             </span>
-            <span className="rounded-lg border border-cyan-400/40 bg-cyan-950/70 px-2.5 py-1 text-xs sm:text-sm font-mono-num font-bold text-cyan-200 shadow-sm">
+            <span className="rounded-lg border border-cyan-400/40 bg-cyan-950/70 px-2 py-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-cyan-200 shadow-sm whitespace-nowrap">
               Hiệp {Math.min(3, roundsUsed)}/3
               <span className="text-cyan-400/75 font-normal ml-1">
                 {roundInProgress
@@ -1756,11 +1756,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     </div>
                   }
                 >
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-rose-500/50 bg-rose-950/60 px-2.5 sm:px-3 py-1 text-xs sm:text-sm font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.35)] animate-pulse cursor-help">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-rose-500/50 bg-rose-950/60 px-2 py-0.5 text-[11px] font-bold text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.35)] animate-pulse cursor-help whitespace-nowrap">
                     <BossPixelAvatar
                       bossId={activeBoss.id}
                       accentHex={activeBoss.accentHex}
-                      sizeClass="h-4 sm:h-5 w-4 sm:w-5"
+                      sizeClass="h-4 w-4"
                     />
                     <span>
                       Boss {activeBoss.index}: {activeBoss.name}
@@ -1803,11 +1803,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   </div>
                 }
               >
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/45 px-2.5 py-1 text-xs font-semibold text-amber-200/90 cursor-help">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-950/45 px-2 py-0.5 text-[11px] font-semibold text-amber-200/90 cursor-help whitespace-nowrap">
                   <BossPixelAvatar
                     bossId={nextBoss.id}
                     accentHex={nextBoss.accentHex}
-                    sizeClass="h-4 w-4"
+                    sizeClass="h-3.5 w-3.5"
                   />
                   <span className="hidden xl:inline text-amber-400/80">Sắp tới:</span>
                   <span className="truncate max-w-[130px] font-bold">{nextBoss.name}</span>
@@ -1817,7 +1817,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           </div>
 
           {/* Retro-CRT Hover Hologram Boards & Fast Toggle */}
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-[11px]">
             <HologramAnchor
               placement="bottom"
               tone="cyan"
@@ -1827,13 +1827,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onOpenPatterns}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
                   stats.fourHorsemenActive
                     ? 'border-rose-400/65 bg-[#221018] text-rose-200 hover:border-rose-300 hover:bg-[#2F1420] hover:text-white'
                     : 'border-cyan-400/40 bg-[#0F1E32] text-cyan-300 hover:border-cyan-300 hover:bg-[#162B46] hover:text-cyan-100'
                 }`}
               >
-                <Grid3X3 className="h-4 w-4" />
+                <Grid3X3 className="h-3.5 w-3.5" />
                 <span>{stats.fourHorsemenActive ? 'CHỮ L (P)' : 'PATTERNS (P)'}</span>
               </button>
             </HologramAnchor>
@@ -1847,9 +1847,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               <button
                 type="button"
                 onClick={onOpenPatterns}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#1A160F] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-300 hover:bg-[#282115] hover:text-amber-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-[#1A160F] px-2 py-1 text-[11px] font-bold text-amber-300 hover:border-amber-300 hover:bg-[#282115] hover:text-amber-100 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Eye className="h-4 w-4" />
+                <Eye className="h-3.5 w-3.5" />
                 <span>SYMBOLS</span>
               </button>
             </HologramAnchor>
@@ -1857,20 +1857,20 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
             <button
               type="button"
               onClick={onToggleFastMode}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
                 fastMode
                   ? 'border-emerald-400/60 bg-emerald-950/65 text-emerald-200'
                   : 'border-slate-700 bg-[#0F1724] text-slate-300 hover:border-slate-500 hover:text-white'
               }`}
             >
-              <FastForward className="h-4 w-4" />
+              <FastForward className="h-3.5 w-3.5" />
               <span>{fastMode ? 'Nhanh' : 'Thường'}</span>
             </button>
           </div>
         </div>
 
         {/* Rebalanced Vital HP + Shield Gauge + 60fps Synchronized Debt Progress Bar */}
-        <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
           <HologramAnchor
             placement="bottom"
             tone={shield > 0 ? 'cyan' : 'crimson'}
@@ -2029,11 +2029,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
         {/* Active Boss Mechanic Strip */}
         {activeBoss && (
-          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-rose-950/35 px-2.5 py-1.5 text-[11px] text-rose-200 border border-rose-500/30">
+          <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-rose-950/35 px-2.5 py-1 text-[11px] text-rose-200 border border-rose-500/30">
             <BossPixelAvatar
               bossId={activeBoss.id}
               accentHex={activeBoss.accentHex}
-              sizeClass="h-8 w-8"
+              sizeClass="h-6 w-6"
               framed
               label={activeBoss.name}
             />
@@ -2069,7 +2069,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
         {/* Active Four Horsemen (Tứ Mã) L-Only Mode Strip */}
         {stats.fourHorsemenActive && (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300/35 bg-[#121826]/90 px-2.5 py-1.5 text-[11px] text-slate-200">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300/35 bg-[#121826]/90 px-2.5 py-1 text-[11px] text-slate-200">
             <span className="leading-snug">
               <strong className="text-slate-100">Tứ Mã ({stats.fourHorsemenTier}/4):</strong>{' '}
               Chỉ tính tiền với <strong className="text-amber-300">3 Mẫu Hình Chữ L</strong> — toàn bộ 14 mẫu hình thường đang bị vô hiệu hóa.
@@ -2083,12 +2083,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
       {/* ── 3D CYBERPUNK SLOT MACHINE CABINET + RIGHT PULLABLE LEVER ── */}
       <div
-        className={`slot-3d-stage relative flex-1 flex items-stretch justify-center ${
-          featuredDeityDef ? 'px-2 sm:px-14 pt-3' : 'pr-0 sm:pr-14'
+        className={`slot-3d-stage relative min-h-0 flex-1 flex items-stretch justify-center ${
+          featuredDeityDef ? 'px-2 sm:px-14 pt-2' : 'pr-0 sm:pr-14'
         }`}
       >
         <div
-          className={`slot-3d-cabinet relative flex-1 flex flex-col justify-between rounded-2xl border-2 p-3 sm:p-3.5 transition-colors ${
+          className={`slot-3d-cabinet relative min-h-0 flex-1 flex flex-col justify-between rounded-2xl border-2 p-2.5 sm:p-3 transition-colors ${
             is666Strike && !lastResult?.reversed666
               ? 'border-rose-500 shadow-[0_0_38px_rgba(244,63,94,0.45),0_26px_54px_rgba(0,0,0,0.85)]'
               : isJackpotAuraActive
@@ -2438,10 +2438,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
           {/* ── Recessed 3x5 CRT Reel Cavity + Canvas Particle FX + Center Popups ── */}
           <div
-            className={`relative mx-auto w-full flex-1 flex items-center justify-center ${
+            className={`relative mx-auto min-h-0 w-full flex-1 flex items-center justify-center ${
               featuredDeityDef
-                ? 'max-w-[620px] xl:max-w-[700px] 2xl:max-w-[760px]'
-                : 'max-w-[720px] xl:max-w-[800px] 2xl:max-w-[880px]'
+                ? 'max-w-[600px] xl:max-w-[680px]'
+                : 'max-w-[660px] xl:max-w-[740px]'
             }`}
           >
             <div
@@ -2506,7 +2506,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       <div
                         key={`${r}-${col}`}
                         data-grid-cell={`${r}-${col}`}
-                        className={`relative flex aspect-[1.12/1] min-h-[64px] sm:min-h-[78px] md:min-h-[86px] lg:min-h-[82px] xl:min-h-[92px] 2xl:min-h-[102px] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
+                        className={`relative flex h-[clamp(56px,8.4dvh,92px)] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
                           isLocked
                             ? 'border-rose-800/80 bg-[#1B0E13]'
                             : isFireScorchCharge
@@ -2726,7 +2726,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         >
                           <SymbolSvg
                             symbolId={symId}
-                            className={`h-11 w-11 sm:h-13 sm:w-13 md:h-15 md:w-15 xl:h-16 xl:w-16 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
+                            className={`h-10 w-10 sm:h-12 sm:w-12 xl:h-14 xl:w-14 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
                               isLocked ? 'opacity-25 grayscale' : ''
                             }`}
                           />
@@ -3134,7 +3134,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
           {/* ── Bottom-Left Pixel Pattern VFX Corner + Live Formula Bar ── */}
           <div
-            className={`mt-2.5 min-h-[54px] flex flex-col justify-center rounded-lg px-3 py-1.5 border ${
+            className={`mt-1.5 min-h-[44px] flex flex-col justify-center rounded-lg px-3 py-1 border ${
               isBeastSkill && beastSkillFx
                 ? 'border-amber-300/75 bg-gradient-to-r from-[#17121E] via-[#131926] to-[#17121E]'
                 : is666Strike
@@ -3480,7 +3480,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           </div>
 
           {/* ── 3D SLOPED FRONT CONTROL DECK (RED + [3] + [7] + SPIN/PAYOFF) ── */}
-          <div className="slot-3d-deck mt-3 rounded-xl px-3 py-3">
+          <div className="slot-3d-deck mt-2 shrink-0 rounded-xl px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Physical 3D Red Dome Button with Floating Hologram Above */}
               <HologramAnchor
