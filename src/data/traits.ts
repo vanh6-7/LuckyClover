@@ -732,7 +732,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'Chỉ nuôi tối đa 1 Thần Thú trên kệ · Trước khi tính tiền, Thần Thú ăn các ký hiệu lẻ hợp khẩu vị (không ăn 6-6-6), nhả lại 20% giá trị ô nhân với hệ số tăng theo cấp, tích XP và tăng chỉ số vĩnh viễn (tối đa 400 ô tích lũy). Đạt Cấp 10 sẽ Tiến Hóa mở kỹ năng đặc biệt.',
+          'Chỉ nuôi tối đa 1 Thần Thú trên kệ · Trước khi tính tiền, Thần Thú ăn các ký hiệu lẻ hợp khẩu vị (không ăn 6-6-6), nhả lại 20% giá trị ô nhân với hệ số tăng theo cấp, tích XP và tăng chỉ số vĩnh viễn (tối đa 800 ô tích lũy). Đạt Cấp 10 sẽ Tiến Hóa mở kỹ năng đặc biệt.',
       },
     ],
   },

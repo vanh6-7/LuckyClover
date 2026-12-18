@@ -360,8 +360,8 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         </strong>
                       </div>
                       <div className="text-slate-300/90 text-[9.5px] leading-snug">
-                        Mỗi ô ăn: +{stats.beastPerEatSymScale.toFixed(2)}× Ký hiệu, +
-                        {stats.beastPerEatPatScale.toFixed(2)}× Mẫu hình · Mỗi cấp: +
+                        Mỗi ô ăn: +{stats.beastPerEatSymScale.toFixed(3)}× Ký hiệu, +
+                        {stats.beastPerEatPatScale.toFixed(3)}× Mẫu hình · Mỗi cấp: +
                         {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +
                         {stats.beastPerLvPatScale.toFixed(2)}× Mẫu hình, +
                         {stats.beastPerLvLuckScale} May Mắn
@@ -375,7 +375,10 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         <span className="text-slate-400">(hệ số tăng theo cấp)</span>
                       </div>
                       <div className="text-slate-200">
-                        Đã ăn: <strong className="text-lime-300">{beastState.totalEaten}</strong> ô
+                        Đã ăn: <strong className="text-lime-300">{beastState.totalEaten}</strong> ô{' '}
+                        <span className="text-slate-400">
+                          (tích lũy {Math.min(800, beastState.eatStatStacks)}/800)
+                        </span>
                         {beastState.permanentCloverBonus > 0 && (
                           <span> · Cỏ 4 Lá +{beastState.permanentCloverBonus} giá trị</span>
                         )}

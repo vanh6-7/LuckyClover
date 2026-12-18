@@ -296,6 +296,7 @@ export default function App() {
     createEmptyBeastState()
   );
   const [frozenCells, setFrozenCells] = useState<FrozenCell[]>([]);
+  const [eatenCellsDisplay, setEatenCellsDisplay] = useState<PatternCoord[]>([]);
   const [pendingDragonEvolution, setPendingDragonEvolution] = useState(false);
   const [beastChompFx, setBeastChompFx] = useState<{
     seq: number;
@@ -965,6 +966,7 @@ export default function App() {
     setPinnedDeityId(null);
     setBeastState(createEmptyBeastState());
     setFrozenCells([]);
+    setEatenCellsDisplay([]);
     setPendingDragonEvolution(false);
     setBeastChompFx({ seq: 0, xp: 0, accentHex: '#A3E635' });
     setBeastFlightFx(null);
@@ -1033,6 +1035,7 @@ export default function App() {
       setTributeClaimedThisDeadline(false);
       setPendingNextDeadline(null);
       setFrozenCells([]);
+      setEatenCellsDisplay([]);
       setBeastState((prev) =>
         prev.tidalPool !== 0 || prev.tidalStacks !== 0
           ? { ...prev, tidalPool: 0, tidalStacks: 0 }
@@ -1108,6 +1111,7 @@ export default function App() {
       setHighlightedMatchIndex(-1);
       setLockedCells([]);
       setFrozenCells([]);
+      setEatenCellsDisplay([]);
       setBeastState((prev) =>
         prev.tidalPool !== 0 || prev.tidalStacks !== 0
           ? { ...prev, tidalPool: 0, tidalStacks: 0 }
@@ -1201,6 +1205,7 @@ export default function App() {
       )
     );
     setLockedCells([]);
+    setEatenCellsDisplay([]);
 
     const shuffleIntervalId = scheduleInterval(() => {
       setGrid((prev) =>
@@ -1323,6 +1328,7 @@ export default function App() {
       // Frozen cells for next spin; Beast state & eating visuals are sequenced cleanly BEFORE scoring below
       const beastEv = result.beastEvent;
       setFrozenCells(beastEv?.iceFrozenCells ?? []);
+      setEatenCellsDisplay(beastEv?.eatenCells ?? []);
       if (!(beastEv && beastEv.eatenCount > 0)) {
         if (result.nextBeastState) {
           setBeastState(result.nextBeastState);
@@ -4508,6 +4514,7 @@ export default function App() {
             onOpenDeitiesCodex={handleOpenDeitiesCodex}
             beastState={beastState}
             frozenCells={frozenCells}
+            eatenCells={eatenCellsDisplay}
             beastFeedingFlightActive={beastFeedingFlightActive}
             beastSkillFx={beastSkillFx}
           />

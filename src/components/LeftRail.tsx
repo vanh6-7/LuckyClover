@@ -768,7 +768,10 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         {beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
                           ? 'MAX (Triệu hồi Thần để phá trần)'
                           : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
-                        · Đã ăn: {beastState.totalEaten} ô
+                        · Đã ăn: {beastState.totalEaten} ô{' '}
+                        <span className="text-slate-400">
+                          (tích lũy {Math.min(800, beastState.eatStatStacks)}/800)
+                        </span>
                       </div>
                       <div className="text-emerald-200">
                         Đang cộng: <strong className="text-amber-300">+{stats.beastBonusSymMult.toFixed(2)}× Ký hiệu</strong> ·{' '}
@@ -779,7 +782,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         Nhả Xu khi ăn: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
                       </div>
                       <div className="text-slate-300 text-[9.5px]">
-                        Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(2)}× Mẫu hình/ô · +
+                        Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(3)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(3)}× Mẫu hình/ô · +
                         {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerLvPatScale.toFixed(2)}× Mẫu hình, +
                         {stats.beastPerLvLuckScale} May Mắn/cấp
                       </div>

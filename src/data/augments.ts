@@ -175,8 +175,8 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Thức Ăn Thượng Hạng',
     tier: 'silver',
     description:
-      'Mỗi ô Thần Thú đã ăn cộng thêm +0.015× Ký hiệu và +0.012× Mẫu hình, tặng +1 XP thưởng mỗi lượt Thần Thú ăn, nhân ×1.40 hệ số nhả Xu của Thần Thú và cộng +0.35× Ký hiệu gốc.',
-    detail: '+0.015× Ký hiệu & +0.012× Mẫu hình/ô ăn · +1 XP/lượt ăn · ×1.4 Xu nhả',
+      'Mỗi ô Thần Thú đã ăn cộng thêm +0.003× Ký hiệu và +0.002× Mẫu hình, tặng +1 XP thưởng mỗi lượt Thần Thú ăn, nhân ×1.40 hệ số nhả Xu của Thần Thú và cộng +0.35× Ký hiệu gốc.',
+    detail: '+0.003× Ký hiệu & +0.002× Mẫu hình/ô ăn · +1 XP/lượt ăn · ×1.4 Xu nhả',
     iconKey: 'beasttreat',
   },
 

@@ -121,6 +121,7 @@ interface SlotMachineProps {
   onOpenDeitiesCodex?: () => void;
   beastState?: BeastState;
   frozenCells?: FrozenCell[];
+  eatenCells?: PatternCoord[];
   beastFeedingFlightActive?: boolean;
   beastSkillFx?: ActiveBeastSkillFx | null;
 }
@@ -730,6 +731,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   onOpenDeitiesCodex,
   beastState,
   frozenCells = [],
+  eatenCells = [],
   beastFeedingFlightActive = false,
   beastSkillFx = null,
 }) => {
@@ -874,10 +876,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     frozenCells.map((c) => coordKey(c.row, c.col)),
   );
 
-  const beastEatenSet = new Set(
+  const activeEatenCells =
     !isSpinning && lastResult?.beastEvent?.eatenCells
-      ? lastResult.beastEvent.eatenCells.map((c) => coordKey(c.row, c.col))
-      : [],
+      ? lastResult.beastEvent.eatenCells
+      : !isSpinning && !lastResult
+        ? eatenCells
+        : [];
+  const beastEatenSet = new Set(
+    activeEatenCells.map((c) => coordKey(c.row, c.col)),
   );
 
   const deityCellFxMap = useMemo(() => {

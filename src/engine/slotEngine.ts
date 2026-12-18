@@ -1122,6 +1122,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   if (getTraitTier('beast_tamer') >= 0) {
     beastTamerActive = true;
+    beastPerEatSymScale += 0.003;
+    beastPerEatPatScale += 0.002;
+    beastPerLvSymScale += 0.35;
+    beastPerLvPatScale += 0.28;
+    beastPerLvLuckScale += 2;
   }
 
   const exorcistTier = getTraitTier('exorcist');
@@ -2115,8 +2120,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'silver_beast_treat':
         beastSpitCoinsMult *= 1.40;
         beastXpBonusFlat += 1;
-        beastPerEatSymScale += 0.015;
-        beastPerEatPatScale += 0.012;
+        beastPerEatSymScale += 0.003;
+        beastPerEatPatScale += 0.002;
         symbolMult += 0.35;
         break;
       case 'gold_aegis_fortress':
@@ -2189,14 +2194,21 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
 
   // Combine Beast Tamer passive stats
-  if (beastTamerActive && beastState) {
+  if (beastTamerActive && beastState && beastState.beastId) {
+    const cappedEatStacks = Math.min(800, beastState.eatStatStacks);
+    const baseSym = beastState.evolved ? 2.0 : 0.4;
+    const basePat = beastState.evolved ? 1.5 : 0.3;
+    const baseLuck = beastState.evolved ? 12 : 4;
+
     beastBonusSymMult =
-      beastState.eatStatStacks * beastPerEatSymScale +
+      baseSym +
+      cappedEatStacks * beastPerEatSymScale +
       (beastState.level - 1) * beastPerLvSymScale;
     beastBonusPatMult =
-      beastState.eatStatStacks * beastPerEatPatScale +
+      basePat +
+      cappedEatStacks * beastPerEatPatScale +
       (beastState.level - 1) * beastPerLvPatScale;
-    beastBonusLuck = (beastState.level - 1) * beastPerLvLuckScale;
+    beastBonusLuck = baseLuck + (beastState.level - 1) * beastPerLvLuckScale;
 
     symbolMult += beastBonusSymMult;
     patternMult += beastBonusPatMult;
@@ -3292,9 +3304,14 @@ export function evaluateSpin(
     }
 
     if (eatenCells.length > 0) {
-      // Clear eaten cells so they cannot participate in any pattern or deity morph
       for (const cell of eatenCells) {
-        setCellSym(cell.row, cell.col, 'six');
+        const cellIdx = cell.row * 5 + cell.col;
+        const bit = 1 << cellIdx;
+        const oldIdx = _flatSymScratch[cellIdx];
+        if (oldIdx <= 6) {
+          _symMaskScratch[oldIdx] &= ~bit;
+        }
+        _flatSymScratch[cellIdx] = 8;
       }
     }
 
