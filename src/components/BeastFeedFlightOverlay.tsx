@@ -515,9 +515,8 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                   if (!trailRefs.current[idx]) trailRefs.current[idx] = [];
                   trailRefs.current[idx][tIdx] = el;
                 }}
-                className="fixed left-0 top-0 h-5 w-5 rounded-full will-change-transform"
+                className="fixed left-0 top-0 h-5 w-5 rounded-full will-change-transform opacity-0"
                 style={{
-                  opacity: 0,
                   background: `radial-gradient(circle, #FFFFFF 0%, ${item.accentHex}EE 48%, transparent 100%)`,
                   boxShadow: `0 0 14px ${item.accentHex}`,
                 }}
@@ -529,8 +528,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
               ref={(el) => {
                 flyerRefs.current[idx] = el;
               }}
-              className="fixed left-0 top-0 flex h-24 w-24 items-center justify-center will-change-transform"
-              style={{ opacity: 0 }}
+              className="fixed left-0 top-0 flex h-24 w-24 items-center justify-center will-change-transform opacity-0"
             >
               <div
                 ref={(el) => {
@@ -561,9 +559,8 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                 ref={(el) => {
                   vignetteRefs.current[idx] = el;
                 }}
-                className="pointer-events-none absolute inset-2 rounded-2xl border-2"
+                className="pointer-events-none absolute inset-2 rounded-2xl border-2 opacity-0"
                 style={{
-                  opacity: 0,
                   borderColor: `${item.accentHex}CC`,
                   background:
                     'radial-gradient(circle, rgba(2,6,23,0.42) 15%, rgba(2,6,23,0.72) 78%, transparent 100%)',
@@ -576,9 +573,8 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                 ref={(el) => {
                   flashRefs.current[idx] = el;
                 }}
-                className="pointer-events-none absolute inset-4 rounded-full border-[3.5px] will-change-transform"
+                className="pointer-events-none absolute inset-4 rounded-full border-[3.5px] will-change-transform opacity-0"
                 style={{
-                  opacity: 0,
                   borderColor: '#FFFFFF',
                   boxShadow: `0 0 26px ${item.accentHex}, inset 0 0 16px ${item.accentHex}`,
                 }}
@@ -589,8 +585,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                 ref={(el) => {
                   slashRefs.current[idx] = el;
                 }}
-                className="pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform"
-                style={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform opacity-0"
               >
                 <svg viewBox="0 0 120 120" className="h-28 w-28 overflow-visible" fill="none">
                   <path
@@ -614,8 +609,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                   ref={(el) => {
                     topJawRefs.current[idx] = el;
                   }}
-                  className="will-change-transform"
-                  style={{ opacity: 0 }}
+                  className="will-change-transform opacity-0"
                 >
                   <UpperFangJawSvg accentHex={item.accentHex} />
                 </div>
@@ -627,8 +621,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
                   ref={(el) => {
                     bottomJawRefs.current[idx] = el;
                   }}
-                  className="will-change-transform"
-                  style={{ opacity: 0 }}
+                  className="will-change-transform opacity-0"
                 >
                   <LowerFangJawSvg accentHex={item.accentHex} />
                 </div>
@@ -640,9 +633,8 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
               ref={(el) => {
                 arrivalRingRefs.current[idx] = el;
               }}
-              className="fixed left-0 top-0 h-14 w-14 rounded-xl border-[3px] will-change-transform"
+              className="fixed left-0 top-0 h-14 w-14 rounded-xl border-[3px] will-change-transform opacity-0"
               style={{
-                opacity: 0,
                 borderColor: '#FFFFFF',
                 boxShadow: `0 0 24px ${item.accentHex}, inset 0 0 12px ${item.accentHex}`,
               }}

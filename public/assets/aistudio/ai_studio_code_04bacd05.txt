@@ -1,0 +1,144 @@
+    return createPortal(
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden"
+      >
+        {flight.items.map((item, idx) => (
+          <React.Fragment key={`${flight.seq}-${item.row}-${item.col}-${idx}`}>
+            {/* 1) Luminous comet trail orbs */}
+            {[0, 1, 2].map((tIdx) => (
+              <div
+                key={`trail-${tIdx}`}
+                ref={(el) => {
+                  if (!trailRefs.current[idx]) trailRefs.current[idx] = [];
+                  trailRefs.current[idx][tIdx] = el;
+                }}
+                className="fixed left-0 top-0 h-5 w-5 rounded-full will-change-transform opacity-0"
+                style={{
+                  background: `radial-gradient(circle, #FFFFFF 0%, ${item.accentHex}EE 48%, transparent 100%)`,
+                  boxShadow: `0 0 14px ${item.accentHex}`,
+                }}
+              />
+            ))}
+
+            {/* 2) Shrinking & flying eaten symbol */}
+            <div
+              ref={(el) => {
+                flyerRefs.current[idx] = el;
+              }}
+              className="fixed left-0 top-0 flex h-24 w-24 items-center justify-center will-change-transform opacity-0"
+            >
+              <div
+                ref={(el) => {
+                  symbolRefs.current[idx] = el;
+                }}
+                className="relative flex items-center justify-center rounded-full p-2.5 will-change-transform"
+                style={{
+                  background: `radial-gradient(circle, ${item.accentHex}66 0%, ${item.accentHex}22 55%, transparent 78%)`,
+                  boxShadow: `0 0 24px ${item.accentHex}AA`,
+                }}
+              >
+                <SymbolSvg
+                  symbolId={item.symbolId}
+                  className="h-14 w-14 sm:h-15 sm:w-15 drop-shadow-[0_4px_12px_rgba(0,0,0,0.92)]"
+                />
+              </div>
+            </div>
+
+            {/* 3) Cell-anchored Predatory Biting Jaws (renders ABOVE the symbol directly on the cell!) */}
+            <div
+              ref={(el) => {
+                cellAnchorRefs.current[idx] = el;
+              }}
+              className="fixed left-0 top-0 flex h-32 w-32 items-center justify-center will-change-transform"
+            >
+              {/* High-contrast dark backdrop ring so white fangs pop unmistakably on every cell */}
+              <div
+                ref={(el) => {
+                  vignetteRefs.current[idx] = el;
+                }}
+                className="pointer-events-none absolute inset-2 rounded-2xl border-2 opacity-0"
+                style={{
+                  borderColor: `${item.accentHex}CC`,
+                  background:
+                    'radial-gradient(circle, rgba(2,6,23,0.42) 15%, rgba(2,6,23,0.72) 78%, transparent 100%)',
+                  boxShadow: `0 0 24px ${item.accentHex}66, inset 0 0 18px ${item.accentHex}44`,
+                }}
+              />
+
+              {/* Bite crunch impact shockwave */}
+              <div
+                ref={(el) => {
+                  flashRefs.current[idx] = el;
+                }}
+                className="pointer-events-none absolute inset-4 rounded-full border-[3.5px] will-change-transform opacity-0"
+                style={{
+                  borderColor: '#FFFFFF',
+                  boxShadow: `0 0 26px ${item.accentHex}, inset 0 0 16px ${item.accentHex}`,
+                }}
+              />
+
+              {/* Cross-fang impact spark lines */}
+              <div
+                ref={(el) => {
+                  slashRefs.current[idx] = el;
+                }}
+                className="pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform opacity-0"
+              >
+                <svg viewBox="0 0 120 120" className="h-28 w-28 overflow-visible" fill="none">
+                  <path
+                    d="M16 42 L44 58 M104 42 L76 58 M16 78 L44 62 M104 78 L76 62"
+                    stroke="#FFFFFF"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M22 36 L42 52 M98 36 L78 52 M22 84 L42 68 M98 84 L78 68"
+                    stroke={item.accentHex}
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              {/* Upper razor-sharp jaw */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div
+                  ref={(el) => {
+                    topJawRefs.current[idx] = el;
+                  }}
+                  className="will-change-transform opacity-0"
+                >
+                  <UpperFangJawSvg accentHex={item.accentHex} />
+                </div>
+              </div>
+
+              {/* Lower razor-sharp jaw */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div
+                  ref={(el) => {
+                    bottomJawRefs.current[idx] = el;
+                  }}
+                  className="will-change-transform opacity-0"
+                >
+                  <LowerFangJawSvg accentHex={item.accentHex} />
+                </div>
+              </div>
+            </div>
+
+            {/* 4) Arrival absorption pulse ring at the Thần Thú avatar */}
+            <div
+              ref={(el) => {
+                arrivalRingRefs.current[idx] = el;
+              }}
+              className="fixed left-0 top-0 h-14 w-14 rounded-xl border-[3px] will-change-transform opacity-0"
+              style={{
+                borderColor: '#FFFFFF',
+                boxShadow: `0 0 24px ${item.accentHex}, inset 0 0 12px ${item.accentHex}`,
+              }}
+            />
+          </React.Fragment>
+        ))}
+      </div>,
+      document.body
+    );

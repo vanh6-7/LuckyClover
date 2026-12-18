@@ -703,7 +703,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'CHẾ ĐỘ CHỮ L: Mở 3 Mẫu hình Chữ L (L-3, L-4, L-5) và tắt toàn bộ 14 mẫu hình thường · +1.20× Ký hiệu · +1.40× Mẫu hình · +14 May Mắn',
+          'CHẾ ĐỘ CHỮ L: Mở 3 Mẫu hình Chữ L (L-3, L-4, L-5) và tắt toàn bộ 14 mẫu hình thường · +0.30× Ký hiệu · +0.40× Mẫu hình · +6 May Mắn',
       },
       {
         count: 2,

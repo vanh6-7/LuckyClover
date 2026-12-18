@@ -1247,11 +1247,11 @@ export const CHARMS: CharmDef[] = [
   {
     id: 'pale_warhorse',
     name: 'Bạch Mã Ôn Dịch',
-    rarity: 'common',
+    rarity: 'uncommon',
     cost: 0,
-    hpCost: 10,
+    hpCost: 15,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã đơn hệ mua bằng 10 Máu. Cộng +0.65× Ký hiệu, +0.85× Mẫu hình, +0.8 giá trị Góc L-3 và +1.4 giá trị Chữ L-4.',
+    description: 'Chiến Mã đơn hệ mua bằng 15 Máu. Cộng +0.35× Ký hiệu, +0.45× Mẫu hình, +0.4 giá trị Góc L-3 và +0.8 giá trị Chữ L-4.',
     iconKey: 'horse_pestilence',
   },
   {

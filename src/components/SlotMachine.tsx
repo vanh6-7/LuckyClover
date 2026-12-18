@@ -2506,7 +2506,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                               ? 'beast-skill-fire-charge border-orange-400 bg-gradient-to-t from-[#4D1008] via-[#2F0B0B] to-[#1A0708] ring-2 ring-amber-300/90 shadow-[0_0_28px_rgba(249,115,22,0.9),inset_0_0_24px_rgba(239,68,68,0.65)] z-20'
                               : isBeastSkillCell
                                 ? 'ring-2 ring-white/75 z-20'
-                                : isSix && !isColSpinning
+                                : isSix && !isBeastEaten && !isColSpinning
                                   ? is666Strike
                                     ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
                                     : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
@@ -2544,11 +2544,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                               : undefined
                         }
                         title={
-                          isSix
-                            ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6.'
-                            : `${SYMBOLS[symId].name} · Giá trị: ${stats.symbolValues[symId]} Φ${
-                                deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động)` : ''
-                              }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
+                          isBeastEaten
+                            ? 'Ô đã bị Thần Thú ăn để tích lũy XP.'
+                            : isSix
+                              ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6.'
+                              : `${SYMBOLS[symId].name} · Giá trị: ${stats.symbolValues[symId]} Φ${
+                                  deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động)` : ''
+                                }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
                         }
                       >
                         {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
@@ -2701,7 +2703,6 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
                         <div
                           className={`flex items-center justify-center ${
-                            beastFeedingFlightActive &&
                             isBeastEaten &&
                             !(spinFxStage === 'morphed' && isBlazingSeven)
                               ? 'opacity-0'

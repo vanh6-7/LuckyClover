@@ -280,7 +280,7 @@ export const PATTERNS: Record<PatternId, PatternDef> = {
     name: 'Góc Chữ L',
     code: 'L-3',
     description: 'Độc quyền Tứ Mã · 3 ô gập góc vuông 2×2 (mọi hướng xoay).',
-    baseValue: 2.2,
+    baseValue: 1.1,
     tier: 'basic',
     exclusiveTrait: 'four_horsemen',
     previewCells: [c(0, 1), c(1, 1), c(1, 2)],

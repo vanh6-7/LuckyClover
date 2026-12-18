@@ -1093,7 +1093,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     fourHorsemenTier = horsemenTier + 1;
     fourHorsemenActive = true;
     if (horsemenTier === 0) {
-      symbolMult += 1.2; patternMult += 1.4; luck += 14;
+      symbolMult += 0.30; patternMult += 0.40; luck += 6;
     } else if (horsemenTier === 1) {
       patternValues.l_corner += 1.2; patternValues.l_small += 2.4; patternValues.l_grand += 5.0;
       symbolMult += 4.2; patternMult += 4.6; luck += 26; bonusSpinsPerRound += 1;
@@ -1722,13 +1722,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 2.10;
         bloodfuryMissingHpBonusSym += 0.72 * Math.floor(missingHp / 10);
         bloodfuryMissingHpBonusPat += 0.58 * Math.floor(missingHp / 10);
-        if (hp / maxHp <= 0.5) externalFinalMult *= 1.22;
+        if (hp / Math.max(1, maxHp) <= 0.5) externalFinalMult *= 1.22;
         break;
       case 'pale_warhorse':
-        symbolMult += 0.65;
-        patternMult += 0.85;
-        patternValues.l_corner += 0.8;
-        patternValues.l_small += 1.4;
+        symbolMult += 0.35;
+        patternMult += 0.45;
+        patternValues.l_corner += 0.4;
+        patternValues.l_small += 0.8;
         break;
       case 'crimson_warhorse':
         symbolMult += 2.20;
@@ -2441,6 +2441,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
+  maxHp = Math.max(1, maxHp);
+  maxShield = Math.max(1, maxShield);
+
   return {
     symbolValues,
     symbolWeights,
@@ -3009,6 +3012,313 @@ export function evaluateSpin(
   const triggered666 = sixCount === 3;
   const reversed666 = triggered666 && stats.reverse666;
 
+  const bossModType = activeBoss?.modifierType;
+  const bossModPow = activeBoss?.modifierPower ?? 0;
+
+  // --- BEAST TAMER EATING PHASE (Calculated BEFORE Deity/Doomsday morphs to match UI Phase 1 order) ---
+  let finalBeastEv: BeastSpinEvent | undefined = undefined;
+  let nextBeastState = beastState ? { ...beastState } : undefined;
+  const blazingSevenCells: PatternCoord[] = [];
+
+  if (stats.beastTamerActive && nextBeastState && nextBeastState.beastId) {
+    let existingPatternMask = 0;
+    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
+      const entry = COMPILED_PATTERNS[pIdx];
+      const patternId = entry.patternId;
+
+      if (stats.fourHorsemenActive) {
+        if (!entry.isL && patternId !== 'jackpot') continue;
+      } else {
+        if (entry.isL) continue;
+      }
+
+      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+      if (ambushTier >= 1 && patternId === 'vert') continue;
+
+      if (bossModType === 'disable_basic_patterns') {
+        if (patternId === 'hor_s' || patternId === 'vert') continue;
+        if (bossModPow >= 2 && patternId === 'diag') continue;
+      }
+      if (bossModType === 'rotating_sovereign' && currentRound === 2 && (patternId === 'hor_s' || patternId === 'vert')) {
+        continue;
+      }
+      const instances = entry.instances;
+      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
+        const inst = instances[instIdx];
+        const sIdx = _flatSymScratch[inst.c0];
+        if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
+          existingPatternMask |= inst.mask;
+        }
+      }
+    }
+
+    const bId = nextBeastState.beastId;
+    let allowedSyms: SymbolId[] = [];
+    let xpPerEat = 0;
+    const baseSpitMult = stats.beastSpitPercent * stats.beastSpitLevelMult * stats.beastSpitCoinsMult;
+    let accentHex = '#A3E635';
+
+    if (bId === 'beast_deer') {
+      allowedSyms = ['lemon', 'cherry', 'clover'];
+      xpPerEat = 2 + stats.beastXpBonusFlat;
+      accentHex = '#4ADE80';
+    } else if (bId === 'beast_cat') {
+      allowedSyms = ['bell', 'chest', 'diamond'];
+      xpPerEat = 3 + stats.beastXpBonusFlat;
+      accentHex = '#FACC15';
+    } else if (bId === 'beast_dragon') {
+      allowedSyms = ['seven', 'six'];
+      xpPerEat = 7 + stats.beastXpBonusFlat;
+      accentHex = '#F97316';
+    }
+
+    const eatenCells: PatternCoord[] = [];
+    const eatenSymbols: SymbolId[] = [];
+    let totalXpGained = 0;
+    let totalSpitCoins = 0;
+
+    let deerHealedHp = 0;
+    let deerShieldGained = 0;
+    let deerCloverBonusGained = 0;
+
+    let catTicketsGained = 0;
+    let catTributeGained = 0;
+    let catBlackCoinsGained = 0;
+
+    const waterMorphCells: PatternCoord[] = [];
+    let tidalStacksGained = 0;
+
+    const iceFrozenCells: FrozenCell[] = [];
+    let iceTargetSymbol: CoreSymbolId | undefined = undefined;
+
+    let fireHpBurned = 0;
+
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        const bit = 1 << (r * 5 + c);
+        if ((lockedMask & bit) !== 0) continue;
+        if ((existingPatternMask & bit) !== 0) continue;
+
+        const sym = grid[r][c];
+        if (sym === 'six' && bId === 'beast_dragon' && r === 1 && c >= 1 && c <= 3) {
+          // Dragon eats 6s, but CANNOT eat a 6 if it's part of a 6-6-6 trigger
+          let sixCountLocal = 0;
+          if (grid[1][1] === 'six') sixCountLocal++;
+          if (grid[1][2] === 'six') sixCountLocal++;
+          if (grid[1][3] === 'six') sixCountLocal++;
+          if (sixCountLocal === 3) continue; // Skip eating 6 if it's a 6-6-6
+        }
+
+        if (allowedSyms.includes(sym)) {
+          eatenCells.push({ row: r, col: c });
+          eatenSymbols.push(sym);
+          const sVal = sym === 'six' ? 0 : stats.symbolValues[sym as CoreSymbolId] || 0;
+          totalSpitCoins += sVal * baseSpitMult;
+          let grantXpForCell = true;
+
+          if (nextBeastState.evolved) {
+            nextBeastState.evoCounter += 1;
+
+            if (bId === 'beast_deer' && nextBeastState.evoCounter >= 3) {
+              nextBeastState.evoCounter = 0;
+              deerHealedHp += 1; // +1 HP base
+            }
+            if (bId === 'beast_cat' && nextBeastState.evoCounter >= 4) {
+              nextBeastState.evoCounter = 0;
+              // Smart resolve for cat fortune
+              if (stats.tributeTier > 0 && stats.tributeTier >= stats.contrabandTier) {
+                catTributeGained += 45;
+              } else if (stats.contrabandTier > 0 && stats.contrabandTier >= stats.tributeTier) {
+                catBlackCoinsGained += 8;
+              } else {
+                catTicketsGained += 1;
+              }
+            }
+            if (bId === 'beast_dragon') {
+              if (nextBeastState.dragonForm === 'water') {
+                if (sym === 'six') {
+                  // Morph 6 to neighbor
+                  const neighborC = c > 0 ? c - 1 : c < 4 ? c + 1 : c;
+                  const neighborSym = grid[r][neighborC];
+                  if (neighborSym !== 'six') {
+                    setCellSym(r, c, neighborSym as CoreSymbolId);
+                    waterMorphCells.push({ row: r, col: c });
+                    // Remove from eaten as it's morphed, not digested into empty
+                    eatenCells.pop();
+                    eatenSymbols.pop();
+                  }
+                } else if (sym === 'seven') {
+                  tidalStacksGained += 1;
+                  // Don't empty the seven, just eat its essence
+                  eatenCells.pop();
+                  eatenSymbols.pop();
+                }
+              } else if (nextBeastState.dragonForm === 'ice') {
+                // Find highest weight symbol
+                let maxW = 0;
+                let target: CoreSymbolId = 'seven';
+                for (const s of CORE_SYMBOL_IDS) {
+                  const w = stats.symbolWeights[s] || 0;
+                  if (w > maxW) {
+                    maxW = w;
+                    target = s;
+                  }
+                }
+                iceTargetSymbol = target;
+                // Freeze all instances of target
+                for (let fr = 0; fr < 3; fr++) {
+                  for (let fc = 0; fc < 5; fc++) {
+                    if ((lockedMask & (1 << (fr * 5 + fc))) === 0 && grid[fr][fc] === target) {
+                      iceFrozenCells.push({ row: fr, col: fc, symbolId: target });
+                    }
+                  }
+                }
+                // Don't clear the eaten syms for ice dragon, just freeze
+                eatenCells.pop();
+                eatenSymbols.pop();
+              } else if (nextBeastState.dragonForm === 'fire') {
+                if (sym === 'six') {
+                  // Transforms 6 into Blazing Red 7 instead of deleting it -> no free XP hack
+                  setCellSym(r, c, 'seven');
+                  fireHpBurned += 2;
+                  blazingSevenCells.push({ row: r, col: c });
+                  eatenCells.pop();
+                  eatenSymbols.pop();
+                  grantXpForCell = false;
+                } else if (sym === 'seven') {
+                  // Burn 2 lowest value cells to red 7s
+                  const candidates: { r: number; c: number; val: number }[] = [];
+                  for (let fr = 0; fr < 3; fr++) {
+                    for (let fc = 0; fc < 5; fc++) {
+                      const b = 1 << (fr * 5 + fc);
+                      if ((lockedMask & b) !== 0) continue;
+                      const s2 = grid[fr][fc];
+                      if (s2 === 'six' || s2 === 'seven') continue;
+                      candidates.push({ r: fr, c: fc, val: stats.symbolValues[s2 as CoreSymbolId] || 0 });
+                    }
+                  }
+                  candidates.sort((a, b) => a.val - b.val);
+                  const burnCount = Math.min(2, candidates.length);
+                  for (let i = 0; i < burnCount; i++) {
+                    const tar = candidates[i];
+                    setCellSym(tar.r, tar.c, 'seven');
+                    blazingSevenCells.push({ row: tar.r, col: tar.c });
+                  }
+                  if (burnCount > 0) {
+                    eatenCells.pop();
+                    eatenSymbols.pop();
+                    grantXpForCell = false;
+                  }
+                }
+              }
+            }
+          }
+
+          if (grantXpForCell) {
+            totalXpGained += xpPerEat * stats.beastXpMult;
+          }
+        }
+      }
+    }
+
+    // Resolve Deer Overheal to Shield or Clover Bonus
+    if (deerHealedHp > 0) {
+      const missing = Math.max(0, stats.maxHp - stats.effectiveHp);
+      if (deerHealedHp > missing) {
+        const excess = deerHealedHp - missing;
+        deerHealedHp = missing;
+        if (Math.random() < 0.5) {
+          deerShieldGained = excess * 2;
+        } else {
+          deerCloverBonusGained = excess;
+          nextBeastState.permanentCloverBonus += excess;
+        }
+      }
+    }
+
+    if (eatenCells.length > 0) {
+      // Clear eaten cells so they cannot participate in any pattern or deity morph
+      for (const cell of eatenCells) {
+        setCellSym(cell.row, cell.col, 'six');
+      }
+    }
+
+    let leveledUp = false;
+    let justEvolved = false;
+    let needsDragonChoice = false;
+
+    if (totalXpGained > 0) {
+      nextBeastState.xp += totalXpGained;
+      nextBeastState.totalEaten += eatenCells.length + waterMorphCells.length + tidalStacksGained + iceFrozenCells.length + blazingSevenCells.length;
+      nextBeastState.eatStatStacks += eatenCells.length + waterMorphCells.length + tidalStacksGained + iceFrozenCells.length + blazingSevenCells.length;
+
+      const maxLv = stats.beastDeityUncapped ? 99 : BEAST_MAX_BASE_LEVEL;
+      while (nextBeastState.xp >= BEAST_XP_PER_LEVEL && nextBeastState.level < maxLv) {
+        nextBeastState.xp -= BEAST_XP_PER_LEVEL;
+        nextBeastState.level += 1;
+        leveledUp = true;
+      }
+      if (nextBeastState.level >= maxLv) {
+        nextBeastState.xp = Math.min(nextBeastState.xp, BEAST_XP_PER_LEVEL);
+      }
+
+      if (nextBeastState.level >= BEAST_MAX_BASE_LEVEL && !nextBeastState.evolved) {
+        if (bId === 'beast_dragon') {
+          needsDragonChoice = true;
+          // Evolve is deferred until modal choice
+        } else {
+          nextBeastState.evolved = true;
+          justEvolved = true;
+        }
+      }
+    }
+
+    // Water Dragon Tidal Release at end of round
+    let tidalPoolReleased = 0;
+    let tidalReleaseMultiplier = 1.0;
+    if (nextBeastState.evolved && nextBeastState.dragonForm === 'water' && nextSpinsRemaining <= 0) {
+      tidalPoolReleased = nextBeastState.tidalPool;
+      tidalReleaseMultiplier = getTidalReleaseMultiplier(nextBeastState.tidalStacks);
+      nextBeastState.tidalPool = 0;
+      nextBeastState.tidalStacks = 0;
+    }
+
+    if (totalXpGained > 0 || tidalPoolReleased > 0 || iceFrozenCells.length > 0 || blazingSevenCells.length > 0) {
+      finalBeastEv = {
+        beastId: bId,
+        beastDisplayName: getBeastDisplayName(nextBeastState),
+        eatenCells,
+        eatenSymbols,
+        eatenCount: eatenCells.length + waterMorphCells.length + tidalStacksGained + (iceFrozenCells.length > 0 ? 1 : 0) + (blazingSevenCells.length > 0 ? 1 : 0),
+        xpGained: Math.round(totalXpGained),
+        levelBefore: beastState.level,
+        levelAfter: nextBeastState.level,
+        leveledUp,
+        justEvolved,
+        needsDragonChoice,
+        coinsSpit: totalSpitCoins,
+        accentHex,
+        summary: `Thần Thú ăn ${eatenCells.length} ô lẻ.`,
+        deerHealedHp,
+        deerShieldGained,
+        deerCloverBonusGained,
+        catTicketsGained,
+        catTributeGained,
+        catBlackCoinsGained,
+        waterMorphCells,
+        tidalStacksGained,
+        tidalPoolAdded: 0, // calculated during payout
+        tidalPoolReleased,
+        tidalReleaseMultiplier,
+        iceFrozenCells,
+        iceTargetSymbol,
+        fireBlazingCells: blazingSevenCells,
+        fireHpBurned,
+      };
+    }
+  }
+
   let jackpotTriggered = false;
   let sylvanisFruitBoostTriggered = false;
   let deityBonusTickets = 0;
@@ -3414,9 +3724,6 @@ export function evaluateSpin(
     }
   }
 
-  const bossModType = activeBoss?.modifierType;
-  const bossModPow = activeBoss?.modifierPower ?? 0;
-
   let doomsdayDiceRolls: number[] | undefined;
   let doomsdayTargetSymbol: CoreSymbolId | undefined;
   let doomsdayConvertedCells: PatternCoord[] | undefined;
@@ -3428,7 +3735,7 @@ export function evaluateSpin(
       const patternId = entry.patternId;
       
       if (stats.fourHorsemenActive) {
-        if (!entry.isL) continue;
+        if (!entry.isL && patternId !== 'jackpot') continue;
       } else {
         if (entry.isL) continue;
       }
@@ -3517,302 +3824,6 @@ export function evaluateSpin(
     }
   }
 
-  // --- BEAST TAMER EATING PHASE (Calculated AFTER Doomsday/Deity morphs, BEFORE final scoring) ---
-  let finalBeastEv: BeastSpinEvent | undefined = undefined;
-  let nextBeastState = beastState ? { ...beastState } : undefined;
-  const blazingSevenCells: PatternCoord[] = [];
-  
-  if (stats.beastTamerActive && nextBeastState && nextBeastState.beastId) {
-    let existingPatternMask = 0;
-    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
-      const entry = COMPILED_PATTERNS[pIdx];
-      const patternId = entry.patternId;
-      
-      if (stats.fourHorsemenActive) {
-        if (!entry.isL) continue;
-      } else {
-        if (entry.isL) continue;
-      }
-      
-      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
-      const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
-      if (ambushTier >= 1 && patternId === 'vert') continue;
-
-      if (bossModType === 'disable_basic_patterns') {
-        if (patternId === 'hor_s' || patternId === 'vert') continue;
-        if (bossModPow >= 2 && patternId === 'diag') continue;
-      }
-      if (bossModType === 'rotating_sovereign' && currentRound === 2 && (patternId === 'hor_s' || patternId === 'vert')) {
-        continue;
-      }
-      const instances = entry.instances;
-      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
-        const inst = instances[instIdx];
-        const sIdx = _flatSymScratch[inst.c0];
-        if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
-          existingPatternMask |= inst.mask;
-        }
-      }
-    }
-
-    const bId = nextBeastState.beastId;
-    let allowedSyms: SymbolId[] = [];
-    let xpPerEat = 0;
-    let baseSpitMult = stats.beastSpitPercent * stats.beastSpitLevelMult * stats.beastSpitCoinsMult;
-    let accentHex = '#A3E635';
-    
-    if (bId === 'beast_deer') {
-      allowedSyms = ['lemon', 'cherry', 'clover'];
-      xpPerEat = 2 + stats.beastXpBonusFlat;
-      accentHex = '#4ADE80';
-    } else if (bId === 'beast_cat') {
-      allowedSyms = ['bell', 'chest', 'diamond'];
-      xpPerEat = 3 + stats.beastXpBonusFlat;
-      accentHex = '#FACC15';
-    } else if (bId === 'beast_dragon') {
-      allowedSyms = ['seven', 'six'];
-      xpPerEat = 7 + stats.beastXpBonusFlat;
-      accentHex = '#F97316';
-    }
-    
-    let eatenCells: PatternCoord[] = [];
-    let eatenSymbols: SymbolId[] = [];
-    let totalXpGained = 0;
-    let totalSpitCoins = 0;
-    
-    let deerHealedHp = 0;
-    let deerShieldGained = 0;
-    let deerCloverBonusGained = 0;
-    
-    let catTicketsGained = 0;
-    let catTributeGained = 0;
-    let catBlackCoinsGained = 0;
-    
-    const waterMorphCells: PatternCoord[] = [];
-    let tidalStacksGained = 0;
-    
-    const iceFrozenCells: FrozenCell[] = [];
-    let iceTargetSymbol: CoreSymbolId | undefined = undefined;
-    
-    let fireHpBurned = 0;
-
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 5; c++) {
-        const bit = 1 << (r * 5 + c);
-        if ((lockedMask & bit) !== 0) continue;
-        if ((existingPatternMask & bit) !== 0) continue;
-        
-        const sym = grid[r][c];
-        if (sym === 'six' && bId === 'beast_dragon' && r === 1 && c >= 1 && c <= 3) {
-          // Dragon eats 6s, but CANNOT eat a 6 if it's part of a 6-6-6 trigger
-          let sixCountLocal = 0;
-          if (grid[1][1] === 'six') sixCountLocal++;
-          if (grid[1][2] === 'six') sixCountLocal++;
-          if (grid[1][3] === 'six') sixCountLocal++;
-          if (sixCountLocal === 3) continue; // Skip eating 6 if it's a 6-6-6
-        }
-        
-        if (allowedSyms.includes(sym)) {
-          eatenCells.push({ row: r, col: c });
-          eatenSymbols.push(sym);
-          const sVal = sym === 'six' ? 0 : stats.symbolValues[sym as CoreSymbolId] || 0;
-          totalSpitCoins += sVal * baseSpitMult;
-          totalXpGained += xpPerEat * stats.beastXpMult;
-          
-          if (nextBeastState.evolved) {
-            nextBeastState.evoCounter += 1;
-            
-            if (bId === 'beast_deer' && nextBeastState.evoCounter >= 3) {
-              nextBeastState.evoCounter = 0;
-              deerHealedHp += 1; // +1 HP base
-            }
-            if (bId === 'beast_cat' && nextBeastState.evoCounter >= 4) {
-              nextBeastState.evoCounter = 0;
-              // Smart resolve for cat fortune
-              if (stats.tributeTier > 0 && stats.tributeTier >= stats.contrabandTier) {
-                catTributeGained += 45;
-              } else if (stats.contrabandTier > 0 && stats.contrabandTier >= stats.tributeTier) {
-                catBlackCoinsGained += 8;
-              } else {
-                catTicketsGained += 1;
-              }
-            }
-            if (bId === 'beast_dragon') {
-              if (nextBeastState.dragonForm === 'water') {
-                if (sym === 'six') {
-                  // Morph 6 to neighbor
-                  const neighborC = c > 0 ? c - 1 : c < 4 ? c + 1 : c;
-                  const neighborSym = grid[r][neighborC];
-                  if (neighborSym !== 'six') {
-                    setCellSym(r, c, neighborSym as CoreSymbolId);
-                    waterMorphCells.push({ row: r, col: c });
-                    // Remove from eaten as it's morphed, not digested into empty
-                    eatenCells.pop();
-                    eatenSymbols.pop();
-                  }
-                } else if (sym === 'seven') {
-                  tidalStacksGained += 1;
-                  // Don't empty the seven, just eat its essence
-                  eatenCells.pop();
-                  eatenSymbols.pop();
-                }
-              } else if (nextBeastState.dragonForm === 'ice') {
-                // Find highest weight symbol
-                let maxW = 0;
-                let target: CoreSymbolId = 'seven';
-                for (const s of CORE_SYMBOL_IDS) {
-                  const w = stats.symbolWeights[s] || 0;
-                  if (w > maxW) {
-                    maxW = w;
-                    target = s;
-                  }
-                }
-                iceTargetSymbol = target;
-                // Freeze all instances of target
-                for (let fr = 0; fr < 3; fr++) {
-                  for (let fc = 0; fc < 5; fc++) {
-                    if ((lockedMask & (1 << (fr * 5 + fc))) === 0 && grid[fr][fc] === target) {
-                      iceFrozenCells.push({ row: fr, col: fc, symbolId: target });
-                    }
-                  }
-                }
-                // Don't clear the eaten syms for ice dragon, just freeze
-                eatenCells.pop();
-                eatenSymbols.pop();
-              } else if (nextBeastState.dragonForm === 'fire') {
-                if (sym === 'six') {
-                  setCellSym(r, c, 'seven');
-                  fireHpBurned += 2;
-                  blazingSevenCells.push({ row: r, col: c });
-                  eatenCells.pop();
-                  eatenSymbols.pop();
-                } else if (sym === 'seven') {
-                  // Burn 2 lowest value cells to red 7s
-                  const candidates: { r: number; c: number; val: number }[] = [];
-                  for (let fr = 0; fr < 3; fr++) {
-                    for (let fc = 0; fc < 5; fc++) {
-                      const b = 1 << (fr * 5 + fc);
-                      if ((lockedMask & b) !== 0) continue;
-                      const s2 = grid[fr][fc];
-                      if (s2 === 'six' || s2 === 'seven') continue;
-                      candidates.push({ r: fr, c: fc, val: stats.symbolValues[s2 as CoreSymbolId] || 0 });
-                    }
-                  }
-                  candidates.sort((a, b) => a.val - b.val);
-                  const burnCount = Math.min(2, candidates.length);
-                  for (let i = 0; i < burnCount; i++) {
-                    const tar = candidates[i];
-                    setCellSym(tar.r, tar.c, 'seven');
-                    blazingSevenCells.push({ row: tar.r, col: tar.c });
-                  }
-                  eatenCells.pop();
-                  eatenSymbols.pop();
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    
-    // Resolve Deer Overheal to Shield or Clover Bonus
-    if (deerHealedHp > 0) {
-      const missing = Math.max(0, stats.maxHp - stats.effectiveHp);
-      if (deerHealedHp > missing) {
-        const excess = deerHealedHp - missing;
-        deerHealedHp = missing;
-        if (Math.random() < 0.5) {
-          deerShieldGained = excess * 2;
-        } else {
-          deerCloverBonusGained = excess;
-          nextBeastState.permanentCloverBonus += excess;
-        }
-      }
-    }
-
-    if (eatenCells.length > 0) {
-      // Clear eaten cells (they become random garbage for payout, effectively empty)
-      // Actually, setting them to 'six' outside center prevents them from matching anything
-      for (const cell of eatenCells) {
-        setCellSym(cell.row, cell.col, 'six'); 
-      }
-    }
-
-    let leveledUp = false;
-    let justEvolved = false;
-    let needsDragonChoice = false;
-    
-    if (totalXpGained > 0) {
-      nextBeastState.xp += totalXpGained;
-      nextBeastState.totalEaten += eatenCells.length + waterMorphCells.length + tidalStacksGained + iceFrozenCells.length + blazingSevenCells.length;
-      nextBeastState.eatStatStacks += eatenCells.length + waterMorphCells.length + tidalStacksGained + iceFrozenCells.length + blazingSevenCells.length;
-      
-      const maxLv = stats.beastDeityUncapped ? 99 : BEAST_MAX_BASE_LEVEL;
-      while (nextBeastState.xp >= BEAST_XP_PER_LEVEL && nextBeastState.level < maxLv) {
-        nextBeastState.xp -= BEAST_XP_PER_LEVEL;
-        nextBeastState.level += 1;
-        leveledUp = true;
-      }
-      if (nextBeastState.level >= maxLv) {
-        nextBeastState.xp = Math.min(nextBeastState.xp, BEAST_XP_PER_LEVEL);
-      }
-      
-      if (nextBeastState.level >= BEAST_MAX_BASE_LEVEL && !nextBeastState.evolved) {
-        if (bId === 'beast_dragon') {
-          needsDragonChoice = true;
-          // Evolve is deferred until modal choice
-        } else {
-          nextBeastState.evolved = true;
-          justEvolved = true;
-        }
-      }
-    }
-    
-    // Water Dragon Tidal Release at end of round
-    let tidalPoolReleased = 0;
-    let tidalReleaseMultiplier = 1.0;
-    if (nextBeastState.evolved && nextBeastState.dragonForm === 'water' && nextSpinsRemaining <= 0) {
-      tidalPoolReleased = nextBeastState.tidalPool;
-      tidalReleaseMultiplier = getTidalReleaseMultiplier(nextBeastState.tidalStacks);
-      nextBeastState.tidalPool = 0;
-      nextBeastState.tidalStacks = 0;
-    }
-
-    if (totalXpGained > 0 || tidalPoolReleased > 0 || iceFrozenCells.length > 0 || blazingSevenCells.length > 0) {
-      finalBeastEv = {
-        beastId: bId,
-        beastDisplayName: getBeastDisplayName(nextBeastState),
-        eatenCells,
-        eatenSymbols,
-        eatenCount: eatenCells.length + waterMorphCells.length + tidalStacksGained + (iceFrozenCells.length > 0 ? 1 : 0) + (blazingSevenCells.length > 0 ? 1 : 0),
-        xpGained: Math.round(totalXpGained),
-        levelBefore: beastState.level,
-        levelAfter: nextBeastState.level,
-        leveledUp,
-        justEvolved,
-        needsDragonChoice,
-        coinsSpit: totalSpitCoins,
-        accentHex,
-        summary: `Thần Thú ăn ${eatenCells.length} ô lẻ.`,
-        deerHealedHp,
-        deerShieldGained,
-        deerCloverBonusGained,
-        catTicketsGained,
-        catTributeGained,
-        catBlackCoinsGained,
-        waterMorphCells,
-        tidalStacksGained,
-        tidalPoolAdded: 0, // calculated during payout
-        tidalPoolReleased,
-        tidalReleaseMultiplier,
-        iceFrozenCells,
-        iceTargetSymbol,
-        fireBlazingCells: blazingSevenCells,
-        fireHpBurned,
-      };
-    }
-  }
-
   const multCommon =
     stats.symbolMult *
     stats.patternMult *
@@ -3832,7 +3843,7 @@ export function evaluateSpin(
     const patternId = entry.patternId;
 
     if (stats.fourHorsemenActive) {
-      if (!entry.isL) continue;
+      if (!entry.isL && patternId !== 'jackpot') continue;
     } else {
       if (entry.isL) continue;
     }
