@@ -3032,7 +3032,8 @@ export function generateSpinGrid(
     if (direct666Roll) {
       for (let i = 0; i < 3; i++) {
         const col = CENTER_THREE_COLS[i];
-        if ((lockedMask & (1 << (5 + col))) !== 0) continue;
+        const bit = 1 << (5 + col);
+        if ((lockedMask & bit) !== 0 || (frozenMask & bit) !== 0) continue;
         if (stats.sixBlockChance > 0 && Math.random() < stats.sixBlockChance) {
           sixesBlockedCount += 1;
           if (hasMichaelisDeity) {
@@ -4103,6 +4104,9 @@ export function evaluateSpin(
   const hasOrpheus = hasDeity('harmony');
   const hasThanatos = hasDeity('four_horsemen');
 
+  const ambushTier =
+    stats.activeTraits.find((t) => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+
   for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
     const entry = COMPILED_PATTERNS[pIdx];
     const patternId = entry.patternId;
@@ -4118,7 +4122,6 @@ export function evaluateSpin(
       continue;
     }
 
-    const ambushTier = stats.activeTraits.find(t => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
     if (ambushTier >= 1 && patternId === 'vert') {
       continue;
     }
@@ -4548,6 +4551,11 @@ export function evaluateSpin(
         };
       }
     }
+  }
+
+  // On the true final spin of a round, frozen cells cannot carry into a non-existent next spin
+  if (isTrueFinalSpinOfRound && beastEvent && beastEvent.iceFrozenCells.length > 0) {
+    beastEvent.iceFrozenCells = [];
   }
 
   let tributePointsGained = 0;

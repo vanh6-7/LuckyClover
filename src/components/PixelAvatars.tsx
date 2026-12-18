@@ -1,9 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Rarity, TraitId } from '../types/game';
-import dragonBabyImg from '../assets/images/dragon_baby_1797584509587.jpg';
-import dragonWaterImg from '../assets/images/dragon_water_evo_1797584506125.jpg';
-import dragonIceImg from '../assets/images/dragon_ice_evo_1797584508907.jpg';
-import dragonFireImg from '../assets/images/dragon_fire_evo_1797584508996.jpg';
 import deerEvoImg from '../assets/images/deer_sacred_evo_1797584509121.jpg';
 import catEvoImg from '../assets/images/cat_fortune_evo_1797584511201.jpg';
 
@@ -18,52 +14,54 @@ interface BeastPortraitSpec {
   cropScaleClass?: string;
 }
 
-const BEAST_PORTRAIT_MEDIA: Record<string, BeastPortraitSpec> = {
+interface BeastPixelFrameSpec {
+  outerClass: string;
+  innerBg: string;
+  auraGradient: string;
+  sparkTopClass: string;
+  sparkBottomClass: string;
+}
+
+const BEAST_PIXEL_FRAME_STYLE: Record<string, BeastPixelFrameSpec> = {
   beast_dragon: {
-    src: dragonBabyImg,
-    borderClass:
-      'border-2 border-amber-400/90 shadow-[0_0_12px_rgba(251,146,60,0.48)]',
-    bgClass: 'bg-[#190B06]',
+    outerClass:
+      'border-2 border-amber-400/90 bg-[#180A05] shadow-[0_0_12px_rgba(251,146,60,0.48)]',
+    innerBg: 'bg-[#220E06]',
     auraGradient:
-      'radial-gradient(circle at 50% 80%, rgba(251,146,60,0.34), transparent 68%)',
-    sheenColor: 'rgba(253,224,71,0.36)',
+      'radial-gradient(circle at 55% 75%, rgba(251,146,60,0.34), transparent 70%)',
     sparkTopClass: 'bg-amber-300',
-    sparkBottomClass: 'bg-orange-400',
+    sparkBottomClass: 'bg-emerald-400',
   },
   beast_dragon_water: {
-    src: dragonWaterImg,
-    borderClass:
-      'border-2 border-sky-400/95 shadow-[0_0_16px_rgba(56,189,248,0.62)]',
-    bgClass: 'bg-[#041424]',
+    outerClass:
+      'border-2 border-sky-400/95 bg-[#041424] shadow-[0_0_16px_rgba(56,189,248,0.62)]',
+    innerBg: 'bg-[#061D33]',
     auraGradient:
-      'radial-gradient(circle at 50% 82%, rgba(34,211,238,0.42), transparent 68%)',
-    sheenColor: 'rgba(125,211,252,0.45)',
+      'radial-gradient(circle at 50% 75%, rgba(34,211,238,0.38), transparent 70%)',
     sparkTopClass: 'bg-cyan-300',
-    sparkBottomClass: 'bg-sky-400',
-    cropScaleClass: 'scale-[1.16]',
+    sparkBottomClass: 'bg-amber-300',
   },
   beast_dragon_ice: {
-    src: dragonIceImg,
-    borderClass:
-      'border-2 border-cyan-200/95 shadow-[0_0_16px_rgba(103,232,249,0.65)]',
-    bgClass: 'bg-[#051828]',
+    outerClass:
+      'border-2 border-cyan-200/95 bg-[#051828] shadow-[0_0_16px_rgba(103,232,249,0.65)]',
+    innerBg: 'bg-[#082238]',
     auraGradient:
-      'radial-gradient(circle at 50% 80%, rgba(165,243,252,0.44), transparent 68%)',
-    sheenColor: 'rgba(224,242,254,0.52)',
-    sparkTopClass: 'bg-cyan-100',
-    sparkBottomClass: 'bg-sky-300',
+      'radial-gradient(circle at 50% 60%, rgba(165,243,252,0.40), transparent 70%)',
+    sparkTopClass: 'bg-white',
+    sparkBottomClass: 'bg-cyan-300',
   },
   beast_dragon_fire: {
-    src: dragonFireImg,
-    borderClass:
-      'border-2 border-orange-400/95 shadow-[0_0_16px_rgba(249,115,22,0.68)]',
-    bgClass: 'bg-[#210606]',
+    outerClass:
+      'border-2 border-orange-400/95 bg-[#210606] shadow-[0_0_16px_rgba(249,115,22,0.68)]',
+    innerBg: 'bg-[#2A0808]',
     auraGradient:
-      'radial-gradient(circle at 50% 85%, rgba(249,115,22,0.46), transparent 68%)',
-    sheenColor: 'rgba(253,186,116,0.48)',
+      'radial-gradient(circle at 50% 78%, rgba(249,115,22,0.46), transparent 70%)',
     sparkTopClass: 'bg-amber-300',
     sparkBottomClass: 'bg-rose-500',
   },
+};
+
+const BEAST_PORTRAIT_MEDIA: Record<string, BeastPortraitSpec> = {
   beast_deer_evo: {
     src: deerEvoImg,
     borderClass:
@@ -2907,88 +2905,158 @@ const CHARM_SPRITES: Record<string, PixelSpriteSpec> = {
       '................',
     ],
   },
+  // 24x24 Western Baby Drake (Rồng Con) - Frame A
   beast_dragon: {
-    palette: { o: '#431407', r: '#F97316', d: '#C2410C', l: '#FDBA74', y: '#FACC15', w: '#FEF9C3' },
+    palette: {
+      o: '#2A0B04',
+      r: '#F97316',
+      d: '#C2410C',
+      l: '#FDBA74',
+      m: '#9A3412',
+      g: '#34D399',
+      y: '#FDE047',
+      w: '#FFFBEB',
+    },
     grid: [
-      '....oo....oo....',
-      '....oy....yo....',
-      '...oyrooooryo...',
-      '..oorlrrrrlroo..',
-      '.ooorrrrrrrrooo.',
-      'orroorwrrwroorro',
-      'orroorrrrrroorro',
-      '.ooorrryyrrrooo.',
-      '...oorwwwwroo...',
-      '...orrrwwrrdo...',
-      '...orrrwwrrdo...',
-      '....orrrrrdo....',
-      '...ordo..ordo...',
-      '...ooo....ooo...',
-      '................',
-      '................',
+      '........................',
+      '..ooo......oo...oo......',
+      '.ommoo....oyyo.oyyo.....',
+      '.ommmmo...ooyoooyoo.....',
+      '.omdmmmo.oorrrrrrroo....',
+      '.ommddmmooorlrrrrlrro...',
+      '..omdmmmooorrrwyorrrroo.',
+      '..oommmmooorrrwyorrlrrro',
+      '...oommmooorrrrrrrrrrrro',
+      '....oommooorrryyroorwyoo',
+      '.....ooo.oorrryyyoo.ooo.',
+      '....ogoo.oorrryyyyo.....',
+      '...oggo.oorrrryyyyo.....',
+      '...ogo.oorrrrrryyyoo....',
+      '..oogo.orrrrrdryyyoo....',
+      '.ooro..orrrrddryyyo.....',
+      'oorlo.oorrrrddryyro.....',
+      'orlloooorrrdddroooy.....',
+      '.oooo.oorrrddro...o.....',
+      '.......oordddoo.........',
+      '.......orrrrorro........',
+      '.......oyyoooyyo........',
+      '........ooo..ooo........',
+      '........................',
     ],
   },
+  // 24x24 Eastern Azure Sea Dragon / Oriental Lung (Thủy Long Vương) - Frame A
   beast_dragon_water: {
-    palette: { o: '#082F49', b: '#0284C7', c: '#38BDF8', l: '#BAE6FD', w: '#F0F9FF', y: '#FDE047' },
+    palette: {
+      o: '#041C32',
+      b: '#0284C7',
+      c: '#38BDF8',
+      d: '#0369A1',
+      l: '#BAE6FD',
+      t: '#2DD4BF',
+      y: '#FDE047',
+      w: '#F0F9FF',
+    },
     grid: [
-      '..oo...cc...oo..',
-      '...oooccccooo...',
-      '..ocbbbbbbbbco..',
-      '.ocbblbbbblbbco.',
-      'wcobwbbbbbbwbocw',
-      'wwcobbbbbbbbocww',
-      '..ocbbllllbbco..',
-      '...obccccccbo...',
-      '...obbbbbbbbo...',
-      '....ocbbbbco....',
-      '...occo..occo...',
-      '....oo....oo....',
-      '................',
-      '................',
-      '................',
-      '................',
+      '........................',
+      '..oo...oo...............',
+      '.oyoo.ooyo....oooo......',
+      '..oyoooyoo..oottttoo....',
+      '..oottttoo.ooccccccoo...',
+      '.ooccccccooocbllllbcoo..',
+      '.occywccbbcoobccccbbco..',
+      'oocccccbbbcoocbllcbbcoo.',
+      'ocllcccbbbcooobccbbccco.',
+      'oolo.oocbbco..oocbbccco.',
+      '.ol...oocbboo...oocbbco.',
+      '..l....ocbbcoo.oyyocbco.',
+      '.......oocbbcooywyocbco.',
+      '....ooo.oocbbo.oyyocbco.',
+      '...ottttoocbbcoo.oocbco.',
+      '..otlltttocbllcooocbbco.',
+      '..oottttoocblllcccbboo..',
+      '...oocccoocbbllllbboo...',
+      '....ooccccbbccccbboo....',
+      '.....oocbbbbbbbbboo.....',
+      '......ooocccccccoo......',
+      '........ooooooooo.......',
+      '........................',
+      '........................',
     ],
   },
+  // 24x24 Crystalline Frost Wyvern (Hàn Băng Long) - Frame A
   beast_dragon_ice: {
-    palette: { o: '#0C4A6E', i: '#67E8F9', l: '#ECFEFF', b: '#38BDF8', d: '#0284C7', w: '#FFFFFF' },
+    palette: {
+      o: '#082F49',
+      b: '#0284C7',
+      i: '#67E8F9',
+      c: '#22D3EE',
+      l: '#CFFAFE',
+      w: '#FFFFFF',
+      d: '#0369A1',
+    },
     grid: [
-      '..wo...ll...ow..',
-      '...oooiiiiooo...',
-      '..oibbbbbbbbio..',
-      '.oibblbbbblbbio.',
-      'liibwbbbbbbwbiil',
-      '..iibiiiiiiibii.',
-      '...iillllllii...',
-      '...ibiiiiiiibi..',
-      '....ibbbbbbbi...',
-      '...oii....iio...',
-      '....oo....oo....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+      '.o....................o.',
+      'owo.....oo....oo.....owo',
+      'olwo...olio..oilo...owlo',
+      'oliwo..ollloolllo..owilo',
+      'olbiwo.oibbbbbbio.owiblo',
+      '.olbiwooibwbbwbioowiblo.',
+      '.olbbiwoibccbbcioowibblo',
+      '..olbbiwoiibllbioowiblo.',
+      '..oolbbio.oillio.oibloo.',
+      '...oolbio.oibbio.oiboo..',
+      '....ooliooibllbiooiloo..',
+      '.....ooooiblwlbiooooo...',
+      '........oibllbio........',
+      '.......oibbbbbbio.......',
+      '......oibbo..obbio......',
+      '.....oiboo.oo.oobio.....',
+      '....owwo..oibio..owwo...',
+      '....ooo...oiblio..ooo...',
+      '.........oibllio........',
+      '.......ooibllio.........',
+      '......owllwwio..........',
+      '......oowwwoo...........',
+      '........oooo............',
+      '........................',
     ],
   },
+  // 24x24 Infernal Obsidian-Magma Great Dragon (Viêm Ngục Long) - Frame A
   beast_dragon_fire: {
-    palette: { o: '#450A0A', r: '#DC2626', f: '#F97316', l: '#FDBA74', y: '#FACC15', w: '#FEF9C3', d: '#7F1D1D' },
+    palette: {
+      o: '#1C0404',
+      k: '#450A0A',
+      d: '#991B1B',
+      r: '#EF4444',
+      f: '#F97316',
+      y: '#FACC15',
+      w: '#FEF9C3',
+    },
     grid: [
-      '..yo...ff...oy..',
-      '...ooorrrrooo...',
-      '..orfrrrrrrfro..',
-      '.orfrlrrrrlrfro.',
-      'fyorryrrrryrroyf',
-      '..orrrrrrrrrro..',
-      '...orwwwwwwro...',
-      '...orfyyyyfro...',
-      '....orrrrrro....',
-      '...off....ffo...',
-      '....yy....yy....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+      '.....oo..........oo.....',
+      '....oyko........okyo....',
+      '.oo.okko..o..o..okko.oo.',
+      'okrookkkoorkkrookkkoorko',
+      'okfrokdkoorddrookdkorfko',
+      'okfrokkoorrrrrrookkorfko',
+      'okdfrooorryrryrrooorfdko',
+      'okdfrooordrrrrdrooorfdko',
+      '.okdrooorwryyrwrooordko.',
+      '.okddro.orwyywro.orddko.',
+      '..okddo.orwffwro.oddko..',
+      '..ookdo.oorrrroo.odkoo..',
+      '...ooko.okryyrko.okoo...',
+      '....oo.okkffrkkko.oo....',
+      '......okkkfffrkkko......',
+      '.....okkrkkyykkkrko.....',
+      '.....okrkkryyrkkrko.....',
+      '....okro.okddko.orko....',
+      '....okyo.okrrko.oyko....',
+      '...oyyyo.okddko.oyyyo...',
+      '...oooo.okroorko.oooo...',
+      '........oykooyko........',
+      '........ooo..ooo........',
+      '........................',
     ],
   },
 };
@@ -3107,88 +3175,158 @@ const BEAST_FRAME_B_SPRITES: Record<string, PixelSpriteSpec> = {
       '................',
     ],
   },
+  // 24x24 Western Baby Drake (Rồng Con) - Frame B (wing beat up + tiny ember puff)
   beast_dragon: {
-    palette: { o: '#431407', r: '#F97316', d: '#C2410C', l: '#FDBA74', y: '#FACC15', w: '#FEF9C3' },
+    palette: {
+      o: '#2A0B04',
+      r: '#F97316',
+      d: '#C2410C',
+      l: '#FDBA74',
+      m: '#9A3412',
+      g: '#34D399',
+      y: '#FDE047',
+      w: '#FFFBEB',
+    },
     grid: [
-      '....oo....oo....',
-      'o...oy....yo...o',
-      'or.oyrooooryo.ro',
-      'orroorlrrlroorro',
-      '.ooorrrrrrrrooo.',
-      '...oorwrrwroo...',
-      '...oorrrrrroo...',
-      '...orrryyrrdo...',
-      '...oorwwwwroo...',
-      '...orrrwwrrdo...',
-      '....orrrrrdo....',
-      '...oo......oo...',
-      '................',
-      '................',
-      '................',
-      '................',
+      '.oooo...................',
+      'ommmmo.....oo...oo......',
+      'omdmmmo...oyyo.oyyo.....',
+      '.ommddmo..ooyoooyoo.....',
+      '..omdmmmooorrrrrrroo....',
+      '..oommmmooorlrrrrlrro...',
+      '...oommmooorrrwyorrrroo.',
+      '....oommooorrrwyorrlrrro',
+      '.....ooo.oorrrrrrrrrrryo',
+      '.........oorrryyroor.wyw',
+      '....ogoo.oorrryyyoo..ryr',
+      '...oggo.oorrrryyyyo...y.',
+      '...ogo.oorrrrrryyyoo....',
+      '..oogo.orrrrrdryyyoo....',
+      'oorlo..orrrrddryyyo.....',
+      'orllo.oorrrrddryyro.....',
+      '.oooo.oorrrdddroooy.....',
+      '......oorrrddro...o.....',
+      '.......oordddoo.........',
+      '.......orrrrorro........',
+      '.......oyyoooyyo........',
+      '........ooo..ooo........',
+      '........................',
+      '........................',
     ],
   },
+  // 24x24 Eastern Azure Sea Dragon / Oriental Lung (Thủy Long Vương) - Frame B (whisker wave + glowing pearl)
   beast_dragon_water: {
-    palette: { o: '#082F49', b: '#0284C7', c: '#38BDF8', l: '#BAE6FD', w: '#F0F9FF', y: '#FDE047' },
+    palette: {
+      o: '#041C32',
+      b: '#0284C7',
+      c: '#38BDF8',
+      d: '#0369A1',
+      l: '#BAE6FD',
+      t: '#2DD4BF',
+      y: '#FDE047',
+      w: '#F0F9FF',
+    },
     grid: [
-      'wco....ll....ocw',
-      '..oooccccccooo..',
-      '..ocbbbbbbbbco..',
-      '..obbwbbbbwbbo..',
-      '..obbbbbbbbbbo..',
-      '...obbllllbbo...',
-      '...occcccccco...',
-      '....obbbbbbo....',
-      '...oc......co...',
-      '....oo....oo....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+      '.............w..........',
+      '..oo...oo...............',
+      '.oyoo.ooyo....oooo......',
+      '..oyoooyoo..ootlltoo....',
+      '..ootlltoo.ooccccccoo...',
+      '.ooccccccooocbllllbcoo..',
+      '.occywccbbcoobccccbbco..',
+      'oocccccbbbcoocbllcbbcoo.',
+      'ocllcccbbbcooobccbbccco.',
+      '.olo.oocbbco..oocbbccco.',
+      'ol....oocbboo..woocbbco.',
+      'l......ocbbcoo.oywocbco.',
+      '.l.....oocbbcooywwocbco.',
+      '....ooo.oocbbo.oywocbco.',
+      '...ottttoocbbcoo.oocbco.',
+      '..otlltttocbllcooocbbco.',
+      '..oottttoocblllcccbboo..',
+      '...oocccoocbbllllbboo.w.',
+      '....ooccccbbccccbboo....',
+      '.....oocbbbbbbbbboo.....',
+      '......ooocccccccoo......',
+      '........ooooooooo.......',
+      '........................',
+      '........................',
     ],
   },
+  // 24x24 Crystalline Frost Wyvern (Hàn Băng Long) - Frame B (wings shimmer + ice shards)
   beast_dragon_ice: {
-    palette: { o: '#0C4A6E', i: '#67E8F9', l: '#ECFEFF', b: '#38BDF8', d: '#0284C7', w: '#FFFFFF' },
+    palette: {
+      o: '#082F49',
+      b: '#0284C7',
+      i: '#67E8F9',
+      c: '#22D3EE',
+      l: '#CFFAFE',
+      w: '#FFFFFF',
+      d: '#0369A1',
+    },
     grid: [
-      'wlo....ii....olw',
-      '..oooiiiiiiooo..',
-      '..oibbbbbbbbio..',
-      '..ibbwbbbbwbbi..',
-      '..ibiiiiiiiibi..',
-      '...iillllllii...',
-      '...ibiiiiiiibi..',
-      '....ibbbbbbi....',
-      '...ii......ii...',
-      '....oo....oo....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+      'ow....................wo',
+      'olwo....oo....oo....owlo',
+      'oliwo..olio..oilo..owilo',
+      'olbiwo.ollloolllo.owiblo',
+      '.olbiwooibbbbbbioowiblo.',
+      '.olbbiwoibwbbwbioowibblo',
+      '..olbbiwoibccbbcioowiblo',
+      '..oolbbioiibllbiooibloo.',
+      '...oolbio.oillio.oiboo..',
+      '....oolio.oibbio.oiloo..',
+      '.w...ooooiibllbiioooo.w.',
+      '........oibwwlbio.......',
+      '........oibllbio........',
+      '.......oibbbbbbio.......',
+      '......oibbo..obbio......',
+      '.....oiboo.oo.oobio.....',
+      '....owwo..oibio..owwo...',
+      '....ooo...oiblio..ooo...',
+      '.........oibllio.....l..',
+      '.......ooibllio.........',
+      '......owllwwio..........',
+      '......oowwwoo...........',
+      '....w...oooo............',
+      '........................',
     ],
   },
+  // 24x24 Infernal Obsidian-Magma Great Dragon (Viêm Ngục Long) - Frame B (roaring flames + rising embers)
   beast_dragon_fire: {
-    palette: { o: '#450A0A', r: '#DC2626', f: '#F97316', y: '#FACC15', w: '#FEF9C3', d: '#7F1D1D' },
+    palette: {
+      o: '#1C0404',
+      k: '#450A0A',
+      d: '#991B1B',
+      r: '#EF4444',
+      f: '#F97316',
+      y: '#FACC15',
+      w: '#FEF9C3',
+    },
     grid: [
-      'fyo....yy....oyf',
-      '..ooorrrrrrooo..',
-      '..orrrrrrrrrro..',
-      '..orryrrrryrro..',
-      '..orrrrrrrrrro..',
-      '...orwwwwwwro...',
-      '...orfyyyyfro...',
-      '....orrrrrro....',
-      '...of......fo...',
-      '....yy....yy....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+      '.y...oo....fy....oo...y.',
+      '....oyko...wf...okyo....',
+      '.oo.okko..oyyo..okko.oo.',
+      'okrookkkoorkkrookkkoorko',
+      'okfrokdkoorddrookdkorfko',
+      'okfrokkoorrrrrrookkorfko',
+      'okdfrooorryrryrrooorfdko',
+      'okdfrooordrrrrdrooorfdko',
+      '.okdrooorwryyrwrooordko.',
+      '.okddro.orwywwro.orddko.',
+      '..okddo.orwyywro.oddko..',
+      '..ookdo.oorffroo.odkoo..',
+      '...ooko.okryyrko.okoo...',
+      '....oo.okkffrkkko.oo....',
+      '......okkkwywrkkko......',
+      '.....okkrkkyykkkrko.....',
+      '.....okrkkryyrkkrko.....',
+      '....okro.okddko.orko....',
+      '....okyo.okrrko.oyko....',
+      '...oyyyo.okddko.oyyyo...',
+      '...oooo.okroorko.oooo...',
+      '....f...oykooyko...f....',
+      '........ooo..ooo........',
+      '........................',
     ],
   },
 };
@@ -3258,6 +3396,7 @@ export const CharmPixelAvatar: React.FC<{
     const spec = CHARM_SPRITES[iconKey] ?? CHARM_SPRITES.coin;
     const frameBSpec = BEAST_FRAME_B_SPRITES[iconKey];
     const portraitMedia = !portraitFailed ? BEAST_PORTRAIT_MEDIA[iconKey] : undefined;
+    const beastPixelFrame = BEAST_PIXEL_FRAME_STYLE[iconKey];
     const isAnimatedBeast = Boolean(frameBSpec || portraitMedia);
     const frame = RARITY_FRAME_STYLE[rarity];
     const isChomping = isAnimatedBeast && chompSeq > 0;
@@ -3268,9 +3407,11 @@ export const CharmPixelAvatar: React.FC<{
         className={`relative flex ${sizeClass} shrink-0 items-center justify-center rounded-lg ${
           portraitMedia
             ? `p-0.5 ${portraitMedia.borderClass} ${portraitMedia.bgClass}`
-            : isAnimatedBeast
-              ? 'p-1 border-2 border-lime-400/80 bg-[#0B1B0F] shadow-[0_0_10px_rgba(163,230,53,0.32)]'
-              : `p-1 ${frame.outerClass}`
+            : beastPixelFrame
+              ? `p-0.5 ${beastPixelFrame.outerClass}`
+              : isAnimatedBeast
+                ? 'p-1 border-2 border-lime-400/80 bg-[#0B1B0F] shadow-[0_0_10px_rgba(163,230,53,0.32)]'
+                : `p-1 ${frame.outerClass}`
         } ${isChomping ? 'animate-beast-chomp' : ''}`}
         style={
           isChomping && chompAccentHex
@@ -3309,13 +3450,21 @@ export const CharmPixelAvatar: React.FC<{
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute top-0.5 left-0.5 z-10 h-1 w-1 ${
-                portraitMedia ? portraitMedia.sparkTopClass : 'bg-lime-300'
+                portraitMedia
+                  ? portraitMedia.sparkTopClass
+                  : beastPixelFrame
+                    ? beastPixelFrame.sparkTopClass
+                    : 'bg-lime-300'
               }`}
             />
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute bottom-0.5 right-0.5 z-10 h-1 w-1 ${
-                portraitMedia ? portraitMedia.sparkBottomClass : 'bg-amber-300'
+                portraitMedia
+                  ? portraitMedia.sparkBottomClass
+                  : beastPixelFrame
+                    ? beastPixelFrame.sparkBottomClass
+                    : 'bg-amber-300'
               }`}
             />
           </>
@@ -3372,22 +3521,33 @@ export const CharmPixelAvatar: React.FC<{
           </div>
         ) : (
           <div
-            className={`relative flex h-full w-full items-center justify-center rounded ${
-              isAnimatedBeast ? 'bg-[#0D1E13] beast-idle-bob' : frame.innerBg
+            className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded ${
+              beastPixelFrame
+                ? `${beastPixelFrame.innerBg} beast-idle-bob`
+                : isAnimatedBeast
+                  ? 'bg-[#0D1E13] beast-idle-bob'
+                  : frame.innerBg
             }`}
           >
+            {beastPixelFrame && (
+              <span
+                aria-hidden="true"
+                className="beast-portrait-aura pointer-events-none absolute inset-0"
+                style={{ background: beastPixelFrame.auraGradient }}
+              />
+            )}
             {isAnimatedBeast && frameBSpec ? (
               <>
                 <PixelMatrixSvg
                   cacheKey={`charm-${iconKey}-a`}
                   spec={spec}
-                  className="beast-sprite-frame-a absolute inset-0 m-auto h-[92%] w-[92%]"
+                  className="beast-sprite-frame-a absolute inset-0 z-[1] m-auto h-[94%] w-[94%]"
                   label={label}
                 />
                 <PixelMatrixSvg
                   cacheKey={`charm-${iconKey}-b`}
                   spec={frameBSpec}
-                  className="beast-sprite-frame-b absolute inset-0 m-auto h-[92%] w-[92%]"
+                  className="beast-sprite-frame-b absolute inset-0 z-[1] m-auto h-[94%] w-[94%]"
                   label={label}
                 />
               </>

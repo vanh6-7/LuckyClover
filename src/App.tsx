@@ -227,14 +227,6 @@ export default function App() {
   const [shakeMachine, setShakeMachine] = useState(false);
   const [fastMode, setFastMode] = useState(false);
 
-  const isWaitingToScore =
-    !isSpinning &&
-    (spinFxStage === 'beast_eating' ||
-      spinFxStage === 'pre_glow' ||
-      spinFxStage === 'morphed' ||
-      spinFxStage === 'scoring');
-  const isSpinBusy = isSpinning || isWaitingToScore || isResolvingFatalDamage;
-
   // Inventory, Shop & Augments
   const [ownedCharms, setOwnedCharms] = useState<OwnedCharm[]>([]);
   const [shopSlots, setShopSlots] = useState<ShopSlot[]>(() => rollShop(1, []));
@@ -309,6 +301,15 @@ export default function App() {
   }>({ seq: 0, xp: 0, accentHex: '#A3E635' });
   const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
   const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
+
+  const isWaitingToScore =
+    !isSpinning &&
+    (spinFxStage === 'beast_eating' ||
+      spinFxStage === 'pre_glow' ||
+      spinFxStage === 'morphed' ||
+      spinFxStage === 'scoring');
+  const isSpinBusy =
+    isSpinning || isWaitingToScore || isResolvingFatalDamage || pendingDragonEvolution;
 
   // Refs for immediate accurate values during async spin resolution & pure state updates
   const roundEarnedRef = useRef(0);
@@ -1656,7 +1657,7 @@ export default function App() {
         if (beastEv.catTributeGained > 0) notes.push(`+${beastEv.catTributeGained} Phúc Lộc`);
         if (beastEv.catBlackCoinsGained > 0)
           notes.push(`+${beastEv.catBlackCoinsGained} Huy Hiệu Đen`);
-        if (beastEv.iceFrozenCells && beastEv.iceFrozenCells.length > 0) {
+        if (!roundEnded && beastEv.iceFrozenCells && beastEv.iceFrozenCells.length > 0) {
           notes.push(`Đóng băng ${beastEv.iceFrozenCells.length} ô sang lượt sau`);
         }
         if (beastEv.fireBlazingCells && beastEv.fireBlazingCells.length > 0) {
@@ -2473,6 +2474,8 @@ export default function App() {
     stats.xpBonusPerDeadline,
     stats.healOnPayoff,
     stats.shieldPerDeadline,
+    stats.beastTamerActive,
+    beastState.evolved,
     tributeClaimedThisDeadline,
     ownedCharms,
     addXpWithLevelUp,
@@ -3574,6 +3577,14 @@ export default function App() {
     audioEngine.playDeityTrigger();
   }, []);
 
+  const handleOpenTribute = useCallback(() => setShowTributeModal(true), []);
+  const handleOpenBlackMarket = useCallback(() => setShowBlackMarket(true), []);
+  const handleOpenTraitsCodex = useCallback(() => setEncyclopediaTab('traits'), []);
+  const handleOpenDeitiesCodex = useCallback(() => setEncyclopediaTab('deities'), []);
+  const handleOpenPatternsCodex = useCallback(() => setEncyclopediaTab('patterns'), []);
+  const handleToggleFastMode = useCallback(() => setFastMode((f) => !f), []);
+  const handleToggleLockShop = useCallback(() => setShopLocked((l) => !l), []);
+
   // Keyboard shortcuts
   useEffect(() => {
     if (phase !== 'PLAYING' && phase !== 'TITLE_MENU') return;
@@ -3635,6 +3646,9 @@ export default function App() {
 
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (pendingDragonEvolution) {
+          return;
+        }
         if (showResetConfirm) {
           setShowResetConfirm(false);
           return;
@@ -4121,10 +4135,10 @@ export default function App() {
             blessedSymbol={blessedSymbol}
             onSelectBlessedSymbol={handleSelectBlessedSymbol}
             onBuyXp={handleBuyXp}
-            onOpenTribute={() => setShowTributeModal(true)}
-            onOpenBlackMarket={() => setShowBlackMarket(true)}
-            onOpenTraitsCodex={() => setEncyclopediaTab('traits')}
-            onOpenDeitiesCodex={() => setEncyclopediaTab('deities')}
+            onOpenTribute={handleOpenTribute}
+            onOpenBlackMarket={handleOpenBlackMarket}
+            onOpenTraitsCodex={handleOpenTraitsCodex}
+            onOpenDeitiesCodex={handleOpenDeitiesCodex}
             deityProgress={deityProgress}
             unlockedDeities={unlockedDeities}
             awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
@@ -4159,7 +4173,7 @@ export default function App() {
             spinsLeft={spinsLeft}
             roundInProgress={roundInProgress}
             fastMode={fastMode}
-            onToggleFastMode={() => setFastMode((f) => !f)}
+            onToggleFastMode={handleToggleFastMode}
             onStartRound={handleStartRound}
             onSpin={handleSpin}
             onPayDebt={handlePayDebt}
@@ -4174,7 +4188,7 @@ export default function App() {
             currentRound={currentRoundNumber}
             drySpinStreak={drySpinStreak}
             sixShieldActive={roundBuffs.blockAllSixesThisRound}
-            onOpenPatterns={() => setEncyclopediaTab('patterns')}
+            onOpenPatterns={handleOpenPatternsCodex}
             recentToast={recentToast}
             emergencyCreditUses={emergencyCreditUses}
             featuredDeity={featuredDeity}
@@ -4182,7 +4196,7 @@ export default function App() {
             deitySurgeSeq={deitySurgeSeq}
             deityEmergeKey={deityEmergeKey}
             onSelectFeaturedDeity={handleSelectFeaturedDeity}
-            onOpenDeitiesCodex={() => setEncyclopediaTab('deities')}
+            onOpenDeitiesCodex={handleOpenDeitiesCodex}
             beastState={beastState}
             frozenCells={frozenCells}
             beastFeedingFlightActive={beastFeedingFlightActive}
@@ -4207,7 +4221,7 @@ export default function App() {
             onBuyCharm={handleBuyCharm}
             onSellCharm={handleSellCharm}
             onRerollShop={handleRerollShop}
-            onToggleLockShop={() => setShopLocked((l) => !l)}
+            onToggleLockShop={handleToggleLockShop}
             beastState={beastState}
             beastChompSeq={beastChompFx.seq}
             beastChompXp={beastChompFx.xp}

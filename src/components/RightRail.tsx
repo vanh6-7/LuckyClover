@@ -83,7 +83,7 @@ function rarityToHoloTone(rarity: string): HologramTone {
   return 'cyan';
 }
 
-export const RightRail: React.FC<RightRailProps> = ({
+export const RightRail: React.FC<RightRailProps> = React.memo(({
   ownedCharms,
   maxSlots,
   shopSlots,
@@ -1078,5 +1078,6 @@ export const RightRail: React.FC<RightRailProps> = ({
       </section>
     </aside>
   );
-};
+});
+RightRail.displayName = 'RightRail';
 

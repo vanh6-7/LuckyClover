@@ -66,7 +66,7 @@ const RARITY_UNLOCK_HINT: Record<Rarity, string> = {
   legendary: 'Cấp 6+',
 };
 
-export const LeftRail: React.FC<LeftRailProps> = ({
+export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   level,
   xp,
   maxSlots,
@@ -1214,4 +1214,5 @@ export const LeftRail: React.FC<LeftRailProps> = ({
       </section>
     </aside>
   );
-};
+});
+LeftRail.displayName = 'LeftRail';
