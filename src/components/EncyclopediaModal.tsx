@@ -1251,9 +1251,9 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       <strong>7 lượt quay (+1 Ticket)</strong>.
                     </p>
                     <p>
-                      · Khi hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> với mức
-                      tăng nợ <strong className="font-mono-num text-rose-300">+12%</strong> mỗi
-                      lần vay (nhận 0 Ticket).
+                      · Khi hết Xu, có thể dùng <strong>Tín Dụng Khẩn Cấp (0 Φ)</strong> để nhận{' '}
+                      <strong>5 lượt quay</strong> (0 Ticket) với mức tăng nợ{' '}
+                      <strong className="font-mono-num text-rose-300">+18%</strong> mỗi lần vay.
                     </p>
                   </div>
                   <div className="rounded-lg border border-white/8 bg-[#0A111B] p-3.5 space-y-1.5">

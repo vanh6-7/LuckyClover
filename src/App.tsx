@@ -685,7 +685,7 @@ export default function App() {
         ? {
             ...baseDeadlineConfig,
             debt: Math.round(
-              baseDeadlineConfig.debt * (1 + emergencyCreditUses * 0.12)
+              baseDeadlineConfig.debt * (1 + emergencyCreditUses * 0.18)
             ),
           }
         : baseDeadlineConfig,
@@ -1074,19 +1074,20 @@ export default function App() {
     [gainShield, updateBestRun, recordCareerStats]
   );
 
-  // Start a Round (3 spins +2T or 7 spins +1T)
+  // Start a Round (3 spins +2T, 7 spins +1T, or Emergency Credit: 5 spins +0T)
   const handleStartRound = useCallback(
-    (baseSpins: 3 | 7, emergency: boolean = false) => {
+    (baseSpins: 3 | 5 | 7, emergency: boolean = false) => {
       if (isSpinBusy || roundInProgress || roundsUsed >= 3) return;
+      const effectiveBaseSpins = emergency ? 5 : baseSpins;
       const fee = emergency
         ? 0
-        : baseSpins === 3
+        : effectiveBaseSpins === 3
           ? deadlineConfig.cost3Spins
           : deadlineConfig.cost7Spins;
       if (!emergency && coins < fee) return;
 
-      const ticketGrant = emergency ? 0 : baseSpins === 3 ? 2 : 1;
-      const totalRoundSpins = baseSpins + stats.bonusSpinsPerRound;
+      const ticketGrant = emergency ? 0 : effectiveBaseSpins === 3 ? 2 : 1;
+      const totalRoundSpins = effectiveBaseSpins + stats.bonusSpinsPerRound;
 
       setCoins((c) => c - fee);
       if (ticketGrant > 0) {
@@ -1115,7 +1116,7 @@ export default function App() {
       audioEngine.playBuy();
       showToast(
         emergency
-          ? `Quay Tín Dụng khẩn cấp: ${totalRoundSpins} lượt (0 Ticket · +12% Nợ kỳ hạn này).`
+          ? `Quay Tín Dụng khẩn cấp: ${totalRoundSpins} lượt (0 Ticket · +18% Nợ kỳ hạn này).`
           : `Bắt đầu Hiệp ${roundsUsed + 1}/3: ${totalRoundSpins} lượt quay · +${ticketGrant} Ticket.`
       );
     },

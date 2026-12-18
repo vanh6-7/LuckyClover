@@ -96,7 +96,7 @@ interface SlotMachineProps {
   roundInProgress: boolean;
   fastMode: boolean;
   onToggleFastMode: () => void;
-  onStartRound: (baseSpins: 3 | 7, emergency?: boolean) => void;
+  onStartRound: (baseSpins: 3 | 5 | 7, emergency?: boolean) => void;
   onSpin: () => void;
   onPayDebt: () => void;
   onResolveUnpaidDeadline: () => void;
@@ -345,9 +345,9 @@ const AnimatedDebtBar: React.FC<{
           {emergencyCreditUses > 0 && (
             <span
               className="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-300"
-              title="Đã dùng Tín Dụng Khẩn Cấp (+12% Nợ mỗi lần vay)"
+              title="Đã dùng Tín Dụng Khẩn Cấp (+18% Nợ mỗi lần vay)"
             >
-              +{emergencyCreditUses * 12}% Vay nóng
+              +{emergencyCreditUses * 18}% Vay nóng
             </span>
           )}
         </span>
@@ -3725,22 +3725,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     content={
                       <div className="space-y-1 text-xs">
                         <div className="font-display font-bold text-amber-200">
-                          Tín Dụng Khẩn Cấp (+12% Nợ)
+                          Tín Dụng Khẩn Cấp (+18% Nợ)
                         </div>
                         <p className="text-[11px] text-slate-300">
-                          Không đủ Xu trả phí gói [3]? Vay nóng 0 Φ để nhận 3 lượt quay (0 Ticket), nhưng Nợ kỳ hạn này tăng thêm +12%.
+                          Không đủ Xu trả phí gói [3]? Vay nóng 0 Φ để nhận{' '}
+                          {5 + stats.bonusSpinsPerRound} lượt quay (0 Ticket), nhưng Nợ kỳ hạn này tăng thêm +18%.
                         </p>
                       </div>
                     }
                   >
                     <button
                       type="button"
-                      onClick={() => onStartRound(3, true)}
+                      onClick={() => onStartRound(5, true)}
                       disabled={isSpinBusy}
                       style={{ '--key-edge': '#78350F' } as React.CSSProperties}
                       className="arcade-key-3d rounded-xl border-2 border-amber-400/80 bg-gradient-to-b from-amber-600 to-amber-800 px-3.5 py-2 text-xs font-bold text-amber-50 hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Tín Dụng (0 Φ)
+                      Tín Dụng (5 lượt · 0 Φ)
                     </button>
                   </HologramAnchor>
                 ) : null}
