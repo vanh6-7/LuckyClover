@@ -511,6 +511,19 @@ export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
           <path d="M5.5 20H19.5" strokeLinecap="round" />
         </svg>
       );
+    case 'beast_tamer':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="7.2" cy="8.5" r="2" fill="currentColor" fillOpacity="0.28" />
+          <circle cx="12" cy="6.2" r="2.1" fill="currentColor" fillOpacity="0.28" />
+          <circle cx="16.8" cy="8.5" r="2" fill="currentColor" fillOpacity="0.28" />
+          <path
+            d="M7.5 14.2C7.5 12.1 9.5 10.8 12 10.8C14.5 10.8 16.5 12.1 16.5 14.2C16.5 16.8 15 19.2 12 19.2C9 19.2 7.5 16.8 7.5 14.2Z"
+            fill="currentColor"
+            fillOpacity="0.28"
+          />
+        </svg>
+      );
     case 'exorcist':
       return (
         <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2">

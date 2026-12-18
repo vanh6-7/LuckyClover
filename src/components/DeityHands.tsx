@@ -392,6 +392,23 @@ const DEITY_HAND_SPECS: Record<TraitId, DeityHandVisualSpec> = {
     hasRing: true,
     ringColor: '#DC2626',
   },
+  // 23. Feralis-Ω (Luyện Thú): Primal emerald-gold beastlord gauntlet with glowing spirit paw sigil
+  beast_tamer: {
+    archetype: 'demon_claw',
+    skinLight: '#ECFCCB',
+    skinMid: '#65A30D',
+    skinDark: '#1A2E05',
+    outline: '#091403',
+    cuffPrimary: '#365314',
+    cuffSecondary: '#A3E635',
+    trimGold: '#FACC15',
+    nailColor: '#FEF08A',
+    nailGlow: '#A3E635',
+    auraColor: '#A3E635',
+    veinColor: '#FACC15',
+    hasRing: true,
+    ringColor: '#FACC15',
+  },
 };
 
 /**
@@ -983,6 +1000,36 @@ function renderDeitySignature(traitId: TraitId, spec: DeityHandVisualSpec): Reac
             <circle cx="-7" cy="-10" r="2.4" fill="#F8FAFC" />
             <circle cx="-7" cy="9" r="2.4" fill="#F8FAFC" />
             <circle cx="9" cy="9" r="2.4" fill="#F8FAFC" />
+          </g>
+        </g>
+      );
+
+    case 'beast_tamer':
+      return (
+        <g>
+          {/* Primal Spirit Totem Crest + Glowing Paw Emblem */}
+          <g className="deity-ornament-flutter" style={{ transformOrigin: '42px 140px' }}>
+            <path
+              d="M16,112 C32,96 54,100 66,116"
+              fill="none"
+              stroke="#A3E635"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M16,168 C32,184 54,180 66,164"
+              fill="none"
+              stroke="#FACC15"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </g>
+          <g transform="translate(86, 139)">
+            <circle cx="0" cy="4" r="9" fill="#1A2E05" stroke="#A3E635" strokeWidth="2.2" />
+            <circle cx="-9" cy="-9" r="3.4" fill="#A3E635" />
+            <circle cx="0" cy="-13" r="3.6" fill="#FACC15" />
+            <circle cx="9" cy="-9" r="3.4" fill="#A3E635" />
+            <circle cx="0" cy="4" r="4" fill="#ECFCCB" />
           </g>
         </g>
       );

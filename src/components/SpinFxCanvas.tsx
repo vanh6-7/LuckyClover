@@ -633,6 +633,14 @@ function pickDeityParticleVisual(
         upBoost: 110,
         swayAmp: 10,
       };
+    case 'beast_roar':
+      return {
+        kind: index % 3 === 0 ? 'star' : index % 2 === 0 ? 'leaf' : 'flame',
+        color: index % 3 === 0 ? '#A3E635' : index % 2 === 0 ? '#4ADE80' : '#FACC15',
+        gravity: 110,
+        upBoost: 105,
+        swayAmp: 18,
+      };
   }
 }
 

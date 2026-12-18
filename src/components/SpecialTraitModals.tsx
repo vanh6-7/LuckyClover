@@ -1,7 +1,8 @@
 import React from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
 import { formatMoney } from '../engine/slotEngine';
-import { BlackMarketBuffs, ContrabandWeaponState } from '../types/game';
+import { BlackMarketBuffs, ContrabandWeaponState, DragonEvolution } from '../types/game';
+import { CharmPixelAvatar } from './PixelAvatars';
 import { TributeChestIcon } from './SymbolIcons';
 import {
   Anchor,
@@ -14,6 +15,8 @@ import {
   Crosshair,
   Skull,
   ShieldCheck,
+  Waves,
+  Snowflake,
 } from 'lucide-react';
 
 export interface TributeCashoutPreview {
@@ -71,7 +74,7 @@ export function getTributeAllInPreview(
 
   const parts: string[] = [];
   if (permSymMult > 0) parts.push(`+${permSymMult.toFixed(2)}× Ký hiệu`);
-  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× Pattern`);
+  if (permPatMult > 0) parts.push(`+${permPatMult.toFixed(2)}× Mẫu hình`);
   if (grantsSlot) parts.push('+1 Ô Bùa (tối đa +1)');
   if (grantsFreeRarity === 'epic') parts.push('Tặng 1 Bùa Sử Thi');
   if (grantsFreeRarity === 'legendary') parts.push('Tặng 1 Bùa Huyền Thoại');
@@ -166,7 +169,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
             </div>
             <div className="mt-0.5 flex items-baseline justify-between">
               <span className="font-mono-num text-lg font-bold text-[#FACC15]">
-                {tributePoints} Đ
+                {tributePoints} điểm
               </span>
               <span className="font-mono-num text-[11px] text-amber-300/80">
                 Hào Quang: {hoardStacks}/6 tầng
@@ -176,7 +179,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
 
           <div className="rounded-lg border border-emerald-400/25 bg-[#0E1817] px-3 py-2">
             <div className="text-[10px] uppercase tracking-wider text-slate-400">
-              Chuỗi Nhịn Đập (Streak)
+              Chuỗi Nhịn Đập
             </div>
             <div className="mt-0.5 flex items-baseline justify-between">
               <span className="inline-flex items-center gap-1 font-mono-num text-base font-bold text-emerald-300">
@@ -194,7 +197,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
               Hào Quang Tích Trữ (Đang Bật)
             </div>
             <div className="mt-0.5 font-mono-num text-[11px] font-bold text-cyan-200">
-              +{tributeHoardSymBonus.toFixed(2)}× KH · +{tributeHoardPatBonus.toFixed(2)}× Pat · +{hoardStacks} Luck
+              +{tributeHoardSymBonus.toFixed(2)}× Ký hiệu · +{tributeHoardPatBonus.toFixed(2)}× Mẫu hình · +{hoardStacks} May Mắn
             </div>
             <div className="text-[10px] text-slate-400">
               Ô Bùa: {usedSlots}/{maxSlots} · Mất Hào Quang khi Đập Hòm
@@ -208,18 +211,18 @@ export const TributeModal: React.FC<TributeModalProps> = ({
             <div className="space-y-0.5">
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-bold text-amber-300">
-                  Mốc cao nhất đã mở: {allInPreview.tierLabel} ({allInPreview.tierPoints}Đ)
+                  Mốc cao nhất đã mở: {allInPreview.tierLabel} ({allInPreview.tierPoints} điểm)
                 </span>
                 {allInPreview.surplusTickets > 0 && (
                   <span className="font-mono-num text-[11px] font-semibold text-emerald-300">
-                    (Điểm dư +{allInPreview.surplusTickets}T)
+                    (Điểm dư +{allInPreview.surplusTickets} Ticket)
                   </span>
                 )}
               </div>
               <div className="font-mono-num text-xs text-slate-200">
                 Nhận ngay:{' '}
-                <strong className="text-amber-300">+{formatMoney(allInPreview.coins)} Φ</strong> ·{' '}
-                <strong className="text-emerald-300">+{allInPreview.tickets}T</strong> ·{' '}
+                <strong className="text-amber-300">+{formatMoney(allInPreview.coins)} Xu</strong> ·{' '}
+                <strong className="text-emerald-300">+{allInPreview.tickets} Ticket</strong> ·{' '}
                 <strong className="text-cyan-300">+{allInPreview.xp} XP</strong> ·{' '}
                 <span className="text-amber-200">{allInPreview.extraNote}</span>
               </div>
@@ -577,11 +580,11 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-num text-[11px] text-slate-300">
-            <span className="text-amber-300">+{buffs.symbolMultBonus.toFixed(1)}× KH</span>
+            <span className="text-amber-300">+{buffs.symbolMultBonus.toFixed(1)}× Ký hiệu</span>
             <span>·</span>
-            <span className="text-cyan-300">+{buffs.patternMultBonus.toFixed(1)}× Pat</span>
+            <span className="text-cyan-300">+{buffs.patternMultBonus.toFixed(1)}× Mẫu hình</span>
             <span>·</span>
-            <span className="text-emerald-300">+{buffs.luckBonus} May</span>
+            <span className="text-emerald-300">+{buffs.luckBonus} May Mắn</span>
             {buffs.extraSpins > 0 && (
               <>
                 <span>·</span>
@@ -642,6 +645,158 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
               {smuggledItems.map(renderCard)}
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface DragonEvolutionModalProps {
+  onSelect: (form: DragonEvolution) => void;
+}
+
+export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSelect }) => {
+  const options: Array<{
+    form: DragonEvolution;
+    name: string;
+    subtitle: string;
+    iconKey: string;
+    accentHex: string;
+    borderClass: string;
+    bgClass: string;
+    badgeText: string;
+    bullets: string[];
+    icon: React.ReactNode;
+  }> = [
+    {
+      form: 'water',
+      name: 'Thủy Long Vương',
+      subtitle: 'Tích Bể Thủy Triều · Miễn Thuế & 6-6-6',
+      iconKey: 'beast_dragon_water',
+      accentHex: '#38BDF8',
+      borderClass: 'border-sky-400/70 hover:border-sky-300',
+      bgClass: 'from-sky-950/85 via-[#071A2B] to-[#06131E]',
+      badgeText: 'THỦY HỆ · BỂ TÍCH LŨY',
+      icon: <Waves className="h-4 w-4 text-sky-300" />,
+      bullets: [
+        'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính tiền.',
+        'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
+        'Lượt thường giải phóng 70% tiền thưởng, 30% còn lại cất vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế!).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.80 · 1 tầng ×1.15 · 2 tầng ×1.55 · 3 tầng ×2.00 · +0.45× mỗi tầng thêm).',
+      ],
+    },
+    {
+      form: 'ice',
+      name: 'Hàn Băng Long',
+      subtitle: 'Đóng Băng Trọng Số · Khóa Bàn Sang Lượt Sau',
+      iconKey: 'beast_dragon_ice',
+      accentHex: '#67E8F9',
+      borderClass: 'border-cyan-300/70 hover:border-cyan-200',
+      bgClass: 'from-cyan-950/85 via-[#071D26] to-[#06131A]',
+      badgeText: 'BĂNG HỆ · KHÓA KÝ HIỆU',
+      icon: <Snowflake className="h-4 w-4 text-cyan-200" />,
+      bullets: [
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long thổi hơi lạnh đóng băng toàn bộ ô ký hiệu có trọng số cao nhất hiện tại trên bảng.',
+        'Các ô bị đóng băng sẽ đứng yên nguyên vị trí sang lượt quay kế tiếp, giúp dễ dàng ghép Mẫu Hình Đại Hình & JACKPOT.',
+        'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để đẩy trọng số ký hiệu chủ lực lên đỉnh.',
+      ],
+    },
+    {
+      form: 'fire',
+      name: 'Viêm Ngục Long',
+      subtitle: 'Số 7 Rực Lửa · Thiêu Đốt Máu Đổi Bùng Nổ',
+      iconKey: 'beast_dragon_fire',
+      accentHex: '#FB7185',
+      borderClass: 'border-rose-400/75 hover:border-orange-300',
+      bgClass: 'from-rose-950/85 via-[#250A0E] to-[#130709]',
+      badgeText: 'HỎA HỆ · SỐ 7 ĐỎ',
+      icon: <Flame className="h-4 w-4 text-orange-300" />,
+      bullets: [
+        'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 2 Máu người chơi.',
+        'Ăn Số 7: thiêu cháy 2 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
+        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +55% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
+      ],
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
+      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border-2 border-lime-400/60 bg-[#081218] shadow-[0_0_50px_rgba(163,230,53,0.28)]">
+        <div className="flex items-center justify-between border-b border-lime-400/25 bg-gradient-to-r from-[#132610] via-[#0B1C1E] to-[#261409] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <CharmPixelAvatar iconKey="beast_dragon" rarity="common" sizeClass="h-12 w-12" />
+            <div>
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-lime-300" />
+                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-lime-300">
+                  Rồng Con Đạt Cấp 10 · Tiến Hóa Tối Thượng
+                </span>
+              </div>
+              <h2 className="font-display text-xl font-extrabold tracking-wide text-white">
+                CHỌN HÌNH THÁI TIẾN HÓA CHO RỒNG CON
+              </h2>
+            </div>
+          </div>
+          <span className="rounded-lg border border-lime-400/40 bg-lime-950/60 px-2.5 py-1 font-mono text-[11px] font-bold text-lime-200">
+            Vĩnh viễn trong ván
+          </span>
+        </div>
+
+        <div className="vault-scroll grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-5 md:grid-cols-3">
+          {options.map((opt) => (
+            <button
+              key={opt.form}
+              type="button"
+              onClick={() => onSelect(opt.form)}
+              className={`group flex flex-col rounded-xl border-2 bg-gradient-to-b p-4 text-left transition-all duration-150 hover:-translate-y-1 hover:shadow-xl ${opt.borderClass} ${opt.bgClass}`}
+            >
+              <div className="mb-3 flex items-center gap-3.5">
+                <CharmPixelAvatar
+                  iconKey={opt.iconKey}
+                  rarity="epic"
+                  sizeClass="h-20 w-20"
+                  label={opt.name}
+                />
+                <div className="min-w-0">
+                  <div
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
+                    style={{
+                      backgroundColor: `${opt.accentHex}20`,
+                      color: opt.accentHex,
+                      border: `1px solid ${opt.accentHex}55`,
+                    }}
+                  >
+                    {opt.icon}
+                    <span>{opt.badgeText}</span>
+                  </div>
+                  <div className="mt-1 font-display text-lg font-extrabold text-white">
+                    {opt.name}
+                  </div>
+                  <div className="text-[11px] text-slate-300">{opt.subtitle}</div>
+                </div>
+              </div>
+
+              <ul className="mb-4 flex-1 space-y-2 text-xs leading-relaxed text-slate-200">
+                {opt.bullets.map((b, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: opt.accentHex }}
+                    />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div
+                className="mt-auto flex items-center justify-center gap-1.5 rounded-lg py-2 font-display text-xs font-extrabold uppercase tracking-wider text-slate-950 transition-transform group-hover:scale-[1.02]"
+                style={{ backgroundColor: opt.accentHex }}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Chọn {opt.name}</span>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
     </div>

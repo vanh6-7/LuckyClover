@@ -499,7 +499,9 @@ const DeityCard = memo(
                     {revealed ? deity.name : '???'}
                   </h4>
                   <span className="font-mono-num text-[10px] font-bold text-emerald-300">
-                    +{deity.traitBonus ?? 2} {trait.name}
+                    {(deity.traitBonus ?? 2) > 0
+                      ? `+${deity.traitBonus ?? 2} ${trait.name}`
+                      : '0 mốc · Phá Trần Lv.10+'}
                   </span>
                 </div>
                 <div className="text-xs text-slate-300 font-medium">
@@ -1247,12 +1249,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       Chỉ Số May Mắn
                     </div>
                     <h4 className="mt-0.5 font-display text-base font-bold text-[#ECFDF5]">
-                      Cơ Chế Hoạt Động Của May Mắn (Luck)
+                      Cơ Chế Hoạt Động Của May Mắn
                     </h4>
                   </div>
                   {stats && (
                     <div className="rounded-lg border border-[#4ADE80]/35 bg-[#0A1411] px-3 py-1.5 font-mono-num text-xs text-[#86EFAC]">
-                      Hiện tại: <strong>{Math.round(stats.luck)} Luck</strong> · Tỉ lệ gieo Pattern:{' '}
+                      Hiện tại: <strong>{Math.round(stats.luck)} May Mắn</strong> · Tỉ lệ gieo mẫu hình:{' '}
                       <strong>
                         {stats.drySpinStreak >= 5
                           ? '100.0% (Bảo hộ ≥5 trượt)'
@@ -1273,7 +1275,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   <div className="rounded-lg border border-white/8 bg-[#0A1311] p-3.5 space-y-1">
                     <div className="font-bold text-[#86EFAC]">1. Tỉ Lệ Gieo Cụm Mẫu Hình</div>
                     <p className="font-mono-num text-[11px] text-[#5EEAD4]">
-                      22% + (Luck × 0.748%) · Tối đa 95%
+                      22% + (May Mắn × 0.748%) · Tối đa 95%
                     </p>
                     <p className="text-[11px] text-[#9FB2A7]">
                       Sau khi quay ngẫu nhiên 15 ô, máy kiểm tra tỉ lệ này để gieo trực tiếp một cụm
@@ -1301,12 +1303,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       3. Nổ Kép (Mẫu Hình Thứ 2)
                     </div>
                     <p className="font-mono-num text-[11px] text-[#E9D5FF]">
-                      Từ 53 Luck · Tối đa 62%
+                      Từ 53 May Mắn · Tối đa 62%
                     </p>
                     <p className="text-[11px] text-[#9FB2A7]">
                       Từ <strong>53 May Mắn</strong> trở lên (khởi điểm ~10%), mỗi lần gieo cụm
                       thành công có thêm xác suất gieo Mẫu Hình thứ 2 trên cùng bảng (+0.68% mỗi
-                      điểm Luck thêm).
+                      điểm May Mắn thêm).
                     </p>
                   </div>
                 </div>
@@ -1416,7 +1418,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <div className="font-bold text-[#FDBA74]">1. Tích Lũy Khi Quay Trượt</div>
                     <p className="text-[11px] text-[#C7B3A5]">
                       Mỗi lượt trượt cộng dồn <strong>Chỉ số Bùng Nổ</strong> (và có thể cộng thêm{' '}
-                      <strong>May Mắn tạm thời</strong> nếu có hiệu ứng cộng Luck theo lượt trượt),
+                      <strong>May Mắn tạm thời</strong> nếu có hiệu ứng cộng May Mắn theo lượt trượt),
                       tạo hệ số nhân chờ sẵn trên máy quay.
                     </p>
                   </div>
@@ -1456,7 +1458,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 </span>
                 {stats && (
                   <span className="font-mono-num text-[#5EEAD4]">
-                    Hệ số Pattern hiện tại: ×{stats.patternMult.toFixed(2)}
+                    Hệ số Mẫu hình hiện tại: ×{stats.patternMult.toFixed(2)}
                   </span>
                 )}
               </div>
@@ -1704,7 +1706,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       {BLACK_MARKET_ITEMS.length} Vật Phẩm Kho Ngoại Binh
                     </h4>
                     <p className="mt-0.5 text-[11px] text-slate-400">
-                      Nhận <strong>Huy Hiệu Đen (HHĐ)</strong> khi trả nợ sớm hoặc hạ Boss. Dùng HHĐ
+                      Nhận <strong>Huy Hiệu Đen</strong> khi trả nợ sớm hoặc hạ Boss. Dùng Huy Hiệu Đen
                       mua <strong>Vũ Khí Tác Chiến</strong> (hiệu lực tạm thời) hoặc{' '}
                       <strong>Hàng Lậu Vĩnh Viễn</strong> kèm tác dụng phụ.
                     </p>

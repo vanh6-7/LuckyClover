@@ -5,9 +5,17 @@ import { getLevelConfig, MAX_LEVEL } from '../data/deadlines';
 import { DEITIES, evaluateDeityQuestStatus, maskDeityNamesInText } from '../data/deities';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAITS } from '../data/traits';
-import { formatMoney, TOTAL_UNIQUE_CHARMS_BY_TRAIT } from '../engine/slotEngine';
+import {
+  BEAST_MAX_BASE_LEVEL,
+  BEAST_XP_PER_LEVEL,
+  formatMoney,
+  getBeastDisplayName,
+  getTidalReleaseMultiplier,
+  TOTAL_UNIQUE_CHARMS_BY_TRAIT,
+} from '../engine/slotEngine';
 import {
   ActiveTraitState,
+  BeastState,
   ComputedStats,
   CoreSymbolId,
   DeityProgress,
@@ -44,6 +52,7 @@ interface LeftRailProps {
   pinnedDeityId?: TraitId | null;
   onTogglePinDeity?: (traitId: TraitId) => void;
   pulsingTraits?: Partial<Record<TraitId, number>>;
+  beastState?: BeastState;
   disabled: boolean;
 }
 
@@ -82,6 +91,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   pinnedDeityId = null,
   onTogglePinDeity,
   pulsingTraits = {},
+  beastState,
   disabled,
 }) => {
   const awakenedDeitySet = useMemo(
@@ -404,7 +414,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                     Điểm tăng thêm ở <strong>Hiệp 2 (+35%)</strong> và <strong>Hiệp 3 (+80%)</strong>. Giữ điểm tích <strong>Chuỗi &amp; Hào Quang</strong>; Đập Hòm tiêu thụ toàn bộ điểm.
                   </p>
                   <div className="font-mono-num text-[11px] text-amber-300">
-                    Hào Quang: +{stats.tributeHoardSymBonus.toFixed(2)}× KH · +{stats.tributeHoardPatBonus.toFixed(2)}× Pat
+                    Hào Quang: +{stats.tributeHoardSymBonus.toFixed(2)}× Ký hiệu · +{stats.tributeHoardPatBonus.toFixed(2)}× Mẫu hình
                   </div>
                 </div>
               }
@@ -472,7 +482,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               content={
                 <div className="space-y-1.5 text-xs">
                   <div className="font-display font-bold text-orange-200 uppercase">
-                    Kho Ngoại Binh ({blackCoins} HHĐ)
+                    Kho Ngoại Binh ({blackCoins} Huy Hiệu Đen)
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
                     Nhận Huy Hiệu Đen khi trả nợ sớm hoặc hạ Boss để nạp <strong>Vũ Khí Tác Chiến</strong> hoặc mua <strong>Hàng Lậu Vĩnh Viễn</strong>.
@@ -691,7 +701,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                         <span className="text-cyan-300 font-bold">Khiên: {stats.currentShield}/{stats.maxShield}</span>
                       </div>
                       <div className="text-emerald-300">
-                        Cộng từ Máu: +{stats.aegisCurrentHpBonusSym.toFixed(2)}× KH · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Pat
+                        Cộng từ Máu: +{stats.aegisCurrentHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Mẫu hình
                       </div>
                       {(stats.shieldPerDeadline > 0 || stats.shieldPerRound > 0) && (
                         <div className="text-sky-200">
@@ -704,11 +714,11 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                   {item.trait.id === 'bloodfury' && (
                     <div className="rounded border border-rose-500/40 bg-rose-950/45 px-2 py-1.5 font-mono-num text-[10px] text-rose-100 space-y-0.5">
                       <div className="flex items-center justify-between">
-                        <span>Máu đã mất: <strong className="text-rose-300">{stats.missingHp} HP</strong></span>
+                        <span>Máu đã mất: <strong className="text-rose-300">{stats.missingHp} Máu</strong></span>
                         <span>({stats.effectiveHp}/{stats.maxHp})</span>
                       </div>
                       <div className="text-amber-300">
-                        Cuồng Huyết: +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× KH · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Pat
+                        Cuồng Huyết: +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Mẫu hình
                       </div>
                       {stats.hpCostDiscount > 0 && (
                         <div className="text-rose-200">
@@ -736,6 +746,57 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                           ? 'Chỉ tính tiền 3 mẫu Chữ L · 14 mẫu thường bị vô hiệu hóa'
                           : 'Kích (1) sẽ bật Chữ L và vô hiệu hóa toàn bộ mẫu thường'}
                       </div>
+                    </div>
+                  )}
+
+                  {item.trait.id === 'beast_tamer' && beastState?.beastId && (
+                    <div className="rounded border border-lime-400/45 bg-lime-950/40 px-2 py-1.5 font-mono-num text-[10px] text-lime-100 space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-lime-300">
+                          {getBeastDisplayName(beastState)}
+                        </span>
+                        <span className="text-amber-300">
+                          Lv.{beastState.level}
+                          {stats.beastDeityUncapped ? ' ∞' : `/${BEAST_MAX_BASE_LEVEL}`}
+                        </span>
+                      </div>
+                      <div className="text-slate-200">
+                        XP:{' '}
+                        {beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
+                          ? 'MAX (Triệu hồi Thần để phá trần)'
+                          : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
+                        · Đã ăn: {beastState.totalEaten} ô
+                      </div>
+                      <div className="text-emerald-200">
+                        Đang cộng: <strong className="text-amber-300">+{stats.beastBonusSymMult.toFixed(2)}× Ký hiệu</strong> ·{' '}
+                        <strong className="text-cyan-300">+{stats.beastBonusPatMult.toFixed(2)}× Mẫu hình</strong> ·{' '}
+                        <strong className="text-lime-300">+{stats.beastBonusLuck} May Mắn</strong>
+                      </div>
+                      <div className="text-amber-200/95 text-[9.5px]">
+                        Nhả Xu khi ăn: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {stats.beastSpitLevelMult.toFixed(2)}× (tăng theo cấp)
+                      </div>
+                      <div className="text-slate-300 text-[9.5px]">
+                        Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(2)}× Mẫu hình/ô · +
+                        {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerLvPatScale.toFixed(2)}× Mẫu hình, +
+                        {stats.beastPerLvLuckScale} May Mắn/cấp
+                      </div>
+                      {beastState.permanentCloverBonus > 0 && (
+                        <div className="text-emerald-300">
+                          Bạch Lộc: +{beastState.permanentCloverBonus} giá trị gốc Cỏ 4 Lá
+                        </div>
+                      )}
+                      {beastState.dragonForm === 'water' && (
+                        <div className="text-sky-300">
+                          Bể Thủy Triều: {formatMoney(beastState.tidalPool)}Φ · {beastState.tidalStacks} tầng (×
+                          {getTidalReleaseMultiplier(beastState.tidalStacks).toFixed(2)})
+                        </div>
+                      )}
+                      {stats.beastOvercapLevels > 0 && (
+                        <div className="text-amber-300">
+                          Feralis-Ω Phá Trần (+{stats.beastOvercapLevels} cấp): ×
+                          {stats.beastOvercapFinalMult.toFixed(2)} thưởng cuối
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -806,7 +867,9 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                         }`}
                       >
                         {deityUnlocked
-                          ? `GIÁNG LÂM (+${deity.traitBonus ?? 2})`
+                          ? (deity.traitBonus ?? 2) > 0
+                            ? `GIÁNG LÂM (+${deity.traitBonus ?? 2})`
+                            : 'GIÁNG LÂM (PHÁ TRẦN)'
                           : unlockedDeities.length >= 1
                             ? 'ĐÃ KHÓA (1/1)'
                             : `${Math.min(deityQuest.current, deityQuest.target)}/${deityQuest.target}`}

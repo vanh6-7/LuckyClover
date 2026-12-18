@@ -1082,3 +1082,125 @@
   will-change: transform, opacity;
 }
 
+/* ============ BEAST TAMER (LUYỆN THÚ) ANIMATED PIXEL AVATARS & CELL FX ============ */
+@keyframes beastFrameA {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes beastFrameB {
+  0%, 49.9% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+@keyframes beastIdleBob {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+
+@keyframes beastChompPop {
+  0% { transform: scale(1); filter: brightness(1); }
+  22% { transform: scale(1.22); filter: brightness(1.45); }
+  50% { transform: scale(1.16); filter: brightness(1.25); }
+  78% { transform: scale(1.06); filter: brightness(1.1); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes beastXpCornerPop {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.72); }
+  18% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.12); }
+  75% { opacity: 1; transform: translate3d(0, -7px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.9); }
+}
+
+@keyframes beastFrostShimmer {
+  0%, 100% { box-shadow: inset 0 0 12px rgba(103, 232, 249, 0.45), 0 0 10px rgba(56, 189, 248, 0.35); }
+  50% { box-shadow: inset 0 0 18px rgba(165, 243, 252, 0.72), 0 0 16px rgba(34, 211, 238, 0.55); }
+}
+
+@keyframes beastBlazePulse {
+  0%, 100% { box-shadow: inset 0 0 14px rgba(244, 63, 94, 0.52), 0 0 12px rgba(249, 115, 22, 0.45); }
+  50% { box-shadow: inset 0 0 22px rgba(251, 113, 133, 0.85), 0 0 20px rgba(239, 68, 68, 0.72); }
+}
+
+.beast-sprite-frame-a {
+  animation: beastFrameA 760ms steps(1, end) infinite;
+}
+
+.beast-sprite-frame-b {
+  animation: beastFrameB 760ms steps(1, end) infinite;
+}
+
+.beast-idle-bob {
+  animation: beastIdleBob 760ms steps(2, end) infinite;
+  will-change: transform;
+}
+
+.animate-beast-chomp {
+  animation: beastChompPop 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, filter;
+}
+
+.animate-beast-xp-pop {
+  animation: beastXpCornerPop 1250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.beast-cell-frozen {
+  animation: beastFrostShimmer 2.1s ease-in-out infinite;
+}
+
+.beast-cell-blazing {
+  animation: beastBlazePulse 1.3s ease-in-out infinite;
+}
+
+@keyframes beastPortraitBreathe {
+  0%, 100% {
+    transform: scale(1.03) translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(0, -1px, 0);
+  }
+}
+
+@keyframes beastPortraitSheen {
+  0% {
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.42;
+  }
+  55% {
+    transform: translate3d(145%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(145%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes beastPortraitAuraPulse {
+  0%, 100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+.beast-portrait-breathe {
+  animation: beastPortraitBreathe 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.beast-portrait-sheen {
+  animation: beastPortraitSheen 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.beast-portrait-aura {
+  animation: beastPortraitAuraPulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}

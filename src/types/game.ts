@@ -32,9 +32,77 @@ export type TraitId =
   | 'aegis'
   | 'bloodfury'
   | 'four_horsemen'
+  | 'beast_tamer'
   | 'exorcist'
   | 'archfiend'
   | 'sovereign';
+
+export type BeastId = 'beast_deer' | 'beast_cat' | 'beast_dragon';
+
+export type DragonEvolution = 'water' | 'ice' | 'fire';
+
+export interface FrozenCell {
+  row: number;
+  col: number;
+  symbolId: CoreSymbolId;
+}
+
+export interface BeastState {
+  beastId: BeastId | null;
+  level: number;
+  xp: number;
+  totalEaten: number;
+  /** Counter for evolved triggers (every 3 fruits for Deer, every 4 treasures for Cat) */
+  evoCounter: number;
+  evolved: boolean;
+  dragonForm: DragonEvolution | null;
+  /** Permanent +1 base value stacks for Clover granted by Bạch Lộc Trường Sinh */
+  permanentCloverBonus: number;
+  /** Permanent stat growth accrued from eating (number of feeding triggers) */
+  eatStatStacks: number;
+  /** Thủy Long Vương round-scoped tidal pool (immune to tax & 6-6-6) */
+  tidalPool: number;
+  /** Thủy Long Vương round-scoped tidal stacks from eating 7s */
+  tidalStacks: number;
+}
+
+export interface BeastSpinEvent {
+  beastId: BeastId;
+  beastDisplayName: string;
+  eatenCells: PatternCoord[];
+  eatenSymbols?: SymbolId[];
+  eatenCount: number;
+  xpGained: number;
+  levelBefore: number;
+  levelAfter: number;
+  leveledUp: boolean;
+  justEvolved: boolean;
+  needsDragonChoice: boolean;
+  coinsSpit: number;
+  accentHex: string;
+  /** Summary log entries for evolved/feeding effects */
+  summary: string;
+  /** Bạch Lộc Trường Sinh rewards */
+  deerHealedHp: number;
+  deerShieldGained: number;
+  deerCloverBonusGained: number;
+  /** Mèo Thần Tài rewards */
+  catTicketsGained: number;
+  catTributeGained: number;
+  catBlackCoinsGained: number;
+  /** Thủy Long Vương effects */
+  waterMorphCells: PatternCoord[];
+  tidalStacksGained: number;
+  tidalPoolAdded: number;
+  tidalPoolReleased: number;
+  tidalReleaseMultiplier: number;
+  /** Hàn Băng Long effects */
+  iceFrozenCells: FrozenCell[];
+  iceTargetSymbol?: CoreSymbolId;
+  /** Viêm Ngục Long effects */
+  fireBlazingCells: PatternCoord[];
+  fireHpBurned: number;
+}
 
 export type PatternId =
   | 'hor_s'
@@ -149,6 +217,8 @@ export interface CharmDef {
     maxEnergy: number;
     effectText: string;
   };
+  /** True for Thần Thú charms (Luyện Thú — shop exclusive to 1 owned beast) */
+  isBeast?: boolean;
   iconKey: string;
 }
 
@@ -219,6 +289,8 @@ export interface MatchedPattern {
   payout: number;
   isJackpotBonus?: boolean;
   jackpotRankLabel?: string;
+  /** Number of Blazing Red 7 cells contributing to this pattern (Viêm Ngục Long) */
+  blazingSevenCount?: number;
 }
 
 export type DeityHandMotion =
@@ -264,6 +336,7 @@ export interface DeityDef {
     | 'aegis_bulwark'
     | 'vaelor_bloodrage'
     | 'horsemen_charge'
+    | 'beast_roar'
     | 'michaelis_purge'
     | 'lucifer_inferno'
     | 'imperator_crown';
@@ -285,6 +358,7 @@ export interface DeityProgress {
   aegisShieldGained: number; // aegis (180)
   bloodfuryHpLost: number; // bloodfury (90)
   horsemenLPatternsHit: number; // four_horsemen (45)
+  beastXpGained: number; // beast_tamer (60)
   exorcistSixesPurged: number; // exorcist (10)
   archfiend666Reversed: number; // archfiend (2)
   sovereignDeadlinesCleared: number; // sovereign (5)
@@ -305,7 +379,13 @@ export interface DeitySpinEffect {
   freeSpinRefunded?: boolean;
 }
 
-export type SpinFxStage = 'idle' | 'pre_glow' | 'morphed' | 'scoring' | 'settled';
+export type SpinFxStage =
+  | 'idle'
+  | 'beast_eating'
+  | 'pre_glow'
+  | 'morphed'
+  | 'scoring'
+  | 'settled';
 
 export interface SpinResult {
   grid: SymbolId[][];
@@ -359,8 +439,16 @@ export interface SpinResult {
   bossChaosMultiplier?: number;
   /** Shield gained during this spin (e.g. from Aegis-Prime deity or charms) */
   shieldGained?: number;
-  /** HP healed during this spin (e.g. from Vaelor bloodfury deity) */
+  /** HP healed during this spin (e.g. from Vaelor bloodfury deity or Bạch Lộc Trường Sinh) */
   hpHealed?: number;
+  /** Beast Tamer (Luyện Thú) feeding & evolution outcome on this spin */
+  beastEvent?: BeastSpinEvent;
+  /** Coordinates of Blazing Red 7 cells created by Viêm Ngục Long on this spin */
+  blazingSevenCells?: PatternCoord[];
+  /** Cells that were frozen from Hàn Băng Long into THIS spin */
+  frozenCellsUsed?: FrozenCell[];
+  /** Updated BeastState snapshot produced by this spin */
+  nextBeastState?: BeastState;
 }
 
 export interface ActiveTraitState {
@@ -499,6 +587,24 @@ export interface ComputedStats {
   fourHorsemenTier: number; // 0..4
   fourHorsemenActive: boolean;
   hasObsidianWarhorse: boolean;
+  // Beast Tamer (Luyện Thú)
+  beastTamerActive: boolean;
+  beastDeityUncapped: boolean;
+  beastOvercapLevels: number;
+  beastOvercapFinalMult: number;
+  beastBonusSymMult: number;
+  beastBonusPatMult: number;
+  beastBonusLuck: number;
+  beastXpBonusFlat: number;
+  beastXpMult: number;
+  beastSpitCoinsMult: number;
+  beastSpitPercent: number;
+  beastSpitLevelMult: number;
+  beastPerEatSymScale: number;
+  beastPerEatPatScale: number;
+  beastPerLvSymScale: number;
+  beastPerLvPatScale: number;
+  beastPerLvLuckScale: number;
   unlockedDeities: TraitId[];
   activeTraits: ActiveTraitState[];
 }

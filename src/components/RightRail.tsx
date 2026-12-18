@@ -2,8 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { CHARM_MAP, RARITY_META } from '../data/charms';
 import { maskDeityNamesInText } from '../data/deities';
 import { TRAITS } from '../data/traits';
-import { formatMoney, getEffectiveHpCost, getMaxEnergyForCharm } from '../engine/slotEngine';
-import { ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
+import {
+  BEAST_MAX_BASE_LEVEL,
+  BEAST_XP_PER_LEVEL,
+  formatMoney,
+  getBeastDisplayName,
+  getBeastIconKey,
+  getEffectiveHpCost,
+  getMaxEnergyForCharm,
+  getTidalReleaseMultiplier,
+  isBeastCharmId,
+} from '../engine/slotEngine';
+import { BeastId, BeastState, ComputedStats, OwnedCharm, ShopSlot, TraitId } from '../types/game';
 import { HologramAnchor, HologramTone } from './HologramPopover';
 import { CharmPixelAvatar } from './PixelAvatars';
 import {
@@ -32,6 +42,10 @@ interface RightRailProps {
   rerollCost: number;
   deadline: number;
   stats: ComputedStats;
+  beastState?: BeastState;
+  beastChompSeq?: number;
+  beastChompXp?: number;
+  beastChompAccentHex?: string;
   discoveredCharmIds?: string[];
   awakenedDeityIds?: string[];
   disabled: boolean;
@@ -80,6 +94,10 @@ export const RightRail: React.FC<RightRailProps> = ({
   rerollCost,
   deadline,
   stats,
+  beastState,
+  beastChompSeq = 0,
+  beastChompXp = 0,
+  beastChompAccentHex,
   discoveredCharmIds = [],
   awakenedDeityIds = [],
   disabled,
@@ -92,8 +110,10 @@ export const RightRail: React.FC<RightRailProps> = ({
   const canReroll = !disabled && coins >= rerollCost;
   const slotsFull = ownedCharms.length >= maxSlots;
   const ownedCharmCounts: Record<string, number> = {};
+  let ownsAnyBeast = Boolean(beastState?.beastId);
   for (const oc of ownedCharms) {
     ownedCharmCounts[oc.charmId] = (ownedCharmCounts[oc.charmId] || 0) + 1;
+    if (isBeastCharmId(oc.charmId)) ownsAnyBeast = true;
   }
   const seenEquippedIds = new Set<string>();
   const discoveredCharmSet = useMemo(
@@ -246,18 +266,36 @@ export const RightRail: React.FC<RightRailProps> = ({
                 stats.sellRefundBonus,
               );
 
+              const isActiveBeast =
+                Boolean(def.isBeast) && beastState?.beastId === owned.charmId;
+              const effectiveIconKey = isActiveBeast
+                ? getBeastIconKey(beastState, owned.charmId as BeastId)
+                : def.iconKey;
+              const effectiveName = isActiveBeast
+                ? getBeastDisplayName(beastState, owned.charmId as BeastId)
+                : def.name;
+              const beastMaxed =
+                isActiveBeast &&
+                beastState!.level >= BEAST_MAX_BASE_LEVEL &&
+                !stats.beastDeityUncapped;
+              const beastXpPct = isActiveBeast
+                ? beastMaxed
+                  ? 100
+                  : Math.min(100, Math.round((beastState!.xp / BEAST_XP_PER_LEVEL) * 100))
+                : 0;
+
               const equippedHolo = (
                 <div className="space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2.5 border-b border-white/15 pb-1.5">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <CharmPixelAvatar
-                        iconKey={def.iconKey}
+                        iconKey={effectiveIconKey}
                         rarity={def.rarity}
                         sizeClass="h-10 w-10"
                       />
                       <div className="min-w-0">
                         <div className="font-display font-bold text-white leading-tight">
-                          {def.name}
+                          {effectiveName}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px]">
                           <span className="font-bold" style={{ color: rarityMeta.colorHex }}>
@@ -275,16 +313,139 @@ export const RightRail: React.FC<RightRailProps> = ({
                         </div>
                       </div>
                     </div>
-                    {owned.stacks > 0 && (
+                    {isActiveBeast && beastState ? (
+                      <span className="rounded bg-lime-500/20 border border-lime-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-lime-200 shrink-0">
+                        Lv.{beastState.level}
+                        {stats.beastDeityUncapped ? ' ∞' : '/10'}
+                      </span>
+                    ) : owned.stacks > 0 ? (
                       <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300 shrink-0">
                         +{owned.stacks} tích lũy
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
-                  <p className="text-[11px] leading-relaxed text-slate-200">
-                    {def.description}
-                  </p>
+                  {isActiveBeast && beastState && (
+                    <div className="rounded border border-lime-400/35 bg-lime-950/35 px-2.5 py-1.5 space-y-1 text-[10px] font-mono-num text-lime-100">
+                      <div className="flex items-center justify-between">
+                        <span>
+                          {beastState.evolved ? 'Đã Tiến Hóa ★' : 'Chưa tiến hóa (Cấp 10)'}
+                        </span>
+                        <span className="text-amber-300">
+                          {beastMaxed
+                            ? 'MAX Lv.10'
+                            : `${beastState.xp}/${BEAST_XP_PER_LEVEL} XP`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/55">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-lime-400 to-amber-300 transition-all duration-300"
+                          style={{ width: `${beastXpPct}%` }}
+                        />
+                      </div>
+                      <div className="text-emerald-200">
+                        Đang cộng:{' '}
+                        <strong className="text-amber-300">
+                          +{stats.beastBonusSymMult.toFixed(2)}× Ký hiệu
+                        </strong>
+                        {' · '}
+                        <strong className="text-cyan-300">
+                          +{stats.beastBonusPatMult.toFixed(2)}× Mẫu hình
+                        </strong>
+                        {' · '}
+                        <strong className="text-lime-300">
+                          +{stats.beastBonusLuck} May Mắn
+                        </strong>
+                      </div>
+                      <div className="text-slate-300/90 text-[9.5px] leading-snug">
+                        Mỗi ô ăn: +{stats.beastPerEatSymScale.toFixed(2)}× Ký hiệu, +
+                        {stats.beastPerEatPatScale.toFixed(2)}× Mẫu hình · Mỗi cấp: +
+                        {stats.beastPerLvSymScale.toFixed(2)}× Ký hiệu, +
+                        {stats.beastPerLvPatScale.toFixed(2)}× Mẫu hình, +
+                        {stats.beastPerLvLuckScale} May Mắn
+                      </div>
+                      <div className="text-amber-200/95 text-[9.5px]">
+                        Nhả Xu khi ăn:{' '}
+                        <strong className="text-amber-300">
+                          {Math.round(stats.beastSpitPercent * 100)}% giá trị ô ×{' '}
+                          {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
+                        </strong>{' '}
+                        <span className="text-slate-400">(hệ số tăng theo cấp)</span>
+                      </div>
+                      <div className="text-slate-200">
+                        Đã ăn: <strong className="text-lime-300">{beastState.totalEaten}</strong> ô
+                        {beastState.permanentCloverBonus > 0 && (
+                          <span> · Cỏ 4 Lá +{beastState.permanentCloverBonus} giá trị</span>
+                        )}
+                        {beastState.dragonForm === 'water' && (
+                          <span className="text-sky-300">
+                            {' '}· Bể Thủy Triều: {formatMoney(beastState.tidalPool)} Φ ({beastState.tidalStacks} tầng ×
+                            {getTidalReleaseMultiplier(beastState.tidalStacks).toFixed(2)})
+                          </span>
+                        )}
+                        {stats.beastOvercapLevels > 0 && (
+                          <span className="text-amber-300">
+                            {' '}· Phá trần ×{stats.beastOvercapFinalMult.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {isActiveBeast && beastState ? (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] leading-relaxed text-slate-200">
+                        {owned.charmId === 'beast_deer'
+                          ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +1 XP mỗi ô.'
+                          : owned.charmId === 'beast_cat'
+                            ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +2 XP mỗi ô.'
+                            : 'Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu và nhận +4 XP mỗi ô.'}
+                        {!beastState.evolved && (
+                          <span className="text-lime-300">
+                            {owned.charmId === 'beast_dragon'
+                              ? ' Đạt Cấp 10 chọn 1 trong 3 dạng rồng để tiến hóa.'
+                              : ' Đạt Cấp 10 sẽ tự tiến hóa.'}
+                          </span>
+                        )}
+                      </p>
+                      {beastState.evolved && (
+                        <div className="rounded border border-amber-300/40 bg-amber-950/35 px-2.5 py-1.5 text-[10.5px] leading-snug text-amber-100">
+                          <div className="font-bold text-amber-300 mb-0.5">
+                            Kỹ năng Tiến Hóa ★
+                          </div>
+                          {owned.charmId === 'beast_deer' && (
+                            <span>
+                              Cứ mỗi 3 ô Trái Cây ăn được sẽ hồi +1 Máu. Nếu Máu đã đầy, tự chuyển thành +2 Khiên hoặc +1 giá trị gốc vĩnh viễn cho Cỏ 4 Lá trong ván này.
+                            </span>
+                          )}
+                          {owned.charmId === 'beast_cat' && (
+                            <span>
+                              Cứ mỗi 4 ô Kho Báu ăn được sẽ vẫy tay tặng +1 Ticket. Nếu bạn đang kích hoạt Hòm Phúc Lộc hoặc Ngoại Binh, sẽ đổi sang tặng Điểm Phúc Lộc hoặc Huy Hiệu Đen theo tộc có mốc cao hơn.
+                            </span>
+                          )}
+                          {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'water' && (
+                            <span>
+                              Khi ăn Số 6 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi ăn Số 7 sẽ tích thêm 1 tầng Thủy Triều. Mỗi lượt thường cất 30% tiền thưởng vào Bể Thủy Triều (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Hiệp.
+                            </span>
+                          )}
+                          {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (
+                            <span>
+                              Sau khi ăn Số 7 hoặc Số 6, thổi hơi lạnh đóng băng toàn bộ ô ký hiệu có tỉ lệ xuất hiện cao nhất trên bảng để chúng đứng yên sang lượt quay kế tiếp.
+                            </span>
+                          )}
+                          {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
+                            <span>
+                              Khi ăn Số 6 sẽ đốt 2 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 2 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và tăng thêm thưởng cho mẫu đó.
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed text-slate-200">
+                      {def.description}
+                    </p>
+                  )}
 
                   {def.redButton && (
                     <div className="rounded bg-rose-950/55 border border-rose-400/35 px-2.5 py-1.5 text-[11px]">
@@ -294,7 +455,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                           Kỹ năng Nút Đỏ
                         </span>
                         <span className="font-mono-num text-amber-300">
-                          {owned.energy}/{maxEnergy} NL
+                          {owned.energy}/{maxEnergy} Năng lượng
                         </span>
                       </div>
                       <p className="mt-0.5 text-[10px] text-rose-100/90 leading-snug">
@@ -312,7 +473,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                   <div className="flex items-center justify-between border-t border-white/10 pt-1.5 text-[10px] font-mono-num text-slate-300">
                     <span>Giá bán lại:</span>
                     <span className="font-bold text-amber-300">
-                      {refund.tickets > 0 ? `+${refund.tickets}T · ` : ''}
+                      {refund.tickets > 0 ? `+${refund.tickets} Ticket · ` : ''}
                       +{formatMoney(refund.coins)} Φ
                     </span>
                   </div>
@@ -330,20 +491,31 @@ export const RightRail: React.FC<RightRailProps> = ({
                     content={equippedHolo}
                   >
                     <div
-                      className={`group relative flex flex-col items-center justify-center rounded-lg border ${rarityMeta.borderClass} bg-[#0F1826] p-1.5 transition-colors hover:bg-[#16243A]`}
+                      className={`group relative flex flex-col items-center justify-center rounded-lg border ${
+                        isActiveBeast ? 'border-lime-400/65 bg-[#0C1A12]' : `${rarityMeta.borderClass} bg-[#0F1826]`
+                      } p-1.5 transition-colors hover:bg-[#16243A]`}
                     >
-                      <CharmPixelAvatar
-                        iconKey={def.iconKey}
-                        rarity={def.rarity}
-                        sizeClass="h-10 w-10"
-                      />
+                      <div data-beast-target={isActiveBeast ? 'true' : undefined}>
+                        <CharmPixelAvatar
+                          iconKey={effectiveIconKey}
+                          rarity={def.rarity}
+                          sizeClass="h-10 w-10"
+                          chompSeq={isActiveBeast ? beastChompSeq : 0}
+                          chompAccentHex={isActiveBeast ? beastChompAccentHex : undefined}
+                          chompXp={isActiveBeast ? beastChompXp : undefined}
+                        />
+                      </div>
 
-                      {/* Stack count top-left */}
-                      {owned.stacks > 0 && (
+                      {/* Stack count / Beast Level top-left */}
+                      {isActiveBeast && beastState ? (
+                        <span className="pointer-events-none absolute top-0.5 left-0.5 rounded bg-lime-950/95 border border-lime-400/55 px-1 font-mono-num text-[8px] font-bold leading-tight text-lime-200">
+                          L{beastState.level}
+                        </span>
+                      ) : owned.stacks > 0 ? (
                         <span className="pointer-events-none absolute top-0.5 left-0.5 rounded bg-emerald-950/90 border border-emerald-400/50 px-1 font-mono-num text-[9px] font-bold leading-tight text-emerald-300">
                           +{owned.stacks}
                         </span>
-                      )}
+                      ) : null}
 
                       {/* Duplicate marker bottom-right */}
                       {isDuplicateCopy && (
@@ -396,21 +568,39 @@ export const RightRail: React.FC<RightRailProps> = ({
                   content={equippedHolo}
                 >
                   <div
-                    className={`rounded-lg border ${rarityMeta.borderClass} bg-[#0F1826] p-2 transition-colors hover:bg-[#152236]`}
+                    className={`rounded-lg border ${
+                      isActiveBeast
+                        ? 'border-lime-400/55 bg-gradient-to-r from-lime-950/35 to-[#0F1826]'
+                        : `${rarityMeta.borderClass} bg-[#0F1826]`
+                    } p-2 transition-colors hover:bg-[#152236]`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <CharmPixelAvatar
-                          iconKey={def.iconKey}
-                          rarity={def.rarity}
-                          sizeClass="h-9 w-9"
-                        />
-                        <div className="min-w-0">
+                        <div
+                          className="shrink-0"
+                          data-beast-target={isActiveBeast ? 'true' : undefined}
+                        >
+                          <CharmPixelAvatar
+                            iconKey={effectiveIconKey}
+                            rarity={def.rarity}
+                            sizeClass="h-9 w-9"
+                            chompSeq={isActiveBeast ? beastChompSeq : 0}
+                            chompAccentHex={isActiveBeast ? beastChompAccentHex : undefined}
+                            chompXp={isActiveBeast ? beastChompXp : undefined}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="truncate text-xs font-bold text-slate-100">
-                              {def.name}
+                              {effectiveName}
                             </span>
-                            {owned.stacks > 0 && (
+                            {isActiveBeast && beastState && (
+                              <span className="rounded border border-lime-400/45 bg-lime-950/70 px-1 py-px font-mono-num text-[9px] font-bold text-lime-200">
+                                Lv.{beastState.level}
+                                {beastState.evolved ? '★' : ''}
+                              </span>
+                            )}
+                            {!isActiveBeast && owned.stacks > 0 && (
                               <span className="font-mono-num text-[10px] font-bold text-emerald-300">
                                 +{owned.stacks}
                               </span>
@@ -421,29 +611,50 @@ export const RightRail: React.FC<RightRailProps> = ({
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
-                            <span style={{ color: rarityMeta.colorHex }}>
-                              {rarityMeta.label}
-                            </span>
-                            {def.traits.map((t) => (
-                              <React.Fragment key={t}>
-                                <span aria-hidden="true">·</span>
-                                <span style={{ color: TRAITS[t].accentHex }}>
-                                  {TRAITS[t].name}
-                                  {TRAITS[t].unique ? ' ★' : ''}
+                          {isActiveBeast && beastState ? (
+                            <div className="mt-1 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/60">
+                                  <div
+                                    className="h-full rounded-full bg-gradient-to-r from-lime-400 to-amber-300 transition-all duration-300"
+                                    style={{ width: `${beastXpPct}%` }}
+                                  />
+                                </div>
+                                <span className="font-mono-num text-[9px] text-lime-200/90 shrink-0">
+                                  {beastMaxed ? 'MAX' : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}
                                 </span>
-                              </React.Fragment>
-                            ))}
-                            {def.redButton && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-0.5 font-mono-num font-bold text-rose-300">
-                                  <Zap className="h-2.5 w-2.5 text-rose-400" />
-                                  {owned.energy}/{maxEnergy}
-                                </span>
-                              </>
-                            )}
-                          </div>
+                              </div>
+                              {beastState.dragonForm === 'water' && beastState.tidalPool > 0 && (
+                                <div className="font-mono-num text-[9px] text-sky-300">
+                                  Bể: {formatMoney(beastState.tidalPool)}Φ · {beastState.tidalStacks} tầng
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
+                              <span style={{ color: rarityMeta.colorHex }}>
+                                {rarityMeta.label}
+                              </span>
+                              {def.traits.map((t) => (
+                                <React.Fragment key={t}>
+                                  <span aria-hidden="true">·</span>
+                                  <span style={{ color: TRAITS[t].accentHex }}>
+                                    {TRAITS[t].name}
+                                    {TRAITS[t].unique ? ' ★' : ''}
+                                  </span>
+                                </React.Fragment>
+                              ))}
+                              {def.redButton && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-0.5 font-mono-num font-bold text-rose-300">
+                                    <Zap className="h-2.5 w-2.5 text-rose-400" />
+                                    {owned.energy}/{maxEnergy}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -560,6 +771,7 @@ export const RightRail: React.FC<RightRailProps> = ({
             const rarityMeta = RARITY_META[def.rarity];
             const needsSlot = !def.consumable;
             const alreadyOwned = !def.consumable && (ownedCharmCounts[def.id] || 0) > 0;
+            const blockedByOwnedBeast = Boolean(def.isBeast) && ownsAnyBeast;
             const cannotFit = needsSlot && slotsFull;
             const effectiveHpCost = getEffectiveHpCost(def.hpCost, stats.hpCostDiscount);
             const hasTicketCost = def.cost > 0;
@@ -569,7 +781,7 @@ export const RightRail: React.FC<RightRailProps> = ({
             const canAffordTickets = tickets >= def.cost;
             const canAffordHp = !hasHpCost || hp > effectiveHpCost;
             const canAfford = canAffordTickets && canAffordHp;
-            const canBuy = !disabled && canAfford && !cannotFit;
+            const canBuy = !disabled && canAfford && !cannotFit && !blockedByOwnedBeast;
 
             // Check if buying unlocks a new trait breakpoint for a subtle visual cue
             const unlocksTraitMilestone =
@@ -838,7 +1050,9 @@ export const RightRail: React.FC<RightRailProps> = ({
                           : 'bg-[#141D2B] text-slate-500 cursor-not-allowed'
                       }`}
                     >
-                      {cannotFit ? (
+                      {blockedByOwnedBeast ? (
+                        'Đã có Thú'
+                      ) : cannotFit ? (
                         'Đầy ô'
                       ) : isPureHp ? (
                         <>

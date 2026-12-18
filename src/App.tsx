@@ -20,7 +20,13 @@ import {
 import { getSellRefund, RightRail } from './components/RightRail';
 import { HpDamageFxInfo, SlotMachine } from './components/SlotMachine';
 import {
+  BeastFeedFlightOverlay,
+  BeastFlightEvent,
+  getBeastEatTimings,
+} from './components/BeastFeedFlightOverlay';
+import {
   BlackMarketModal,
+  DragonEvolutionModal,
   getTributeAllInPreview,
   TributeModal,
 } from './components/SpecialTraitModals';
@@ -68,17 +74,22 @@ import {
   ActiveRoundBuffs,
   INITIAL_MAX_HP,
   SIX_SIX_SIX_HP_DAMAGE,
+  applyDragonEvolution,
   calculateUnpaidDebtHpLoss,
   computeStats,
+  createBeastStateForId,
+  createEmptyBeastState,
   createEmptyBlackMarketBuffs,
   createEmptyContrabandWeapons,
   createEmptyRoundBuffs,
   evaluateSpin,
   formatMoney,
   generateSpinGrid,
+  getBeastDisplayName,
   getEffectiveHpCost,
   getHpStatusMeta,
   getMaxEnergyForCharm,
+  isBeastCharmId,
   nextUid,
   rollAugmentChoices,
   rollShop,
@@ -86,11 +97,15 @@ import {
 } from './engine/slotEngine';
 import {
   AugmentDef,
+  BeastId,
+  BeastState,
   BestRunRecord,
   BlackMarketBuffs,
   ContrabandWeaponState,
   CoreSymbolId,
   DeityProgress,
+  DragonEvolution,
+  FrozenCell,
   GameOverDetails,
   GamePhase,
   OwnedCharm,
@@ -214,7 +229,8 @@ export default function App() {
 
   const isWaitingToScore =
     !isSpinning &&
-    (spinFxStage === 'pre_glow' ||
+    (spinFxStage === 'beast_eating' ||
+      spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
       spinFxStage === 'scoring');
   const isSpinBusy = isSpinning || isWaitingToScore || isResolvingFatalDamage;
@@ -279,6 +295,20 @@ export default function App() {
   const [deityEmergeKey, setDeityEmergeKey] = useState('none');
   const [deityAwakenBanner, setDeityAwakenBanner] = useState<TraitId | null>(null);
   const [pinnedDeityId, setPinnedDeityId] = useState<TraitId | null>(null);
+
+  // Beast Tamer (Luyện Thú) State
+  const [beastState, setBeastState] = useState<BeastState>(() =>
+    createEmptyBeastState()
+  );
+  const [frozenCells, setFrozenCells] = useState<FrozenCell[]>([]);
+  const [pendingDragonEvolution, setPendingDragonEvolution] = useState(false);
+  const [beastChompFx, setBeastChompFx] = useState<{
+    seq: number;
+    xp: number;
+    accentHex: string;
+  }>({ seq: 0, xp: 0, accentHex: '#A3E635' });
+  const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
+  const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
 
   // Refs for immediate accurate values during async spin resolution & pure state updates
   const roundEarnedRef = useRef(0);
@@ -678,6 +708,7 @@ export default function App() {
         unlockedDeities,
         hp,
         shield,
+        beastState,
       }),
     [
       ownedCharms,
@@ -703,6 +734,7 @@ export default function App() {
       unlockedDeities,
       hp,
       shield,
+      beastState,
     ]
   );
 
@@ -917,6 +949,12 @@ export default function App() {
     setDeityEmergeKey('none');
     setDeityAwakenBanner(null);
     setPinnedDeityId(null);
+    setBeastState(createEmptyBeastState());
+    setFrozenCells([]);
+    setPendingDragonEvolution(false);
+    setBeastChompFx({ seq: 0, xp: 0, accentHex: '#A3E635' });
+    setBeastFlightFx(null);
+    setBeastFeedingFlightActive(false);
     setEncyclopediaTab(null);
     setShowAchievements(false);
     setShowTrueVictory(false);
@@ -980,6 +1018,12 @@ export default function App() {
       setRerollsThisDeadline(0);
       setTributeClaimedThisDeadline(false);
       setPendingNextDeadline(null);
+      setFrozenCells([]);
+      setBeastState((prev) =>
+        prev.tidalPool !== 0 || prev.tidalStacks !== 0
+          ? { ...prev, tidalPool: 0, tidalStacks: 0 }
+          : prev
+      );
       deadlineSpinsUsedRef.current = 0;
 
       if (deadlineShieldGrant > 0) {
@@ -1048,6 +1092,12 @@ export default function App() {
       setActivePreEffectIndex(-1);
       setHighlightedMatchIndex(-1);
       setLockedCells([]);
+      setFrozenCells([]);
+      setBeastState((prev) =>
+        prev.tidalPool !== 0 || prev.tidalStacks !== 0
+          ? { ...prev, tidalPool: 0, tidalStacks: 0 }
+          : prev
+      );
       audioEngine.playBuy();
       showToast(
         emergency
@@ -1068,7 +1118,7 @@ export default function App() {
 
   // Spin Execution
   const handleSpin = useCallback(() => {
-    if (isSpinBusy || !roundInProgress || spinsLeft <= 0) return;
+    if (isSpinBusy || !roundInProgress || spinsLeft <= 0 || pendingDragonEvolution) return;
 
     clearAllTimers();
     audioEngine.stopJackpotSfx();
@@ -1078,18 +1128,25 @@ export default function App() {
     setSettledCols(0);
     setHighlightedMatchIndex(-1);
     setShakeMachine(false);
+    setBeastFlightFx(null);
+    setBeastFeedingFlightActive(false);
 
     const nextSpinsRemaining = spinsLeft - 1;
     setSpinsLeft(nextSpinsRemaining);
     setTotalSpins((n) => n + 1);
     deadlineSpinsUsedRef.current += 1;
 
+    const activeFrozenMap = new Map<string, SymbolId>();
+    for (const fc of frozenCells) {
+      activeFrozenMap.set(`${fc.row}-${fc.col}`, fc.symbolId);
+    }
+
     const {
       grid: finalGrid,
       lockedCells: finalLocks,
       sixesBlockedCount,
       purifiedSixCells,
-    } = generateSpinGrid(stats, activeBoss, currentRoundNumber);
+    } = generateSpinGrid(stats, activeBoss, currentRoundNumber, frozenCells);
 
     const result = evaluateSpin(
       finalGrid,
@@ -1102,7 +1159,10 @@ export default function App() {
       drySpinStreak,
       coinsRef.current,
       deadlineConfig.debt,
-      purifiedSixCells
+      purifiedSixCells,
+      beastState,
+      nextSpinsRemaining,
+      frozenCells
     );
     const preGrid = result.preTransformGrid ?? result.grid;
     const settledGrid = result.grid;
@@ -1113,23 +1173,29 @@ export default function App() {
 
     audioEngine.playLeverPull();
 
-    // Extended chaotic symbol-jumping phase before columns sequentially lock in
+    // Extended chaotic symbol-jumping phase before columns sequentially lock in (frozen cells stay locked!)
     const shuffleMs = fastMode ? 55 : 70;
     const colDelay = fastMode ? 80 : 165;
     const preSpinTime = fastMode ? 140 : 340;
     let settledUpTo = -1;
 
-    setGrid(createRandomVisualGrid());
+    setGrid(
+      createRandomVisualGrid().map((rowArr, r) =>
+        rowArr.map((sym, cIdx) => activeFrozenMap.get(`${r}-${cIdx}`) ?? sym)
+      )
+    );
     setLockedCells([]);
 
     const shuffleIntervalId = scheduleInterval(() => {
       setGrid((prev) =>
         prev.map((rowArr, r) =>
-          rowArr.map((sym, cIdx) =>
-            cIdx <= settledUpTo
+          rowArr.map((sym, cIdx) => {
+            const frozenSym = activeFrozenMap.get(`${r}-${cIdx}`);
+            if (frozenSym) return frozenSym;
+            return cIdx <= settledUpTo
               ? preGrid[r][cIdx]
-              : SYMBOL_LIST[Math.floor(Math.random() * SYMBOL_LIST.length)].id
-          )
+              : SYMBOL_LIST[Math.floor(Math.random() * SYMBOL_LIST.length)].id;
+          })
         )
       );
     }, shuffleMs);
@@ -1139,11 +1205,13 @@ export default function App() {
         settledUpTo = col;
         setGrid((prev) =>
           prev.map((rowArr, r) =>
-            rowArr.map((sym, cIdx) =>
-              cIdx <= col
+            rowArr.map((sym, cIdx) => {
+              const frozenSym = activeFrozenMap.get(`${r}-${cIdx}`);
+              if (frozenSym) return frozenSym;
+              return cIdx <= col
                 ? preGrid[r][cIdx]
-                : SYMBOL_LIST[Math.floor(Math.random() * SYMBOL_LIST.length)].id
-            )
+                : SYMBOL_LIST[Math.floor(Math.random() * SYMBOL_LIST.length)].id;
+            })
           )
         );
         setSettledCols(col + 1);
@@ -1231,6 +1299,22 @@ export default function App() {
       ).length;
       const horsemenLAdd =
         traitCountById('four_horsemen') >= 2 ? horsemenLHits : 0;
+      const beastXpAdd =
+        traitCountById('beast_tamer') >= 1
+          ? (result.beastEvent?.xpGained ?? 0)
+          : 0;
+
+      // Frozen cells for next spin; Beast state & eating visuals are sequenced cleanly BEFORE scoring below
+      const beastEv = result.beastEvent;
+      setFrozenCells(beastEv?.iceFrozenCells ?? []);
+      if (!(beastEv && beastEv.eatenCount > 0)) {
+        if (result.nextBeastState) {
+          setBeastState(result.nextBeastState);
+        }
+        if (beastEv?.justEvolved) {
+          audioEngine.playBeastEvolve();
+        }
+      }
 
       if (
         (traitCountById('orchard') >= 4 && fruitHits > 0) ||
@@ -1245,7 +1329,8 @@ export default function App() {
         doomsdayConvAdd > 0 ||
         horsemenLAdd > 0 ||
         exorcistPurgedAdd > 0 ||
-        archfiendReversedAdd > 0
+        archfiendReversedAdd > 0 ||
+        beastXpAdd > 0
       ) {
         setDeityProgress((prev) => ({
           ...prev,
@@ -1267,6 +1352,7 @@ export default function App() {
           horsemenLPatternsHit: prev.horsemenLPatternsHit + horsemenLAdd,
           exorcistSixesPurged: prev.exorcistSixesPurged + exorcistPurgedAdd,
           archfiend666Reversed: prev.archfiend666Reversed + archfiendReversedAdd,
+          beastXpGained: prev.beastXpGained + beastXpAdd,
         }));
       }
 
@@ -1301,12 +1387,19 @@ export default function App() {
       let updatedRoundEarned = roundEarnedRef.current + result.netPayout;
       let sixSixSixCoinDelta: number | undefined;
 
-      // Apply Deity / Spin Shield & Heal BEFORE evaluating 6-6-6 lethality (preSteps resolve before 6-6-6)
+      // Apply Deity / Beast / Spin Shield & Heal BEFORE evaluating 6-6-6 lethality
       if ((result.shieldGained ?? 0) > 0) {
         gainShield(result.shieldGained ?? 0);
       }
       if ((result.hpHealed ?? 0) > 0) {
         healHp(result.hpHealed ?? 0);
+      }
+      // Viêm Ngục Long burns 2 HP per Số 6 eaten (non-lethal direct HP burn, never self-suicides at 1 HP)
+      if ((beastEv?.fireHpBurned ?? 0) > 0) {
+        spendHpDirect(
+          beastEv!.fireHpBurned,
+          `Viêm Ngục Long đốt -${beastEv!.fireHpBurned} Máu (ăn Số 6 → Số 7 Đỏ)`
+        );
       }
 
       // Handle 6-6-6 Strike economy & HP atomically (audio/shake/damage FX fire on scoring beat!)
@@ -1350,8 +1443,14 @@ export default function App() {
           }
           sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6 · Miễn sát thương Máu & nhận ngay +${formatMoney(reversalGain)}$ · +${result.sixBonusTickets} Ticket.`;
         } else {
+          // Thủy Long Vương's Tidal Pool release is 100% IMMUNE to 6-6-6 coin wipe!
+          const immuneTidalRelease = beastEv?.tidalPoolReleased ?? 0;
+          const wipeableRoundCoins = Math.max(
+            0,
+            updatedRoundEarned - immuneTidalRelease
+          );
           const wipeAmount = Math.round(
-            updatedRoundEarned * result.sixLossPercent
+            wipeableRoundCoins * result.sixLossPercent
           );
           sixSixSixWipeAmount = wipeAmount;
           sixSixSixCoinDelta = -wipeAmount;
@@ -1440,6 +1539,19 @@ export default function App() {
           result.doomsdayDiceRolls.filter((r) => r === 6).length >= 3
       );
       const earnedThisSpin = Math.max(0, spinNetDelta) + Math.max(0, interest);
+      const beastEatenAdd = beastEv?.eatenCount ?? 0;
+      const beastJustEvolvedAdd = beastEv?.justEvolved ? 1 : 0;
+      const beastBlazingAdd = beastEv?.fireBlazingCells?.length ?? 0;
+      const beastTidalReleasedNow = beastEv?.tidalPoolReleased ?? 0;
+      const beastLvNow = result.nextBeastState?.beastId ? result.nextBeastState.level : 0;
+      const beastAutoEvolvedForm =
+        beastEv?.justEvolved && result.nextBeastState
+          ? result.nextBeastState.beastId === 'beast_deer'
+            ? 'deer'
+            : result.nextBeastState.beastId === 'beast_cat'
+              ? 'cat'
+              : null
+          : null;
 
       recordCareerStats((s) => ({
         ...s,
@@ -1477,12 +1589,26 @@ export default function App() {
             drySpinStreak >= 10 &&
             result.ambushBurstMultiplier > 1),
         doomsdayTripleSixRoll: s.doomsdayTripleSixRoll || isTripleSixDice,
+        totalBeastSymbolsEaten: s.totalBeastSymbolsEaten + beastEatenAdd,
+        totalBeastEvolutions: s.totalBeastEvolutions + beastJustEvolvedAdd,
+        maxBeastLevelReached: Math.max(s.maxBeastLevelReached, beastLvNow),
+        maxBeastTidalPoolReleased: Math.max(
+          s.maxBeastTidalPoolReleased,
+          beastTidalReleasedNow
+        ),
+        totalBeastBlazingSevensCreated:
+          s.totalBeastBlazingSevensCreated + beastBlazingAdd,
+        beastFormsEvolved:
+          beastAutoEvolvedForm && !s.beastFormsEvolved.includes(beastAutoEvolvedForm)
+            ? [...s.beastFormsEvolved, beastAutoEvolvedForm]
+            : s.beastFormsEvolved,
       }));
 
       // Stage Rhythmic Pre-Scoring Effect Choreography (1.0s beat per effect -> Musical Cues!)
       type PreStep =
         | { kind: 'deity'; category: EffectMusicCategory }
-        | { kind: 'doomsday'; category: 'doomsday' };
+        | { kind: 'doomsday'; category: 'doomsday' }
+        | { kind: 'beast'; category: 'nature' };
 
       const preSteps: PreStep[] = [];
       if (result.deityEffects && result.deityEffects.length > 0) {
@@ -1502,11 +1628,58 @@ export default function App() {
       if (hasDoomsdayConv && !hasAzathothStep) {
         preSteps.push({ kind: 'doomsday', category: 'doomsday' });
       }
+      const hasBeastBoardMorph = Boolean(
+        beastEv &&
+          ((beastEv.waterMorphCells && beastEv.waterMorphCells.length > 0) ||
+            (beastEv.fireBlazingCells && beastEv.fireBlazingCells.length > 0))
+      );
+      if (hasBeastBoardMorph && preSteps.length === 0) {
+        preSteps.push({ kind: 'beast', category: 'nature' });
+      }
+
+      const buildBeastSummaryToast = (): string | null => {
+        if (!beastEv) return null;
+        if (beastEv.justEvolved && result.nextBeastState) {
+          return `TIẾN HÓA THẦN THÚ! ${getBeastDisplayName(result.nextBeastState)} đã thức tỉnh kỹ năng tiến hóa!`;
+        }
+        const notes: string[] = [];
+        if (beastEv.tidalPoolReleased > 0) {
+          notes.push(
+            `Bể Thủy Triều phóng thích +${formatMoney(beastEv.tidalPoolReleased)} Φ (×${beastEv.tidalReleaseMultiplier.toFixed(2)})`
+          );
+        }
+        if (beastEv.deerHealedHp > 0) notes.push(`+${beastEv.deerHealedHp} Máu`);
+        if (beastEv.deerShieldGained > 0) notes.push(`+${beastEv.deerShieldGained} Khiên`);
+        if (beastEv.deerCloverBonusGained > 0)
+          notes.push(`+${beastEv.deerCloverBonusGained} giá trị Cỏ 4 Lá`);
+        if (beastEv.catTicketsGained > 0) notes.push(`+${beastEv.catTicketsGained} Ticket`);
+        if (beastEv.catTributeGained > 0) notes.push(`+${beastEv.catTributeGained} Phúc Lộc`);
+        if (beastEv.catBlackCoinsGained > 0)
+          notes.push(`+${beastEv.catBlackCoinsGained} Huy Hiệu Đen`);
+        if (beastEv.iceFrozenCells && beastEv.iceFrozenCells.length > 0) {
+          notes.push(`Đóng băng ${beastEv.iceFrozenCells.length} ô sang lượt sau`);
+        }
+        if (beastEv.fireBlazingCells && beastEv.fireBlazingCells.length > 0) {
+          notes.push(`Thiêu cháy ${beastEv.fireBlazingCells.length} ô → Số 7 Đỏ`);
+        }
+        if (notes.length === 0) return null;
+        return `${beastEv.beastDisplayName}: ${notes.join(' · ')}.`;
+      };
 
       const finalizeRoundEnd = (isFatal: boolean) => {
+        if (beastEv?.needsDragonChoice && !isFatal) {
+          audioEngine.playBeastEvolve();
+          setPendingDragonEvolution(true);
+        }
         if (!roundEnded) return;
         setRoundInProgress(false);
         setRoundBuffs(createEmptyRoundBuffs());
+        setFrozenCells([]);
+        setBeastState((prev) =>
+          prev.tidalPool !== 0 || prev.tidalStacks !== 0
+            ? { ...prev, tidalPool: 0, tidalStacks: 0 }
+            : prev
+        );
         setContrabandWeapons((prev) =>
           prev.roundOverdriveActive ? { ...prev, roundOverdriveActive: false } : prev
         );
@@ -1623,15 +1796,18 @@ export default function App() {
 
         if (result.matches.length === 0) {
           setSpinFxStage('settled');
-          if (result.sixBonusPayout > 0) {
+          if (result.sixBonusPayout > 0 || (beastEv?.coinsSpit ?? 0) > 0 || (beastEv?.tidalPoolReleased ?? 0) > 0) {
             audioEngine.playCoinGain();
           } else {
             audioEngine.playDrySpin();
           }
+          const beastToast = buildBeastSummaryToast();
           if (result.deityFreeSpinRefunded) {
             showToast('Chronos-Prime: Tua Ngược hoàn +1 lượt quay & +0.5× Pattern Mult.');
           } else if (result.ambushFreeSpinRefunded) {
             showToast('Phụ trợ Phục Kích: Quay trượt nhưng được hoàn lại +1 lượt quay.');
+          } else if (beastToast) {
+            showToast(beastToast);
           }
           finalizeRoundEnd(false);
           return;
@@ -1683,60 +1859,116 @@ export default function App() {
           if (result.netPayout > 0 && !result.jackpotTriggered) {
             audioEngine.playCoinGain();
           }
+          const beastToast = buildBeastSummaryToast();
+          if (beastToast && !roundEnded) {
+            showToast(beastToast);
+          }
           finalizeRoundEnd(false);
         }, maxSteps * stepMs + 140);
       };
 
-      if (preSteps.length > 0) {
-        setGrid(preGrid);
-        const beatMs = fastMode ? 420 : 1000;
-        const chargeMs = fastMode ? 90 : 180;
+      const runPreStepsAndScoring = () => {
+        if (preSteps.length > 0) {
+          setGrid(preGrid);
+          const beatMs = fastMode ? 420 : 1000;
+          const chargeMs = fastMode ? 90 : 180;
 
-        // If Doomsday Dice is a separate step AFTER Deity, hold Doomsday cell flips until its own beat!
-        const hasLateDoomsdayStep =
-          preSteps.length > 1 &&
-          preSteps[preSteps.length - 1].kind === 'doomsday' &&
-          Boolean(result.doomsdayConvertedCells?.length);
-        const midGrid = hasLateDoomsdayStep
-          ? settledGrid.map((rowArr, r) =>
-              rowArr.map((sym, c) =>
-                result.doomsdayConvertedCells?.some((dc) => dc.row === r && dc.col === c)
-                  ? preGrid[r][c]
-                  : sym
+          // If Doomsday Dice is a separate step AFTER Deity, hold Doomsday cell flips until its own beat!
+          const hasLateDoomsdayStep =
+            preSteps.length > 1 &&
+            preSteps[preSteps.length - 1].kind === 'doomsday' &&
+            Boolean(result.doomsdayConvertedCells?.length);
+          const midGrid = hasLateDoomsdayStep
+            ? settledGrid.map((rowArr, r) =>
+                rowArr.map((sym, c) =>
+                  result.doomsdayConvertedCells?.some((dc) => dc.row === r && dc.col === c)
+                    ? preGrid[r][c]
+                    : sym
+                )
               )
-            )
-          : settledGrid;
+            : settledGrid;
 
-        preSteps.forEach((step, k) => {
-          const stepStartMs = k * beatMs;
-          const runPreGlow = () => {
-            setActivePreEffectIndex(k);
-            setSpinFxStage('pre_glow');
-            audioEngine.playEffectCharge(step.category, k);
-          };
+          preSteps.forEach((step, k) => {
+            const stepStartMs = k * beatMs;
+            const runPreGlow = () => {
+              setActivePreEffectIndex(k);
+              setSpinFxStage('pre_glow');
+              audioEngine.playEffectCharge(step.category, k);
+            };
 
-          if (stepStartMs === 0) {
-            runPreGlow();
-          } else {
-            scheduleTimer(runPreGlow, stepStartMs);
-          }
+            if (stepStartMs === 0) {
+              runPreGlow();
+            } else {
+              scheduleTimer(runPreGlow, stepStartMs);
+            }
+
+            scheduleTimer(() => {
+              setGrid(k === preSteps.length - 1 ? settledGrid : midGrid);
+              setSpinFxStage('morphed');
+              if (step.kind === 'deity') {
+                setDeitySurgeSeq((s) => s + 1);
+              }
+              audioEngine.playRhythmicEffect(step.category, k);
+            }, stepStartMs + chargeMs);
+          });
 
           scheduleTimer(() => {
-            setGrid(k === preSteps.length - 1 ? settledGrid : midGrid);
-            setSpinFxStage('morphed');
-            if (step.kind === 'deity') {
-              setDeitySurgeSeq((s) => s + 1);
-            }
-            audioEngine.playRhythmicEffect(step.category, k);
-          }, stepStartMs + chargeMs);
-        });
+            startScoringPhase();
+          }, preSteps.length * beatMs);
+        } else {
+          setGrid(settledGrid);
+          startScoringPhase();
+        }
+      };
+
+      // Phase 1: Thần Thú ăn ký hiệu lẻ TRƯỚC KHI tính điểm & kích hoạt Mẫu Hình
+      if (beastEv && beastEv.eatenCount > 0) {
+        const flightItems = beastEv.eatenCells.map((cell, i) => ({
+          row: cell.row,
+          col: cell.col,
+          symbolId: beastEv.eatenSymbols?.[i] ?? preGrid[cell.row][cell.col],
+          accentHex: beastEv.accentHex,
+        }));
+        const timings = getBeastEatTimings(flightItems.length, fastMode);
+
+        setGrid(preGrid);
+        setSpinFxStage('beast_eating');
+        setBeastFeedingFlightActive(true);
+        setBeastFlightFx((prev) => ({
+          seq: (prev?.seq ?? 0) + 1,
+          items: flightItems,
+        }));
 
         scheduleTimer(() => {
-          startScoringPhase();
-        }, preSteps.length * beatMs);
+          audioEngine.playBeastBite(
+            flightItems.length,
+            timings.staggerMs,
+            timings.secondNibbleOffsetMs
+          );
+        }, timings.biteDelayMs);
+
+        scheduleTimer(() => {
+          if (result.nextBeastState) {
+            setBeastState(result.nextBeastState);
+          }
+          setBeastChompFx((prev) => ({
+            seq: prev.seq + 1,
+            xp: beastEv.xpGained,
+            accentHex: beastEv.accentHex,
+          }));
+          audioEngine.playBeastChomp();
+          if (beastEv.justEvolved) {
+            audioEngine.playBeastEvolve();
+          }
+        }, timings.arrivalMs);
+
+        scheduleTimer(() => {
+          setBeastFeedingFlightActive(false);
+          setBeastFlightFx(null);
+          runPreStepsAndScoring();
+        }, timings.totalPhaseMs);
       } else {
-        setGrid(settledGrid);
-        startScoringPhase();
+        runPreStepsAndScoring();
       }
     }, settleTotalMs);
   }, [
@@ -1760,11 +1992,15 @@ export default function App() {
     updateBestRun,
     showToast,
     triggerHpDamage,
+    spendHpDirect,
     gainShield,
     healHp,
     unlockedDeities,
     augmentIds,
     recordCareerStats,
+    beastState,
+    frozenCells,
+    pendingDragonEvolution,
   ]);
 
   // Press Red Button (R) — compute all effects synchronously BEFORE setState (React 18/19 StrictMode safe)
@@ -1994,6 +2230,8 @@ export default function App() {
     audioEngine.stopJackpotSfx();
     setSpinFxStage('idle');
     setActivePreEffectIndex(-1);
+    setBeastFlightFx(null);
+    setBeastFeedingFlightActive(false);
     const wasEarly = roundsUsed < 3;
     const ticketReward = getEarlyPayoffTicketReward(
       roundsUsed,
@@ -2031,6 +2269,12 @@ export default function App() {
     setRoundBuffs(createEmptyRoundBuffs());
     setRedButtonUsedThisRound(false);
     setContrabandWeapons(createEmptyContrabandWeapons());
+    setFrozenCells([]);
+    setBeastState((prev) =>
+      prev.tidalPool !== 0 || prev.tidalStacks !== 0
+        ? { ...prev, tidalPool: 0, tidalStacks: 0 }
+        : prev
+    );
 
     // Tribute Hold Streak increments when passing a deadline WITHOUT cashing out
     if (stats.tributeTier > 0) {
@@ -2115,6 +2359,9 @@ export default function App() {
             Boolean(t.trait.breakpoints[t.activeTierIndex]?.capstone)
         )
         .map((t) => t.trait.id);
+      if (stats.beastTamerActive && beastState.evolved && !wonCapstones.includes('beast_tamer')) {
+        wonCapstones.push('beast_tamer');
+      }
       updateBestRun({
         highestDeadline: FINAL_CAMPAIGN_DEADLINE,
         highestBossDefeated: TOTAL_BOSSES,
@@ -2500,6 +2747,11 @@ export default function App() {
         return;
       }
 
+      if (def.isBeast && ownedCharms.some((c) => isBeastCharmId(c.charmId))) {
+        showToast('Bạn chỉ có thể sở hữu tối đa 1 Thần Thú! Hãy bán Thần Thú hiện tại trước.');
+        return;
+      }
+
       if (def.cost > 0) {
         setTickets((t) => t - def.cost);
       }
@@ -2519,6 +2771,11 @@ export default function App() {
         stacks: 0,
       };
       setOwnedCharms((prev) => [...prev, newCharm]);
+      if (def.isBeast) {
+        setBeastState(createBeastStateForId(def.id as BeastId));
+        setFrozenCells([]);
+        setPendingDragonEvolution(false);
+      }
       recordCareerStats((s) => ({
         ...s,
         totalCharmsBought: s.totalCharmsBought + 1,
@@ -2529,16 +2786,18 @@ export default function App() {
       }));
       audioEngine.playCharmBuy(def.rarity);
       showToast(
-        effectiveHpCost > 0
-          ? `Đã trang bị ${def.name} (hiến tế -${effectiveHpCost} Máu).`
-          : `Đã trang bị ${def.name}.`
+        def.isBeast
+          ? `Đã thu phục Thần Thú: ${def.name}! Các Thần Thú khác sẽ tạm ẩn khỏi Cửa Hàng.`
+          : effectiveHpCost > 0
+            ? `Đã trang bị ${def.name} (hiến tế -${effectiveHpCost} Máu).`
+            : `Đã trang bị ${def.name}.`
       );
     },
     [
       isSpinBusy,
       shopSlots,
       tickets,
-      ownedCharms.length,
+      ownedCharms,
       maxSlots,
       stats.redButtonBonusCharges,
       stats.hpCostDiscount,
@@ -2563,6 +2822,11 @@ export default function App() {
         stats.sellRefundBonus
       );
       setOwnedCharms((prev) => prev.filter((o) => o.uid !== ownedUid));
+      if (isBeastCharmId(target.charmId)) {
+        setBeastState(createEmptyBeastState());
+        setFrozenCells([]);
+        setPendingDragonEvolution(false);
+      }
       if (refund.tickets > 0) {
         setTickets((t) => t + refund.tickets);
       }
@@ -2579,6 +2843,27 @@ export default function App() {
       );
     },
     [isSpinBusy, ownedCharms, deadline, stats.sellRefundBonus, showToast, recordCareerStats]
+  );
+
+  const handleSelectDragonEvolution = useCallback(
+    (form: DragonEvolution) => {
+      const nextEvolved = applyDragonEvolution(beastState, form);
+      setBeastState(nextEvolved);
+      setPendingDragonEvolution(false);
+      const formKey = `dragon_${form}`;
+      recordCareerStats((s) => ({
+        ...s,
+        totalBeastEvolutions: s.totalBeastEvolutions + (!beastState.evolved ? 1 : 0),
+        beastFormsEvolved: s.beastFormsEvolved.includes(formKey)
+          ? s.beastFormsEvolved
+          : [...s.beastFormsEvolved, formKey],
+      }));
+      showToast(
+        `RỒNG CON TIẾN HÓA! ${getBeastDisplayName(nextEvolved)} đã thức tỉnh toàn lực!`
+      );
+      audioEngine.playBeastEvolve();
+    },
+    [beastState, recordCareerStats, showToast]
   );
 
   const handleRerollShop = useCallback(() => {
@@ -2659,6 +2944,7 @@ export default function App() {
           c.rarity === preview.grantsFreeRarity &&
           !c.consumable &&
           !c.exclusive &&
+          !c.isBeast &&
           !ownedSet.has(c.id)
       );
       if (ownedCharms.length < nextMaxSlots && pool.length > 0) {
@@ -2900,6 +3186,12 @@ export default function App() {
     setRoundBuffs(createEmptyRoundBuffs());
     setRedButtonUsedThisRound(false);
     setContrabandWeapons(createEmptyContrabandWeapons());
+    setFrozenCells([]);
+    setBeastState((prev) =>
+      prev.tidalPool !== 0 || prev.tidalStacks !== 0
+        ? { ...prev, tidalPool: 0, tidalStacks: 0 }
+        : prev
+    );
     setLastDeadlineWasEarly(false);
     setTributeStreak(0);
 
@@ -3153,7 +3445,9 @@ export default function App() {
       awakenedThanatos: s.awakenedThanatos || chosen === 'four_horsemen',
     }));
     showToast(
-      `THẦN GIÁNG LÂM. ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (+${chosenDef.traitBonus ?? 2} mốc & ${chosenDef.powerName}).`
+      (chosenDef.traitBonus ?? 2) > 0
+        ? `THẦN GIÁNG LÂM. ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (+${chosenDef.traitBonus ?? 2} mốc & ${chosenDef.powerName}).`
+        : `THẦN GIÁNG LÂM. ${chosenDef.name} (${chosenDef.title}) là Vị Thần Hộ Mệnh duy nhất của ván này (Phá Trần Lv.10+ & ${chosenDef.powerName}).`
     );
 
     if (deityBannerTimerRef.current !== null) {
@@ -3371,7 +3665,8 @@ export default function App() {
         showTrueVictory ||
         showTributeModal ||
         showBlackMarket ||
-        showResetConfirm
+        showResetConfirm ||
+        pendingDragonEvolution
       ) {
         return;
       }
@@ -3408,6 +3703,7 @@ export default function App() {
     showTributeModal,
     showBlackMarket,
     showResetConfirm,
+    pendingDragonEvolution,
     roundInProgress,
     spinsLeft,
     isSpinBusy,
@@ -3508,6 +3804,7 @@ export default function App() {
     showTributeModal ||
     showBlackMarket ||
     showResetConfirm ||
+    pendingDragonEvolution ||
     phase !== 'PLAYING' ||
     showSixUnlockNotice;
 
@@ -3834,6 +4131,7 @@ export default function App() {
             pinnedDeityId={pinnedDeityId}
             onTogglePinDeity={handleTogglePinDeity}
             pulsingTraits={pulsingTraits}
+            beastState={beastState}
             disabled={isSpinBusy}
           />
         </div>
@@ -3885,6 +4183,9 @@ export default function App() {
             deityEmergeKey={deityEmergeKey}
             onSelectFeaturedDeity={handleSelectFeaturedDeity}
             onOpenDeitiesCodex={() => setEncyclopediaTab('deities')}
+            beastState={beastState}
+            frozenCells={frozenCells}
+            beastFeedingFlightActive={beastFeedingFlightActive}
           />
         </div>
 
@@ -3907,6 +4208,10 @@ export default function App() {
             onSellCharm={handleSellCharm}
             onRerollShop={handleRerollShop}
             onToggleLockShop={() => setShopLocked((l) => !l)}
+            beastState={beastState}
+            beastChompSeq={beastChompFx.seq}
+            beastChompXp={beastChompFx.xp}
+            beastChompAccentHex={beastChompFx.accentHex}
           />
         </div>
       </main>
@@ -3946,6 +4251,11 @@ export default function App() {
           onBuyItem={handleBuyBlackMarketItem}
           onClose={() => setShowBlackMarket(false)}
         />
+      )}
+
+      {/* Dragon Evolution Choice Modal (Rồng Con Lv.10) */}
+      {pendingDragonEvolution && (
+        <DragonEvolutionModal onSelect={handleSelectDragonEvolution} />
       )}
 
       {/* Comprehensive Encyclopedia Modal */}
@@ -4020,6 +4330,7 @@ export default function App() {
       )}
 
       <TraitActivationFxOverlay events={traitFxEvents} banner={traitBanner} />
+      <BeastFeedFlightOverlay flight={beastFlightFx} fastMode={fastMode} />
 
       {/* Unmistakable Crimson Damage / Cyan Shield Block Vignette & Callout Overlay */}
       {hpDamageFx && (() => {
@@ -4126,7 +4437,9 @@ export default function App() {
             />
             <div className="min-w-0 text-center">
               <div className="font-pixel text-[10px] tracking-widest text-amber-300">
-                THẦN GIÁNG LÂM · +{DEITIES[deityAwakenBanner].traitBonus ?? 2} MỐC
+                {(DEITIES[deityAwakenBanner].traitBonus ?? 2) > 0
+                  ? `THẦN GIÁNG LÂM · +${DEITIES[deityAwakenBanner].traitBonus ?? 2} MỐC`
+                  : 'THẦN GIÁNG LÂM · PHÁ TRẦN LV.10+'}
               </div>
               <div
                 className="font-display text-lg sm:text-xl font-bold tracking-wide"

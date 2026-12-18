@@ -108,6 +108,14 @@ export interface AchievementCareerStats {
   awakenedDeityIds: string[];
   capstoneTraitIds: string[];
   wonRunCapstoneTraitIds: string[];
+
+  // Beast Tamer (Luyện Thú) career stats
+  totalBeastSymbolsEaten: number;
+  totalBeastEvolutions: number;
+  maxBeastLevelReached: number;
+  maxBeastTidalPoolReleased: number;
+  totalBeastBlazingSevensCreated: number;
+  beastFormsEvolved: string[];
 }
 
 export interface AchievementProgressInfo {
@@ -290,6 +298,13 @@ export function createEmptyCareerStats(): AchievementCareerStats {
     awakenedDeityIds: [],
     capstoneTraitIds: [],
     wonRunCapstoneTraitIds: [],
+
+    totalBeastSymbolsEaten: 0,
+    totalBeastEvolutions: 0,
+    maxBeastLevelReached: 0,
+    maxBeastTidalPoolReleased: 0,
+    totalBeastBlazingSevensCreated: 0,
+    beastFormsEvolved: [],
   };
 }
 
@@ -968,7 +983,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'capstones_all',
-    title: 'Đại Tông Sư 22 Tộc Hệ',
+    title: `Đại Tông Sư ${TOTAL_TRAITS_TARGET} Tộc Hệ`,
     description: `Từng kích hoạt mốc Tối Thượng ★ của toàn bộ ${TOTAL_TRAITS_TARGET} Tộc/Hệ.`,
     quote: 'Cảnh giới này không còn là chơi game nữa, mà là tu tiên đắc đạo rồi.',
     category: 'traits',
@@ -1004,6 +1019,77 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     category: 'traits',
     difficulty: 'very_hard',
     check: (s) => s.doomsdayTripleSixRoll,
+  },
+  {
+    id: 'beast_first_feed',
+    title: 'Bữa Ăn Đầu Tiên',
+    description: 'Cho Thần Thú ăn ít nhất 10 ký hiệu hợp khẩu vị trên bảng quay.',
+    quote: 'Đừng tưởng ký hiệu trượt pattern là đồ bỏ — Thần Thú ăn sạch không chừa mảnh nào!',
+    category: 'traits',
+    difficulty: 'easy',
+    check: (s) => s.totalBeastSymbolsEaten >= 10,
+    progress: (s) => ({ current: s.totalBeastSymbolsEaten, target: 10 }),
+  },
+  {
+    id: 'beast_gourmand_300',
+    title: 'Thực Thần Hầm Sâu',
+    description: 'Cho Thần Thú ăn tổng cộng 300 ký hiệu trong sự nghiệp.',
+    quote: 'Mỗi lần trống quay ngừng là một bữa tiệc buffet 5 sao cho bé thú cưng.',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => s.totalBeastSymbolsEaten >= 300,
+    progress: (s) => ({ current: s.totalBeastSymbolsEaten, target: 300 }),
+  },
+  {
+    id: 'beast_first_evolve',
+    title: 'Lột Xác Thành Thần',
+    description: 'Nuôi một Thần Thú đạt Cấp 10 và Tiến Hóa thành công lần đầu tiên.',
+    quote: 'Ánh hào quang bùng nổ — thú cưng ngày nào giờ gánh còng lưng cả bảng quay.',
+    category: 'traits',
+    difficulty: 'medium',
+    check: (s) => s.totalBeastEvolutions >= 1,
+    progress: (s) => ({ current: s.totalBeastEvolutions, target: 1 }),
+  },
+  {
+    id: 'beast_blazing_50',
+    title: 'Hỏa Ngục Thất Ấn',
+    description: 'Tạo ra tổng cộng 50 ô Số 7 Đỏ rực lửa từ kỹ năng của Viêm Ngục Long.',
+    quote: 'Ô cùi bắp hay Số 6 đáng ghét? Đốt hết thành Số 7 Đỏ để tính tiền cho đã!',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => s.totalBeastBlazingSevensCreated >= 50,
+    progress: (s) => ({ current: s.totalBeastBlazingSevensCreated, target: 50 }),
+  },
+  {
+    id: 'beast_tidal_master',
+    title: 'Sóng Thần Thủy Long',
+    description: 'Phóng thích Bể Thủy Triều của Thủy Long Vương đạt từ 50.000 Φ trở lên trong một lần.',
+    quote: 'Cất 30% cả hiệp, nhịn 6-6-6 không mất đồng nào, tới lượt cuối xả lũ ngập hầm.',
+    category: 'traits',
+    difficulty: 'hard',
+    check: (s) => s.maxBeastTidalPoolReleased >= 50000,
+    progress: (s) => ({ current: s.maxBeastTidalPoolReleased, target: 50000 }),
+  },
+  {
+    id: 'beast_overcap_13',
+    title: 'Phá Trần Luyện Thú',
+    description: 'Với Thần Feralis-Ω, nuôi Thần Thú vượt ngưỡng Cấp 10 lên từ Cấp 13 trở lên.',
+    quote: 'Cấp 10 chỉ là khởi đầu — mỗi cấp vượt trần là thêm cả khúc thưởng cuối.',
+    spoilerDeityId: 'beast_tamer',
+    category: 'deities',
+    difficulty: 'very_hard',
+    check: (s) => s.maxBeastLevelReached >= 13,
+    progress: (s) => ({ current: s.maxBeastLevelReached, target: 13 }),
+  },
+  {
+    id: 'beast_all_forms',
+    title: 'Ngũ Linh Quy Tụ',
+    description: 'Từng tiến hóa đủ cả 5 dạng Thần Thú: Bạch Lộc, Mèo Thần Tài, Thủy Long, Băng Long và Viêm Long.',
+    quote: 'Hươu, Mèo, Tam Long đủ mặt — sổ tay Luyện Thú không còn ô nào bị khóa.',
+    category: 'traits',
+    difficulty: 'very_hard',
+    check: (s) => s.beastFormsEvolved.length >= 5,
+    progress: (s) => ({ current: s.beastFormsEvolved.length, target: 5 }),
   },
 
   // =========================================================================
@@ -1225,6 +1311,12 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
         quote: 'Chỉ một cái phất tay, toàn bộ tộc hệ đa mốc đều tự động thăng cấp.',
         difficulty: 'very_hard',
       },
+      {
+        traitId: 'beast_tamer',
+        title: 'Thống Lĩnh Muông Thú',
+        quote: 'Feralis-Ω gầm vang — trần cấp 10 vỡ vụn, Thần Thú ăn càng nhiều thưởng cuối càng khủng.',
+        difficulty: 'hard',
+      },
     ] as Array<{
       traitId: TraitId;
       title: string;
@@ -1383,6 +1475,12 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
         quote: 'Sở hữu Đế Vương Vô Cực mốc tối thượng — ngai vàng Hầm Cỏ Bốn Lá đã thuộc về bạn.',
         difficulty: 'nightmare',
       },
+      {
+        traitId: 'beast_tamer',
+        title: 'Thuần Thú Đại Sư',
+        quote: 'Nuôi Thần Thú từ Lv.1 nhỏ xíu tới khi tiến hóa và đạp đổ luôn Boss Kỳ hạn 52.',
+        difficulty: 'very_hard',
+      },
     ] as Array<{
       traitId: TraitId;
       title: string;
@@ -1396,7 +1494,10 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     return {
       id: `win_capstone_${cfg.traitId}`,
       title: cfg.title,
-      description: `Chiến thắng Kỳ hạn 52 khi đạt mốc Tối Thượng ★(${capCount}) của Tộc ${trait.name}.`,
+      description:
+        cfg.traitId === 'beast_tamer'
+          ? 'Chiến thắng Kỳ hạn 52 với Tộc Luyện Thú (Thần Thú đạt Tiến Hóa Cấp 10+).'
+          : `Chiến thắng Kỳ hạn 52 khi đạt mốc Tối Thượng ★(${capCount}) của Tộc ${trait.name}.`,
       quote: cfg.quote,
       category: 'traits',
       difficulty: cfg.difficulty,
@@ -1541,7 +1642,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_hunger_games',
     title: 'May the Odds Be Ever in Your Favor',
-    description: 'Đạt ít nhất 250 May Mắn (Luck) trong cùng một ván.',
+    description: 'Đạt ít nhất 250 May Mắn trong cùng một ván.',
     quote: 'Tỉ lệ lúc này không còn là ngẫu nhiên nữa, mà là định mệnh viết sẵn cho bạn.',
     referenceTag: 'The Hunger Games',
     category: 'pop_culture',
@@ -1552,7 +1653,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_over_9000',
     title: 'It’s Over 9000!',
-    description: 'Đạt tích hệ số (Hệ số Ký hiệu × Hệ số Pattern) vượt quá 9.000×.',
+    description: 'Đạt tích hệ số (Hệ số Ký hiệu × Hệ số Mẫu hình) vượt quá 9.000×.',
     quote: 'Máy đo chỉ số sức mạnh vừa nổ tan tành ngay trên tay chủ hầm ngầm.',
     referenceTag: 'Dragon Ball Z',
     category: 'pop_culture',
@@ -1769,7 +1870,7 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
     id: 'ref_god_of_war',
     title: 'God of Vaults',
     description: `Triệu hồi thành công toàn bộ ${TOTAL_DEITIES_TARGET} Vị Thần Đại Diện (bao gồm cả Thanatos-IV).`,
-    quote: 'Cả 22 vị thần từ Ánh Sáng đến Tận Thế đều từng nghe lệnh gạt cần của bạn.',
+    quote: `Cả ${TOTAL_DEITIES_TARGET} vị thần từ Ánh Sáng đến Tận Thế đều từng nghe lệnh gạt cần của bạn.`,
     referenceTag: 'God of War',
     category: 'pop_culture',
     difficulty: 'nightmare',
@@ -1891,6 +1992,9 @@ export function loadAchievementSave(): AchievementSaveState {
         : [],
       wonRunCapstoneTraitIds: Array.isArray(parsed.stats?.wonRunCapstoneTraitIds)
         ? Array.from(new Set(parsed.stats.wonRunCapstoneTraitIds))
+        : [],
+      beastFormsEvolved: Array.isArray(parsed.stats?.beastFormsEvolved)
+        ? Array.from(new Set(parsed.stats.beastFormsEvolved))
         : [],
     };
     const unlocked: Record<string, number> = {};

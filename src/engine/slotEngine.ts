@@ -1,5 +1,5 @@
 import { AUGMENTS } from '../data/augments';
-import { CHARMS, CHARM_MAP } from '../data/charms';
+import { BEAST_CHARM_IDS, CHARMS, CHARM_MAP } from '../data/charms';
 import { DEITIES } from '../data/deities';
 import {
   getAugmentTierForDeadline,
@@ -14,6 +14,9 @@ import {
   ActiveTraitState,
   AugmentDef,
   AugmentTier,
+  BeastId,
+  BeastSpinEvent,
+  BeastState,
   BlackMarketBuffs,
   BossDef,
   CharmDef,
@@ -21,6 +24,8 @@ import {
   ContrabandWeaponState,
   CoreSymbolId,
   DeitySpinEffect,
+  DragonEvolution,
+  FrozenCell,
   MatchedPattern,
   OwnedCharm,
   PatternCoord,
@@ -32,6 +37,124 @@ import {
   TraitId,
   UnpaidDebtPenalty,
 } from '../types/game';
+
+export const BEAST_MAX_BASE_LEVEL = 10;
+export const BEAST_XP_PER_LEVEL = 6;
+/** Thần Thú nhả 20% giá trị gốc của ký hiệu bị ăn, nhân với hệ số riêng tăng theo cấp */
+export const BEAST_SPIT_VALUE_PERCENT = 0.2;
+
+export function getBeastSpitLevelMultiplier(
+  level: number,
+  evolved: boolean,
+  isUncapped: boolean
+): number {
+  const lv = Math.max(1, level);
+  const baseLevels = Math.min(lv, BEAST_MAX_BASE_LEVEL) - 1;
+  const overcapLevels = Math.max(0, lv - BEAST_MAX_BASE_LEVEL);
+  let mult = 1 + baseLevels * 0.35 + overcapLevels * 0.5;
+  if (evolved) mult += 0.85;
+  if (isUncapped) mult *= 1.5;
+  return Math.round(mult * 100) / 100;
+}
+
+const BEAST_ID_SET = new Set<string>(BEAST_CHARM_IDS);
+
+export function isBeastCharmId(charmId: string): charmId is BeastId {
+  return BEAST_ID_SET.has(charmId);
+}
+
+export function createEmptyBeastState(): BeastState {
+  return {
+    beastId: null,
+    level: 1,
+    xp: 0,
+    totalEaten: 0,
+    evoCounter: 0,
+    evolved: false,
+    dragonForm: null,
+    permanentCloverBonus: 0,
+    eatStatStacks: 0,
+    tidalPool: 0,
+    tidalStacks: 0,
+  };
+}
+
+export function createBeastStateForId(beastId: BeastId): BeastState {
+  return {
+    beastId,
+    level: 1,
+    xp: 0,
+    totalEaten: 0,
+    evoCounter: 0,
+    evolved: false,
+    dragonForm: null,
+    permanentCloverBonus: 0,
+    eatStatStacks: 0,
+    tidalPool: 0,
+    tidalStacks: 0,
+  };
+}
+
+export function getBeastDisplayName(
+  beast: BeastState | null | undefined,
+  fallbackId?: BeastId
+): string {
+  const id = beast?.beastId ?? fallbackId;
+  if (id === 'beast_deer') {
+    return beast?.evolved ? 'Bạch Lộc Trường Sinh' : 'Hươu Con';
+  }
+  if (id === 'beast_cat') {
+    return beast?.evolved ? 'Mèo Thần Tài' : 'Mèo Máy';
+  }
+  if (id === 'beast_dragon') {
+    if (beast?.evolved && beast.dragonForm === 'water') return 'Thủy Long Vương';
+    if (beast?.evolved && beast.dragonForm === 'ice') return 'Hàn Băng Long';
+    if (beast?.evolved && beast.dragonForm === 'fire') return 'Viêm Ngục Long';
+    return 'Rồng Con';
+  }
+  return 'Thần Thú';
+}
+
+export function getBeastIconKey(
+  beast: BeastState | null | undefined,
+  fallbackId?: BeastId
+): string {
+  const id = beast?.beastId ?? fallbackId;
+  if (id === 'beast_deer') {
+    return beast?.evolved ? 'beast_deer_evo' : 'beast_deer';
+  }
+  if (id === 'beast_cat') {
+    return beast?.evolved ? 'beast_cat_evo' : 'beast_cat';
+  }
+  if (id === 'beast_dragon') {
+    if (beast?.evolved && beast.dragonForm === 'water') return 'beast_dragon_water';
+    if (beast?.evolved && beast.dragonForm === 'ice') return 'beast_dragon_ice';
+    if (beast?.evolved && beast.dragonForm === 'fire') return 'beast_dragon_fire';
+    return 'beast_dragon';
+  }
+  return 'beast_deer';
+}
+
+export function getTidalReleaseMultiplier(stacks: number): number {
+  if (stacks <= 0) return 0.8;
+  if (stacks === 1) return 1.15;
+  if (stacks === 2) return 1.55;
+  if (stacks === 3) return 2.0;
+  return Math.round((2.0 + (stacks - 3) * 0.45) * 100) / 100;
+}
+
+export function applyDragonEvolution(
+  beast: BeastState,
+  form: DragonEvolution
+): BeastState {
+  return {
+    ...beast,
+    evolved: true,
+    dragonForm: form,
+    tidalPool: 0,
+    tidalStacks: 0,
+  };
+}
 
 export const INITIAL_MAX_HP = 100;
 export const SIX_SIX_SIX_HP_DAMAGE = 13;
@@ -159,6 +282,7 @@ export interface StatsContext {
   unlockedDeities?: TraitId[];
   hp?: number;
   shield?: number;
+  beastState?: BeastState;
 }
 
 export function createEmptyRoundBuffs(): ActiveRoundBuffs {
@@ -259,6 +383,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     activeBoss,
     currentRound,
     unlockedDeities = [],
+    beastState,
   } = ctx;
 
   const unlockedDeitySet = new Set<TraitId>(unlockedDeities.slice(0, 1));
@@ -267,7 +392,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const rawTraitCounts: Record<TraitId, number> = {
     orchard: 0, gilded: 0, geometer: 0, fortune: 0, clockwork: 0, tycoon: 0, cursed: 0,
     hex666: 0, scholar: 0, alchemist: 0, ambush: 0, harmony: 0, tribute: 0, contraband: 0,
-    blessed: 0, doomsday_dice: 0, aegis: 0, bloodfury: 0, four_horsemen: 0,
+    blessed: 0, doomsday_dice: 0, aegis: 0, bloodfury: 0, four_horsemen: 0, beast_tamer: 0,
     exorcist: 0, archfiend: 0, sovereign: 0,
   };
 
@@ -531,6 +656,16 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let aegisCurrentHpBonusPat = 0;
   let bloodfuryMissingHpBonusSym = 0;
   let bloodfuryMissingHpBonusPat = 0;
+
+  let beastXpBonusFlat = 0;
+  let beastXpMult = 1;
+  let beastSpitCoinsMult = 1;
+  let beastPerEatSymScale = 0.04;
+  let beastPerEatPatScale = 0.03;
+  let beastPerLvSymScale = 0.35;
+  let beastPerLvPatScale = 0.28;
+  let beastPerLvLuckScale = 2;
+  let beastEvolvedFinalMult = 1;
 
   // 3. Apply Active Trait Synergies
   
@@ -2177,6 +2312,30 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += 5.80;
         patternMult += 4.60;
         break;
+      case 'silver_beast_treat':
+        symbolMult += 0.35;
+        beastPerEatSymScale += 0.03;
+        beastPerEatPatScale += 0.02;
+        beastXpBonusFlat += 2;
+        beastSpitCoinsMult *= 1.5;
+        break;
+      case 'gold_beast_symbiosis':
+        extraCharmSlots += 1;
+        beastXpMult *= 2;
+        beastPerLvSymScale += 0.45;
+        beastPerLvPatScale += 0.35;
+        beastPerLvLuckScale += 3;
+        beastSpitCoinsMult *= 1.8;
+        break;
+      case 'prismatic_beast_overlord':
+        bonusSpinsPerRound += 2;
+        beastXpMult *= 2;
+        beastPerLvSymScale += 1.30;
+        beastPerLvPatScale += 1.00;
+        beastPerLvLuckScale += 6;
+        beastSpitCoinsMult *= 2.5;
+        beastEvolvedFinalMult *= 1.45;
+        break;
       default:
         break;
     }
@@ -2276,6 +2435,63 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
   if (unlockedDeitySet.has('sovereign')) {
     externalFinalMult *= 1.75;
+  }
+
+  // 6.6. Apply Beast Tamer (Luyện Thú) active beast growth & Feralis-Ω Deity overcap
+  const beastTamerActive = tierById.beast_tamer >= 0 && Boolean(beastState?.beastId);
+  const beastDeityUncapped = unlockedDeitySet.has('beast_tamer');
+  let beastOvercapLevels = 0;
+  let beastOvercapFinalMult = 1;
+  let beastBonusSymMult = 0;
+  let beastBonusPatMult = 0;
+  let beastBonusLuck = 0;
+
+  if (beastTamerActive && beastState) {
+    const lv = Math.max(1, beastState.level);
+    const eatStacks = Math.max(0, beastState.eatStatStacks);
+    let addSym = 0.4 + (lv - 1) * beastPerLvSymScale + eatStacks * beastPerEatSymScale;
+    let addPat = 0.3 + (lv - 1) * beastPerLvPatScale + eatStacks * beastPerEatPatScale;
+    let addLuck = 4 + (lv - 1) * beastPerLvLuckScale;
+    if (beastState.evolved) {
+      addSym += 1.6;
+      addPat += 1.2;
+      addLuck += 8;
+      if (beastEvolvedFinalMult > 1) {
+        externalFinalMult *= beastEvolvedFinalMult;
+      }
+    }
+    symbolMult += addSym;
+    patternMult += addPat;
+    luck += addLuck;
+    beastBonusSymMult += addSym;
+    beastBonusPatMult += addPat;
+    beastBonusLuck += addLuck;
+    if (beastState.permanentCloverBonus > 0) {
+      symbolValues.clover += beastState.permanentCloverBonus;
+    }
+  }
+
+  const beastSpitLevelMult =
+    beastTamerActive && beastState
+      ? getBeastSpitLevelMultiplier(
+          beastState.level,
+          beastState.evolved,
+          beastDeityUncapped
+        )
+      : 1;
+
+  if (beastDeityUncapped) {
+    symbolMult += 12.0;
+    patternMult += 9.6;
+    luck += 25;
+    beastBonusSymMult += 12.0;
+    beastBonusPatMult += 9.6;
+    beastBonusLuck += 25;
+    if (beastState?.beastId && beastState.level > BEAST_MAX_BASE_LEVEL) {
+      beastOvercapLevels = beastState.level - BEAST_MAX_BASE_LEVEL;
+      beastOvercapFinalMult = Math.round((1 + beastOvercapLevels * 0.25) * 100) / 100;
+      externalFinalMult *= beastOvercapFinalMult;
+    }
   }
 
   let sixBlockChance =
@@ -2535,6 +2751,23 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     fourHorsemenTier,
     fourHorsemenActive,
     hasObsidianWarhorse,
+    beastTamerActive,
+    beastDeityUncapped,
+    beastOvercapLevels,
+    beastOvercapFinalMult,
+    beastBonusSymMult: Math.round(beastBonusSymMult * 100) / 100,
+    beastBonusPatMult: Math.round(beastBonusPatMult * 100) / 100,
+    beastBonusLuck,
+    beastXpBonusFlat,
+    beastXpMult,
+    beastSpitCoinsMult: Math.round(beastSpitCoinsMult * 100) / 100,
+    beastSpitPercent: BEAST_SPIT_VALUE_PERCENT,
+    beastSpitLevelMult,
+    beastPerEatSymScale: Math.round(beastPerEatSymScale * 100) / 100,
+    beastPerEatPatScale: Math.round(beastPerEatPatScale * 100) / 100,
+    beastPerLvSymScale: Math.round(beastPerLvSymScale * 100) / 100,
+    beastPerLvPatScale: Math.round(beastPerLvPatScale * 100) / 100,
+    beastPerLvLuckScale,
     unlockedDeities: Array.from(unlockedDeitySet),
     activeTraits,
   };
@@ -2630,7 +2863,8 @@ const _cdfScratch = [0, 0, 0, 0, 0, 0, 0];
 export function generateSpinGrid(
   stats: ComputedStats,
   activeBoss: BossDef | null,
-  currentRound: number
+  currentRound: number,
+  frozenCells: FrozenCell[] = []
 ): {
   grid: SymbolId[][];
   lockedCells: PatternCoord[];
@@ -2709,6 +2943,18 @@ export function generateSpinGrid(
       const cells = inst[(Math.random() * inst.length) | 0];
       for (let i = 0; i < cells.length; i++) {
         grid[cells[i].row][cells[i].col] = secondSym;
+      }
+    }
+  }
+
+  // Restore Hàn Băng Long frozen cells so they stay locked in place from the previous spin
+  let frozenMask = 0;
+  if (frozenCells.length > 0) {
+    for (let i = 0; i < frozenCells.length; i++) {
+      const fc = frozenCells[i];
+      if (fc.row >= 0 && fc.row < 3 && fc.col >= 0 && fc.col < 5) {
+        grid[fc.row][fc.col] = fc.symbolId;
+        frozenMask |= 1 << (fc.row * 5 + fc.col);
       }
     }
   }
@@ -2801,7 +3047,8 @@ export function generateSpinGrid(
       const perCellSixChance = Math.min(20, stats.sixChancePercent * 1.45);
       for (let i = 0; i < 3; i++) {
         const col = CENTER_THREE_COLS[i];
-        if ((lockedMask & (1 << (5 + col))) !== 0) continue;
+        const bit = 1 << (5 + col);
+        if ((lockedMask & bit) !== 0 || (frozenMask & bit) !== 0) continue;
         if (Math.random() * 100 < perCellSixChance) {
           if (stats.sixBlockChance > 0 && Math.random() < stats.sixBlockChance) {
             sixesBlockedCount += 1;
@@ -2844,7 +3091,10 @@ export function evaluateSpin(
   drySpinStreak: number,
   currentCoins: number = 0,
   deadlineDebt: number = 0,
-  purifiedSixCells: PatternCoord[] = []
+  purifiedSixCells: PatternCoord[] = [],
+  beastState?: BeastState,
+  spinsRemainingAfterSpend: number = 0,
+  frozenCellsUsed?: FrozenCell[]
 ): SpinResult {
   const hasDeity = (id: TraitId) => stats.unlockedDeities.includes(id);
   const deityEffects: DeitySpinEffect[] = [];
@@ -3465,6 +3715,380 @@ export function evaluateSpin(
     }
   }
 
+  // ============ BEAST TAMER (LUYỆN THÚ) — FEEDS ON NON-PATTERN SYMBOLS BEFORE SCORING ============
+  let beastEvent: BeastSpinEvent | undefined;
+  let nextBeastState: BeastState | undefined = beastState ? { ...beastState } : undefined;
+  let blazingSevenMask = 0;
+  const blazingSevenCells: PatternCoord[] = [];
+  let beastCoinsSpit = 0;
+  let beastCatTickets = 0;
+  let beastCatTribute = 0;
+  let beastCatBlackCoins = 0;
+
+  if (nextBeastState?.beastId && stats.beastTamerActive) {
+    const beastId = nextBeastState.beastId;
+    // Determine cells already belonging to any active scoring pattern
+    let preFeedPatternMask = 0;
+    const ambushTierForFeed =
+      stats.activeTraits.find((t) => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
+      const entry = COMPILED_PATTERNS[pIdx];
+      const patternId = entry.patternId;
+      if (stats.fourHorsemenActive) {
+        if (!isLShapePattern(patternId)) continue;
+      } else {
+        if (isLShapePattern(patternId)) continue;
+      }
+      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      if (ambushTierForFeed >= 1 && patternId === 'vert') continue;
+      if (bossModType === 'disable_basic_patterns') {
+        if (patternId === 'hor_s' || patternId === 'vert') continue;
+        if (bossModPow >= 2 && patternId === 'diag') continue;
+      }
+      if (
+        bossModType === 'rotating_sovereign' &&
+        currentRound === 2 &&
+        (patternId === 'hor_s' || patternId === 'vert')
+      ) {
+        continue;
+      }
+      const instances = entry.instances;
+      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
+        const inst = instances[instIdx];
+        const sIdx = _flatSymScratch[inst.c0];
+        if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
+          preFeedPatternMask |= inst.mask;
+        }
+      }
+    }
+
+    const eatenCells: PatternCoord[] = [];
+    const eatenSymbols: SymbolId[] = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        const bit = 1 << (r * 5 + c);
+        if ((lockedMask & bit) !== 0) continue;
+        if ((preFeedPatternMask & bit) !== 0) continue;
+        const sym = grid[r][c];
+        // 6-6-6 can NEVER be eaten
+        if (sym === 'six' && triggered666) continue;
+        let matchesDiet = false;
+        if (beastId === 'beast_deer') {
+          matchesDiet = sym === 'lemon' || sym === 'cherry' || sym === 'clover';
+        } else if (beastId === 'beast_cat') {
+          matchesDiet = sym === 'bell' || sym === 'chest' || sym === 'diamond';
+        } else if (beastId === 'beast_dragon') {
+          matchesDiet = sym === 'seven' || sym === 'six';
+        }
+        if (matchesDiet) {
+          eatenCells.push({ row: r, col: c });
+          eatenSymbols.push(sym);
+        }
+      }
+    }
+
+    const levelBefore = nextBeastState.level;
+    const isUncapped = hasDeity('beast_tamer');
+    const xpPerCell = beastId === 'beast_deer' ? 1 : beastId === 'beast_cat' ? 2 : 4;
+    let xpGained = 0;
+    let justEvolved = false;
+    let needsDragonChoice = false;
+    let deerHealedHp = 0;
+    let deerShieldGained = 0;
+    let deerCloverBonusGained = 0;
+    const waterMorphCells: PatternCoord[] = [];
+    let tidalStacksGained = 0;
+    const iceFrozenCells: FrozenCell[] = [];
+    let iceTargetSymbol: CoreSymbolId | undefined;
+    let fireHpBurned = 0;
+
+    if (eatenCells.length > 0) {
+      xpGained = Math.max(
+        1,
+        Math.round((eatenCells.length * xpPerCell + stats.beastXpBonusFlat) * stats.beastXpMult)
+      );
+      nextBeastState.totalEaten += eatenCells.length;
+      nextBeastState.eatStatStacks += eatenCells.length;
+
+      // Apply XP & leveling (capped at Lv.10 without Feralis-Ω Deity)
+      if (nextBeastState.level < BEAST_MAX_BASE_LEVEL || isUncapped) {
+        nextBeastState.xp += xpGained;
+        while (
+          nextBeastState.xp >= BEAST_XP_PER_LEVEL &&
+          (nextBeastState.level < BEAST_MAX_BASE_LEVEL || isUncapped)
+        ) {
+          nextBeastState.xp -= BEAST_XP_PER_LEVEL;
+          nextBeastState.level += 1;
+        }
+        if (!isUncapped && nextBeastState.level >= BEAST_MAX_BASE_LEVEL) {
+          nextBeastState.level = BEAST_MAX_BASE_LEVEL;
+          nextBeastState.xp = 0;
+        }
+      }
+
+      // Check Lv.10 Evolution
+      if (!nextBeastState.evolved && nextBeastState.level >= BEAST_MAX_BASE_LEVEL) {
+        if (beastId === 'beast_deer' || beastId === 'beast_cat') {
+          nextBeastState.evolved = true;
+          justEvolved = true;
+        } else if (beastId === 'beast_dragon' && !nextBeastState.dragonForm) {
+          needsDragonChoice = true;
+        }
+      }
+
+      // Spit out a small % of each eaten symbol's coin value, multiplied by Beast's own level-scaling multiplier
+      let eatenValSum = 0;
+      for (let i = 0; i < eatenSymbols.length; i++) {
+        const s = eatenSymbols[i];
+        eatenValSum += s === 'six' ? 10 : stats.symbolValues[s];
+      }
+      const spitLevelMult = getBeastSpitLevelMultiplier(
+        nextBeastState.level,
+        nextBeastState.evolved,
+        isUncapped
+      );
+      beastCoinsSpit = Math.max(
+        1,
+        Math.round(
+          eatenValSum *
+            BEAST_SPIT_VALUE_PERCENT *
+            spitLevelMult *
+            stats.beastSpitCoinsMult
+        )
+      );
+
+      // Evolved passive triggers
+      if (nextBeastState.evolved) {
+        if (beastId === 'beast_deer') {
+          // Bạch Lộc Trường Sinh: every 3 fruits eaten -> +1 HP; if full HP -> +2 Shield or +1 permanent Clover base value
+          nextBeastState.evoCounter += eatenCells.length;
+          while (nextBeastState.evoCounter >= 3) {
+            nextBeastState.evoCounter -= 3;
+            if (stats.effectiveHp + deerHealedHp < stats.maxHp) {
+              deerHealedHp += 1;
+              hpHealed += 1;
+            } else if (Math.random() < 0.5) {
+              deerShieldGained += 2;
+              shieldGained += 2;
+            } else {
+              deerCloverBonusGained += 1;
+              nextBeastState.permanentCloverBonus += 1;
+            }
+          }
+        } else if (beastId === 'beast_cat') {
+          // Mèo Thần Tài: every 4 treasure cells eaten -> +1 Ticket, OR Tribute / Black Coins if active
+          const tributeTierIdx =
+            stats.activeTraits.find((t) => t.trait.id === 'tribute')?.activeTierIndex ?? -1;
+          const contrabandTierIdx =
+            stats.activeTraits.find((t) => t.trait.id === 'contraband')?.activeTierIndex ?? -1;
+          const tLevel = tributeTierIdx + 1;
+          const cLevel = contrabandTierIdx + 1;
+          nextBeastState.evoCounter += eatenCells.length;
+          while (nextBeastState.evoCounter >= 4) {
+            nextBeastState.evoCounter -= 4;
+            if (tLevel === 0 && cLevel === 0) {
+              beastCatTickets += 1;
+            } else if (tLevel > cLevel) {
+              beastCatTribute += 45;
+            } else if (cLevel > tLevel) {
+              beastCatBlackCoins += 8;
+            } else if (Math.random() < 0.5) {
+              beastCatTribute += 45;
+            } else {
+              beastCatBlackCoins += 8;
+            }
+          }
+        } else if (beastId === 'beast_dragon') {
+          if (nextBeastState.dragonForm === 'water') {
+            // Thủy Long Vương: eating 6 transforms it to left/right neighbor; eating 7 adds +1 Tidal Stack
+            for (let i = 0; i < eatenCells.length; i++) {
+              const cell = eatenCells[i];
+              const origSym = eatenSymbols[i];
+              if (origSym === 'six') {
+                const candidates: CoreSymbolId[] = [];
+                if (cell.col > 0) {
+                  const leftBit = 1 << (cell.row * 5 + (cell.col - 1));
+                  const leftSym = grid[cell.row][cell.col - 1];
+                  if ((lockedMask & leftBit) === 0 && leftSym !== 'six') {
+                    candidates.push(leftSym);
+                  }
+                }
+                if (cell.col < 4) {
+                  const rightBit = 1 << (cell.row * 5 + (cell.col + 1));
+                  const rightSym = grid[cell.row][cell.col + 1];
+                  if ((lockedMask & rightBit) === 0 && rightSym !== 'six') {
+                    candidates.push(rightSym);
+                  }
+                }
+                const targetSym: CoreSymbolId =
+                  candidates.length > 0
+                    ? candidates[(Math.random() * candidates.length) | 0]
+                    : stats.doomsdayTopSymbol;
+                setCellSym(cell.row, cell.col, targetSym);
+                waterMorphCells.push({ row: cell.row, col: cell.col });
+              } else if (origSym === 'seven') {
+                tidalStacksGained += 1;
+                nextBeastState.tidalStacks += 1;
+              }
+            }
+          } else if (nextBeastState.dragonForm === 'ice') {
+            // Hàn Băng Long: freeze all cells of highest-weight symbol for the next spin
+            iceTargetSymbol = stats.doomsdayTopSymbol;
+            for (let r = 0; r < 3; r++) {
+              for (let c = 0; c < 5; c++) {
+                const bit = 1 << (r * 5 + c);
+                if ((lockedMask & bit) !== 0) continue;
+                if (grid[r][c] === iceTargetSymbol) {
+                  iceFrozenCells.push({ row: r, col: c, symbolId: iceTargetSymbol });
+                }
+              }
+            }
+          } else if (nextBeastState.dragonForm === 'fire') {
+            // Viêm Ngục Long:
+            // - Eating 6 -> transform into Blazing Red 7 + burn 2 HP
+            // - Eating 7 -> ignite 2 lowest-value cells into Blazing Red 7
+            let igniteQuota = 0;
+            for (let i = 0; i < eatenCells.length; i++) {
+              const cell = eatenCells[i];
+              const origSym = eatenSymbols[i];
+              if (origSym === 'six') {
+                setCellSym(cell.row, cell.col, 'seven');
+                const bit = 1 << (cell.row * 5 + cell.col);
+                if ((blazingSevenMask & bit) === 0) {
+                  blazingSevenMask |= bit;
+                  blazingSevenCells.push({ row: cell.row, col: cell.col });
+                }
+                fireHpBurned += 2;
+              } else if (origSym === 'seven') {
+                igniteQuota += 2;
+              }
+            }
+            if (igniteQuota > 0) {
+              const nonSevenTargets: Array<{ row: number; col: number; val: number }> = [];
+              const regularSevenTargets: Array<{ row: number; col: number; val: number }> = [];
+              for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 5; c++) {
+                  const bit = 1 << (r * 5 + c);
+                  if ((lockedMask & bit) !== 0) continue;
+                  if ((blazingSevenMask & bit) !== 0) continue;
+                  const s = grid[r][c];
+                  if (s === 'six') continue;
+                  if (s === 'seven') {
+                    regularSevenTargets.push({ row: r, col: c, val: stats.symbolValues.seven });
+                  } else {
+                    nonSevenTargets.push({ row: r, col: c, val: stats.symbolValues[s] });
+                  }
+                }
+              }
+              nonSevenTargets.sort((a, b) => a.val - b.val);
+              const pool = [...nonSevenTargets, ...regularSevenTargets];
+              const toIgnite = Math.min(igniteQuota, pool.length);
+              for (let i = 0; i < toIgnite; i++) {
+                const target = pool[i];
+                setCellSym(target.row, target.col, 'seven');
+                const bit = 1 << (target.row * 5 + target.col);
+                if ((blazingSevenMask & bit) === 0) {
+                  blazingSevenMask |= bit;
+                  blazingSevenCells.push({ row: target.row, col: target.col });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Recalculate sixCount if Thủy Long or Viêm Ngục Long transformed any 6s before scoring
+      if (waterMorphCells.length > 0 || blazingSevenCells.length > 0) {
+        sixCount = 0;
+        if (grid[1][1] === 'six') sixCount += 1;
+        if (grid[1][2] === 'six') sixCount += 1;
+        if (grid[1][3] === 'six') sixCount += 1;
+      }
+
+      const displayName = getBeastDisplayName(nextBeastState);
+      const accentHex =
+        beastId === 'beast_deer'
+          ? '#4ADE80'
+          : beastId === 'beast_cat'
+            ? '#FACC15'
+            : nextBeastState.dragonForm === 'water'
+              ? '#38BDF8'
+              : nextBeastState.dragonForm === 'ice'
+                ? '#67E8F9'
+                : nextBeastState.dragonForm === 'fire'
+                  ? '#FB7185'
+                  : '#F97316';
+
+      const parts: string[] = [
+        `${displayName} ăn ${eatenCells.length} ô (+${xpGained} XP · +${formatMoney(beastCoinsSpit)} Φ)`,
+      ];
+      if (justEvolved) parts.push(`TIẾN HÓA → ${displayName}!`);
+      if (needsDragonChoice) parts.push('Đạt Cấp 10 — Chọn dạng Rồng Tiến Hóa!');
+      if (deerHealedHp > 0) parts.push(`+${deerHealedHp} Máu`);
+      if (deerShieldGained > 0) parts.push(`+${deerShieldGained} Khiên`);
+      if (deerCloverBonusGained > 0) parts.push(`+${deerCloverBonusGained} G.trị Cỏ 4 Lá`);
+      if (beastCatTickets > 0) parts.push(`+${beastCatTickets} Ticket`);
+      if (beastCatTribute > 0) parts.push(`+${beastCatTribute} Phúc Lộc`);
+      if (beastCatBlackCoins > 0) parts.push(`+${beastCatBlackCoins} HHĐ`);
+      if (waterMorphCells.length > 0) parts.push(`Biến ${waterMorphCells.length} Số 6`);
+      if (tidalStacksGained > 0) parts.push(`+${tidalStacksGained} Thủy Triều`);
+      if (iceFrozenCells.length > 0 && iceTargetSymbol) {
+        parts.push(`Đóng băng ${iceFrozenCells.length} ô ${SYMBOLS[iceTargetSymbol].shortName}`);
+      }
+      if (blazingSevenCells.length > 0) {
+        parts.push(`Hóa ${blazingSevenCells.length} Số 7 Đỏ${fireHpBurned > 0 ? ` (-${fireHpBurned} Máu)` : ''}`);
+      }
+
+      beastEvent = {
+        beastId,
+        beastDisplayName: displayName,
+        eatenCells,
+        eatenSymbols: [...eatenSymbols],
+        eatenCount: eatenCells.length,
+        xpGained,
+        levelBefore,
+        levelAfter: nextBeastState.level,
+        leveledUp: nextBeastState.level > levelBefore,
+        justEvolved,
+        needsDragonChoice,
+        coinsSpit: beastCoinsSpit,
+        accentHex,
+        summary: parts.join(' · '),
+        deerHealedHp,
+        deerShieldGained,
+        deerCloverBonusGained,
+        catTicketsGained: beastCatTickets,
+        catTributeGained: beastCatTribute,
+        catBlackCoinsGained: beastCatBlackCoins,
+        waterMorphCells,
+        tidalStacksGained,
+        tidalPoolAdded: 0,
+        tidalPoolReleased: 0,
+        tidalReleaseMultiplier: 1,
+        iceFrozenCells,
+        iceTargetSymbol,
+        fireBlazingCells: [...blazingSevenCells],
+        fireHpBurned,
+      };
+
+      if (isUncapped) {
+        const d = DEITIES.beast_tamer;
+        deityEffects.push({
+          traitId: 'beast_tamer',
+          deityName: d.name,
+          powerName: d.powerName,
+          accentHex: d.accentHex,
+          animationStyle: d.animationStyle,
+          summary:
+            nextBeastState.level > BEAST_MAX_BASE_LEVEL
+              ? `Phá trần Lv.${nextBeastState.level} (×${(1 + (nextBeastState.level - BEAST_MAX_BASE_LEVEL) * 0.25).toFixed(2)} thưởng cuối)`
+              : `Cường hóa ${displayName} ăn ${eatenCells.length} ô (+${formatMoney(beastCoinsSpit)} Φ)`,
+          affectedCells: eatenCells,
+        });
+      }
+    }
+  }
+
   const multCommon =
     stats.symbolMult *
     stats.patternMult *
@@ -3582,6 +4206,18 @@ export function evaluateSpin(
         }
       }
 
+      let blazingSevenCount = 0;
+      if (firstSym === 'seven' && blazingSevenMask !== 0) {
+        let overlap = inst.mask & blazingSevenMask;
+        while (overlap !== 0) {
+          overlap &= overlap - 1;
+          blazingSevenCount += 1;
+        }
+        if (blazingSevenCount > 0) {
+          patVal = Math.round(patVal * (1 + blazingSevenCount * 0.55) * 100) / 100;
+        }
+      }
+
       const rawPayout = symVal * patVal * multCommon * deityMatchMult;
       const payout = rawPayout >= 1 ? Math.round(rawPayout) : 1;
 
@@ -3596,6 +4232,7 @@ export function evaluateSpin(
         patternValue: patVal,
         patternMult: stats.patternMult,
         payout,
+        blazingSevenCount: blazingSevenCount > 0 ? blazingSevenCount : undefined,
       });
 
       if (patternId === 'jackpot') {
@@ -3731,12 +4368,31 @@ export function evaluateSpin(
     });
   }
 
+  // Add beast spit-out coins (from eating before scoring)
+  if (beastCoinsSpit > 0) {
+    grossPayout += beastCoinsSpit;
+  }
+
+  // Thủy Long Vương 70% release / 30% untaxed & 666-immune Tidal Pool
+  const isWaterDragon =
+    nextBeastState?.beastId === 'beast_dragon' &&
+    nextBeastState.evolved &&
+    nextBeastState.dragonForm === 'water';
+  let tidalPoolAdded = 0;
+  let taxableGross = grossPayout;
+  if (isWaterDragon && grossPayout > 0) {
+    tidalPoolAdded = Math.floor(grossPayout * 0.3);
+    taxableGross = Math.max(0, grossPayout - tidalPoolAdded);
+    nextBeastState!.tidalPool += tidalPoolAdded;
+  }
+
   let taxDeducted =
-    stats.spinTaxRate > 0 ? Math.floor(grossPayout * stats.spinTaxRate) : 0;
+    stats.spinTaxRate > 0 ? Math.floor(taxableGross * stats.spinTaxRate) : 0;
 
   if (hasDeity('cursed') && matches.length > 0 && taxDeducted > 0 && Math.random() < 0.5) {
     taxDeducted = 0;
-    grossPayout = Math.round(grossPayout * 1.35);
+    taxableGross = Math.round(taxableGross * 1.35);
+    grossPayout = taxableGross + tidalPoolAdded;
     const d = DEITIES.cursed;
     deityEffects.push({
       traitId: 'cursed',
@@ -3749,7 +4405,7 @@ export function evaluateSpin(
     });
   }
 
-  let netPayout = Math.max(0, grossPayout - taxDeducted);
+  let netPayout = Math.max(0, taxableGross - taxDeducted);
 
   let deityDividendCoins = 0;
   if (hasDeity('tycoon') && matches.length > 0 && currentCoins > 0) {
@@ -3790,7 +4446,7 @@ export function evaluateSpin(
     });
   }
 
-  let bonusTickets = deityBonusTickets;
+  let bonusTickets = deityBonusTickets + beastCatTickets;
   if (bigPatternCount > 0 && stats.extraTicketOnBigPatternChance > 0) {
     if (Math.random() < stats.extraTicketOnBigPatternChance) {
       bonusTickets += 1;
@@ -3829,6 +4485,71 @@ export function evaluateSpin(
     });
   }
 
+  // Thủy Long Vương final-spin Tidal Pool release (immune to tax & 6-6-6)
+  const isTrueFinalSpinOfRound =
+    spinsRemainingAfterSpend <= 0 && !ambushFreeSpinRefunded && !deityFreeSpinRefunded;
+  if (isWaterDragon && nextBeastState) {
+    let tidalPoolReleased = 0;
+    let tidalReleaseMultiplier = 1;
+    if (isTrueFinalSpinOfRound && nextBeastState.tidalPool > 0) {
+      tidalReleaseMultiplier = getTidalReleaseMultiplier(nextBeastState.tidalStacks);
+      tidalPoolReleased = Math.max(
+        1,
+        Math.round(nextBeastState.tidalPool * tidalReleaseMultiplier)
+      );
+      netPayout += tidalPoolReleased;
+      nextBeastState.tidalPool = 0;
+      nextBeastState.tidalStacks = 0;
+    }
+
+    if (tidalPoolAdded > 0 || tidalPoolReleased > 0) {
+      if (beastEvent) {
+        beastEvent.tidalPoolAdded = tidalPoolAdded;
+        beastEvent.tidalPoolReleased = tidalPoolReleased;
+        beastEvent.tidalReleaseMultiplier = tidalReleaseMultiplier;
+        if (tidalPoolReleased > 0) {
+          beastEvent.summary += ` · Phóng Bể Thủy Triều ×${tidalReleaseMultiplier.toFixed(2)} (+${formatMoney(tidalPoolReleased)} Φ)`;
+        } else if (tidalPoolAdded > 0) {
+          beastEvent.summary += ` · Cất +${formatMoney(tidalPoolAdded)} Φ vào Bể`;
+        }
+      } else {
+        const displayName = getBeastDisplayName(nextBeastState);
+        beastEvent = {
+          beastId: 'beast_dragon',
+          beastDisplayName: displayName,
+          eatenCells: [],
+          eatenCount: 0,
+          xpGained: 0,
+          levelBefore: nextBeastState.level,
+          levelAfter: nextBeastState.level,
+          leveledUp: false,
+          justEvolved: false,
+          needsDragonChoice: false,
+          coinsSpit: 0,
+          accentHex: '#38BDF8',
+          summary:
+            tidalPoolReleased > 0
+              ? `${displayName} phóng thích Bể Thủy Triều ×${tidalReleaseMultiplier.toFixed(2)} → +${formatMoney(tidalPoolReleased)} Φ!`
+              : `${displayName} cất 30% (+${formatMoney(tidalPoolAdded)} Φ) vào Bể Thủy Triều (miễn thuế & 6-6-6)`,
+          deerHealedHp: 0,
+          deerShieldGained: 0,
+          deerCloverBonusGained: 0,
+          catTicketsGained: 0,
+          catTributeGained: 0,
+          catBlackCoinsGained: 0,
+          waterMorphCells: [],
+          tidalStacksGained: 0,
+          tidalPoolAdded,
+          tidalPoolReleased,
+          tidalReleaseMultiplier,
+          iceFrozenCells: [],
+          fireBlazingCells: [],
+          fireHpBurned: 0,
+        };
+      }
+    }
+  }
+
   let tributePointsGained = 0;
   if (stats.tributeTier > 0 || stats.tributeFlatPerSpin > 0) {
     const basePts =
@@ -3842,6 +4563,9 @@ export function evaluateSpin(
     tributePointsGained = Math.round(
       (basePts + stats.tributeFlatPerSpin) * stats.tributePointMultiplier * roundGreedMult
     );
+  }
+  if (beastCatTribute > 0) {
+    tributePointsGained += beastCatTribute;
   }
 
   if (hasDeity('tribute') && tributePointsGained > 0) {
@@ -3872,6 +4596,9 @@ export function evaluateSpin(
   }
   if (sixesBlockedCount > 0 && stats.contrabandSilverBullets) {
     blackCoinsGained += sixesBlockedCount * 6;
+  }
+  if (beastCatBlackCoins > 0) {
+    blackCoinsGained += beastCatBlackCoins;
   }
 
   if (hasDeity('bloodfury') && matches.length > 0 && stats.effectiveHp <= 35) {
@@ -3919,6 +4646,10 @@ export function evaluateSpin(
     bossChaosMultiplier,
     shieldGained: shieldGained > 0 ? shieldGained : undefined,
     hpHealed: hpHealed > 0 ? hpHealed : undefined,
+    beastEvent,
+    blazingSevenCells: blazingSevenCells.length > 0 ? blazingSevenCells : undefined,
+    frozenCellsUsed: frozenCellsUsed && frozenCellsUsed.length > 0 ? frozenCellsUsed : undefined,
+    nextBeastState,
   };
 }
 
@@ -3936,11 +4667,22 @@ const _shopPickedSet = new Set<string>();
 export function rollShop(level: number, ownedCharms: OwnedCharm[]): ShopSlot[] {
   const cfg = getLevelConfig(level);
   _shopOwnedSet.clear();
+  let ownsAnyBeast = false;
   for (let i = 0; i < ownedCharms.length; i++) {
-    _shopOwnedSet.add(ownedCharms[i].charmId);
+    const cid = ownedCharms[i].charmId;
+    _shopOwnedSet.add(cid);
+    if (isBeastCharmId(cid)) {
+      ownsAnyBeast = true;
+    }
   }
 
   _shopPickedSet.clear();
+  // Shop exclusivity: once a Thần Thú is owned, NO Thần Thú can appear in the shop until sold!
+  if (ownsAnyBeast) {
+    for (let i = 0; i < BEAST_CHARM_IDS.length; i++) {
+      _shopPickedSet.add(BEAST_CHARM_IDS[i]);
+    }
+  }
   const slots: ShopSlot[] = [];
 
   const legCut = cfg.odds.legendary;
@@ -3993,6 +4735,12 @@ export function rollShop(level: number, ownedCharms: OwnedCharm[]): ShopSlot[] {
     const finalArr = usePref ? _shopPrefScratch : _shopPoolScratch;
     const chosen = finalArr[Math.floor(Math.random() * finalArr.length)];
     _shopPickedSet.add(chosen.id);
+    // Avoid rolling 2 Thần Thú in the same shop roll
+    if (chosen.isBeast) {
+      for (let b = 0; b < BEAST_CHARM_IDS.length; b++) {
+        _shopPickedSet.add(BEAST_CHARM_IDS[b]);
+      }
+    }
 
     slots.push({
       uid: nextUid('shop'),

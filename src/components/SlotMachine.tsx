@@ -12,11 +12,14 @@ import {
   calculateUnpaidDebtHpLoss,
   formatMoney,
   getHpStatusMeta,
+  getTidalReleaseMultiplier,
 } from '../engine/slotEngine';
 import {
+  BeastState,
   BossDef,
   ComputedStats,
   DeadlineConfig,
+  FrozenCell,
   MatchedPattern,
   PatternCoord,
   SpinFxStage,
@@ -47,6 +50,8 @@ import {
   Heart,
   HeartCrack,
   Shield,
+  Snowflake,
+  Waves,
 } from 'lucide-react';
 
 export interface RedButtonCharmDetail {
@@ -113,6 +118,9 @@ interface SlotMachineProps {
   deityEmergeKey?: string;
   onSelectFeaturedDeity?: (id: TraitId) => void;
   onOpenDeitiesCodex?: () => void;
+  beastState?: BeastState;
+  frozenCells?: FrozenCell[];
+  beastFeedingFlightActive?: boolean;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -718,18 +726,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   deityEmergeKey = 'none',
   onSelectFeaturedDeity,
   onOpenDeitiesCodex,
+  beastState,
+  frozenCells = [],
+  beastFeedingFlightActive = false,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
   const lockedSet = new Set(lockedCells.map((c) => coordKey(c.row, c.col)));
 
+  const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
   const isTransforming =
     !isSpinning && (spinFxStage === 'pre_glow' || spinFxStage === 'morphed');
   const isScoringOrSettled =
     !isSpinning && (spinFxStage === 'scoring' || spinFxStage === 'settled');
   const isWaitingScore =
     !isSpinning &&
-    (spinFxStage === 'pre_glow' ||
+    (spinFxStage === 'beast_eating' ||
+      spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
       spinFxStage === 'scoring');
   const isSpinBusy = isSpinning || isWaitingScore;
@@ -819,17 +832,36 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   }, [allDeityEffects, isTransforming, activePreEffectIndex]);
 
   const isDoomsdayActiveNow = useMemo(() => {
-    if (isSpinning || !lastResult?.doomsdayConvertedCells?.length) return false;
+    if (isSpinning || isBeastEating || !lastResult?.doomsdayConvertedCells?.length) return false;
     if (!isTransforming || activePreEffectIndex < 0) return true;
     if (activePreEffectIndex < allDeityEffects.length) {
       return allDeityEffects[activePreEffectIndex]?.traitId === 'doomsday_dice';
     }
     return activePreEffectIndex === allDeityEffects.length;
-  }, [isSpinning, lastResult, isTransforming, activePreEffectIndex, allDeityEffects]);
+  }, [isSpinning, isBeastEating, lastResult, isTransforming, activePreEffectIndex, allDeityEffects]);
 
   const doomsdayConvertedSet = new Set(
     isDoomsdayActiveNow && lastResult?.doomsdayConvertedCells
       ? lastResult.doomsdayConvertedCells.map((c) => coordKey(c.row, c.col))
+      : [],
+  );
+
+  const blazingSevenSet = new Set(
+    !isSpinning &&
+      !isBeastEating &&
+      (!isTransforming || spinFxStage === 'morphed') &&
+      lastResult?.blazingSevenCells
+      ? lastResult.blazingSevenCells.map((c) => coordKey(c.row, c.col))
+      : [],
+  );
+
+  const frozenCellSet = new Set(
+    frozenCells.map((c) => coordKey(c.row, c.col)),
+  );
+
+  const beastEatenSet = new Set(
+    !isSpinning && lastResult?.beastEvent?.eatenCells
+      ? lastResult.beastEvent.eatenCells.map((c) => coordKey(c.row, c.col))
       : [],
   );
 
@@ -915,7 +947,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
   // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
   const visualTotalCoins = useMemo(() => {
-    if (isSpinning || isTransforming) {
+    if (isSpinning || isBeastEating || isTransforming) {
       return startingCoinsRef.current;
     }
 
@@ -946,7 +978,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
     // Settled, 6-6-6 strike, or idle/shop/payoff -> show exact truth coins
     return coins;
-  }, [isSpinning, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
+  }, [isSpinning, isBeastEating, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
 
   // ── 3D Mechanical Lever State (click OR drag down) ──
   const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
@@ -1425,7 +1457,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       </div>
       <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
         <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
-          Pattern Mult
+          Hệ Số Mẫu Hình
         </span>
         <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
           <CoinPhiIcon className="h-3.5 w-3.5" />
@@ -1467,7 +1499,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       </div>
       <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
         <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
-          Symbols Mult
+          Hệ Số Ký Hiệu
         </span>
         <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
           <CoinPhiIcon className="h-3.5 w-3.5" />
@@ -1857,7 +1889,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   <div className="rounded border border-cyan-400/35 bg-[#091826] px-2 py-1 text-[10px] font-mono-num text-cyan-200">
                     <strong>Thánh Giáp</strong> (từ {hp} Máu):{' '}
                     <span className="text-emerald-300">
-                      +{stats.aegisCurrentHpBonusSym.toFixed(2)}× KH · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Pat
+                      +{stats.aegisCurrentHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.aegisCurrentHpBonusPat.toFixed(2)}× Mẫu hình
                     </span>
                   </div>
                 )}
@@ -1866,7 +1898,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   <div className="rounded border border-rose-500/40 bg-[#220912] px-2 py-1 text-[10px] font-mono-num text-rose-200">
                     <strong>Cuồng Huyết</strong> (mất {stats.missingHp} Máu):{' '}
                     <span className="text-amber-300">
-                      +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× KH · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Pat
+                      +{stats.bloodfuryMissingHpBonusSym.toFixed(2)}× Ký hiệu · +{stats.bloodfuryMissingHpBonusPat.toFixed(2)}× Mẫu hình
                     </span>
                   </div>
                 )}
@@ -2138,7 +2170,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   <Crown className="h-3 w-3 shrink-0" />
                   <span className="font-display tracking-wide">{featuredDeityDef.name}</span>
                   <span className="font-mono-num text-[10px] text-amber-200/90">
-                    +{featuredDeityDef.traitBonus ?? 2}
+                    {(featuredDeityDef.traitBonus ?? 2) > 0
+                      ? `+${featuredDeityDef.traitBonus ?? 2}`
+                      : '∞'}
                   </span>
                 </button>
               </HologramAnchor>
@@ -2340,6 +2374,35 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   </span>
                 </span>
               )}
+              {beastState?.dragonForm === 'water' && (
+                <span
+                  className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 border border-sky-400/45"
+                  title="Bể Thủy Triều (Thủy Long Vương): Miễn nhiễm 100% mất tiền từ 6-6-6 và thuế. Phóng thích kèm hệ số ở lượt quay cuối hiệp."
+                >
+                  <Waves className="h-3 w-3 text-sky-300 shrink-0" />
+                  <span>
+                    {formatMoney(beastState.tidalPool)}Φ · {beastState.tidalStacks}T (×
+                    {getTidalReleaseMultiplier(beastState.tidalStacks).toFixed(2)})
+                  </span>
+                </span>
+              )}
+              {frozenCells.length > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 border border-cyan-300/45"
+                  title="Hàn Băng Long: Các ô đóng băng sẽ giữ nguyên sang lượt quay kế tiếp."
+                >
+                  <Snowflake className="h-3 w-3 text-cyan-300 shrink-0" />
+                  <span>Băng {frozenCells.length}</span>
+                </span>
+              )}
+              {stats.beastOvercapLevels > 0 && beastState?.beastId && (
+                <span
+                  className="rounded bg-lime-500/20 px-1.5 py-0.5 text-[10px] font-bold text-lime-200 border border-lime-400/45"
+                  title={`Feralis-Ω Phá Trần: Thần Thú Lv.${beastState.level} (+${stats.beastOvercapLevels} cấp vượt ngưỡng → ×${stats.beastOvercapFinalMult.toFixed(2)} thưởng cuối)`}
+                >
+                  Thú Lv.{beastState.level} ×{stats.beastOvercapFinalMult.toFixed(2)}
+                </span>
+              )}
               {stats.spinTaxRate > 0 && (
                 <span className="text-rose-400 font-bold">
                   -{Math.round(stats.spinTaxRate * 100)}%
@@ -2399,12 +2462,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       Boolean(deityCellFx || isDoomsdayConverted);
                     const isCenterSixZone = r === 1 && col >= 1 && col <= 3;
                     const isSix = symId === 'six';
+                    const isBlazingSeven =
+                      blazingSevenSet.has(key) && !isLocked && !isColSpinning && symId === 'seven';
+                    const isFrozenCell = frozenCellSet.has(key) && !isLocked;
+                    const isBeastEaten =
+                      beastEatenSet.has(key) && !isLocked && !isColSpinning;
                     const activeTransformAccent =
                       deityCellFx?.accentHex ?? (isDoomsdayConverted ? '#818CF8' : undefined);
 
                     return (
                       <div
                         key={`${r}-${col}`}
+                        data-grid-cell={`${r}-${col}`}
                         className={`relative flex aspect-[1.12/1] min-h-[64px] sm:min-h-[78px] md:min-h-[86px] lg:min-h-[82px] xl:min-h-[92px] 2xl:min-h-[102px] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
                           isLocked
                             ? 'border-rose-800/80 bg-[#1B0E13]'
@@ -2414,13 +2483,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                                 : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
                                     isTransformCellActive ? 'ring-2 z-10' : ''
                                   }`
-                              : isHighlighted
-                                ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
-                                : isTransformCellActive
-                                  ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
-                                  : isCenterSixZone && deadlineConfig.deadline >= 10
-                                    ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
-                                    : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                              : isBlazingSeven
+                                ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
+                                    isHighlighted
+                                      ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
+                                      : 'ring-1 ring-orange-400/70 z-[5]'
+                                  }`
+                                : isHighlighted
+                                  ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
+                                  : isTransformCellActive
+                                    ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
+                                    : isFrozenCell
+                                      ? 'beast-cell-frozen border-cyan-300/80 bg-[#0A2233]'
+                                      : isBeastEaten
+                                        ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
+                                        : isCenterSixZone && deadlineConfig.deadline >= 10
+                                          ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                          : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
                         }`}
                         style={
                           isTransformCellActive && activeTransformAccent && !isHighlighted
@@ -2588,13 +2667,19 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
                         <div
                           className={`flex items-center justify-center ${
-                            isColSpinning
-                              ? 'animate-reel-spin opacity-85'
-                              : isJustSettled
-                                ? 'animate-reel-drop'
-                                : isMorphingCellNow
-                                  ? 'animate-cell-morph'
-                                  : ''
+                            beastFeedingFlightActive &&
+                            isBeastEaten &&
+                            !(spinFxStage === 'morphed' && isBlazingSeven)
+                              ? 'opacity-0'
+                              : `transition-[transform,opacity] duration-200 ${
+                                  isColSpinning
+                                    ? 'animate-reel-spin opacity-85'
+                                    : isJustSettled
+                                      ? 'animate-reel-drop'
+                                      : isMorphingCellNow
+                                        ? 'animate-cell-morph'
+                                        : ''
+                                }`
                           }`}
                         >
                           <SymbolSvg
@@ -2633,6 +2718,33 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                             aria-hidden="true"
                           >
                             D6
+                          </span>
+                        )}
+
+                        {isBlazingSeven && (
+                          <span
+                            className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-rose-600/85 border border-amber-300/80 px-1 py-px text-[8px] font-pixel text-amber-100 shadow-[0_0_8px_rgba(244,63,94,0.85)] z-10"
+                            aria-hidden="true"
+                          >
+                            7ĐỎ
+                          </span>
+                        )}
+
+                        {isFrozenCell && !isBlazingSeven && (
+                          <span
+                            className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center rounded bg-cyan-500/35 border border-cyan-200/75 px-1 py-px text-[8px] font-bold text-cyan-100 shadow-[0_0_8px_rgba(34,211,238,0.6)] z-10"
+                            aria-hidden="true"
+                          >
+                            ❄
+                          </span>
+                        )}
+
+                        {isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted && (
+                          <span
+                            className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-lime-500/30 border border-lime-300/60 px-1 py-px text-[7px] font-pixel text-lime-200 z-10"
+                            aria-hidden="true"
+                          >
+                            ĂN
                           </span>
                         )}
 
@@ -2794,6 +2906,21 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 <span>Đang vận hành trục 3×5...</span>
                 <span className="font-mono-num text-cyan-300 font-bold">
                   {settledCols}/5 trục đã dừng
+                </span>
+              </div>
+            ) : isBeastEating && lastResult?.beastEvent ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-lime-300" />
+                  <span className="font-display font-bold text-lime-200 shrink-0">
+                    {lastResult.beastEvent.beastDisplayName}
+                  </span>
+                  <span className="text-slate-200 truncate">
+                    Đang ăn {lastResult.beastEvent.eatenCount} ký hiệu lẻ (+{lastResult.beastEvent.xpGained} XP · +{formatMoney(lastResult.beastEvent.coinsSpit)} Φ) trước khi tính điểm...
+                  </span>
+                </div>
+                <span className="font-pixel text-[10px] text-lime-300 shrink-0">
+                  THẦN THÚ ĂN...
                 </span>
               </div>
             ) : isTransforming && lastResult ? (
@@ -2996,12 +3123,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   )}
                   {lastResult.tributePointsGained > 0 && (
                     <span className="text-xs text-amber-300">
-                      +{lastResult.tributePointsGained} PL
+                      +{lastResult.tributePointsGained} Phúc Lộc
                     </span>
                   )}
                   {lastResult.blackCoinsGained > 0 && (
                     <span className="text-xs text-orange-300">
-                      +{lastResult.blackCoinsGained} HHĐ
+                      +{lastResult.blackCoinsGained} Huy Hiệu Đen
                     </span>
                   )}
                   {lastResult.doomsdayDiceRolls && lastResult.doomsdayDiceRolls.length > 0 && (

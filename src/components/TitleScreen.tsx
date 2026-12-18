@@ -198,7 +198,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span aria-hidden="true">·</span>
             <span>F: Mua XP</span>
             <span aria-hidden="true">·</span>
-            <span>D: Đổi shop</span>
+            <span>D: Đổi cửa hàng</span>
             <span aria-hidden="true">·</span>
             <span>P: Mẫu hình</span>
             <span aria-hidden="true">·</span>

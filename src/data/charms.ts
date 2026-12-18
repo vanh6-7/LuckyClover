@@ -46,49 +46,49 @@ export const TRIBUTE_TIERS: TributeRewardTier[] = [
   {
     points: 100,
     label: 'Hòm Đồng',
-    summary: 'Xu (6% Nợ) · +1 Ticket · +2 XP',
+    summary: 'Xu thưởng (6% Mục tiêu nợ) · +1 Ticket · +2 XP',
     accentHex: '#D97706',
   },
   {
     points: 220,
     label: 'Hòm Sắt',
-    summary: 'Xu (9% Nợ) · +2 Ticket · +3 XP',
+    summary: 'Xu thưởng (9% Mục tiêu nợ) · +2 Ticket · +3 XP',
     accentHex: '#94A3B8',
   },
   {
     points: 380,
     label: 'Hòm Bạc',
-    summary: 'Xu (12% Nợ) · +2 Ticket · +5 XP · +0.05× Ký hiệu vĩnh viễn',
+    summary: 'Xu thưởng (12% Mục tiêu nợ) · +2 Ticket · +5 XP · +0.05× Ký hiệu vĩnh viễn',
     accentHex: '#CBD5E1',
   },
   {
     points: 600,
     label: 'Hòm Ngọc',
-    summary: 'Xu (15% Nợ) · +3 Ticket · +8 XP · +0.08× KH & +0.06× Pat vĩnh viễn',
+    summary: 'Xu thưởng (15% Mục tiêu nợ) · +3 Ticket · +8 XP · +0.08× Ký hiệu và +0.06× Mẫu hình vĩnh viễn',
     accentHex: '#34D399',
   },
   {
     points: 880,
     label: 'Hòm Vàng',
-    summary: 'Xu (20% Nợ) · +3 Ticket · +11 XP · +0.12× KH & +0.10× Pat vĩnh viễn',
+    summary: 'Xu thưởng (20% Mục tiêu nợ) · +3 Ticket · +11 XP · +0.12× Ký hiệu và +0.10× Mẫu hình vĩnh viễn',
     accentHex: '#FACC15',
   },
   {
     points: 1220,
     label: 'Hòm Bạch Kim',
-    summary: 'Xu (24% Nợ) · +4 Ticket · +15 XP · +0.18× KH & +0.14× Pat · Tặng 1 Bùa Sử Thi',
+    summary: 'Xu thưởng (24% Mục tiêu nợ) · +4 Ticket · +15 XP · +0.18× Ký hiệu và +0.14× Mẫu hình · Tặng 1 Bùa Sử Thi',
     accentHex: '#60A5FA',
   },
   {
     points: 1650,
     label: 'Hòm Kim Cương',
-    summary: 'Xu (28% Nợ) · +5 Ticket · +20 XP · +0.24× KH & +0.18× Pat vĩnh viễn',
+    summary: 'Xu thưởng (28% Mục tiêu nợ) · +5 Ticket · +20 XP · +0.24× Ký hiệu và +0.18× Mẫu hình vĩnh viễn',
     accentHex: '#38BDF8',
   },
   {
     points: 2200,
     label: 'Hòm Thần Tài',
-    summary: 'Xu đại phát (35% Nợ) · +7 Ticket · +26 XP · +1 Ô Bùa (tối đa +1), +0.32× KH, +0.26× Pat & 1 Bùa Huyền Thoại',
+    summary: 'Xu đại phát (35% Mục tiêu nợ) · +7 Ticket · +26 XP · +1 Ô Bùa (tối đa +1), +0.32× Ký hiệu, +0.26× Mẫu hình và tặng 1 Bùa Huyền Thoại',
     accentHex: '#F472B6',
   },
 ];
@@ -102,7 +102,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 45,
     requiredTier: 2,
     category: 'tactical',
-    description: 'Vũ khí 1 Hiệp: Kích hoạt hỏa lực nhân ×1.40 tổng tiền thưởng cho Hiệp hiện tại/kế tiếp',
+    description: 'Dùng trong 1 Hiệp: Nhân ×1.40 tổng tiền thưởng cho Hiệp hiện tại hoặc Hiệp kế tiếp.',
   },
   {
     id: 'bm_boss_breaker',
@@ -110,7 +110,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 50,
     requiredTier: 2,
     category: 'tactical',
-    description: 'Vũ khí 1 Kỳ Hạn: Vô hiệu hóa hoàn toàn Ô Xích Sắt và Thuế Boss trong suốt Kỳ Hạn hiện tại',
+    description: 'Dùng trong 1 Kỳ hạn: Vô hiệu hóa hoàn toàn Ô Xích Sắt và Thuế Boss trong suốt Kỳ hạn hiện tại.',
   },
   {
     id: 'bm_silver_bullets',
@@ -118,7 +118,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 55,
     requiredTier: 2,
     category: 'tactical',
-    description: 'Vũ khí 1 Kỳ Hạn: Chặn 100% Số 6 trong Kỳ Hạn này & mỗi Số 6 bị bắn hạ thưởng ngược +6 HHĐ',
+    description: 'Dùng trong 1 Kỳ hạn: Chặn 100% Số 6 trong Kỳ hạn này, mỗi Số 6 bị bắn hạ thưởng ngược +6 Huy Hiệu Đen.',
   },
   // --- HÀNG LẬU VĨNH VIỄN (SMUGGLED) ---
   {
@@ -128,7 +128,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 2,
     category: 'smuggled',
     maxPurchases: 5,
-    description: 'Hàng lậu vĩnh viễn: +0.8× Ký hiệu, +0.9× Pattern & +6 May Mắn · Đổi lại chịu thêm +2.5% Thuế lượt quay (tối đa 5 lần).',
+    description: 'Hàng lậu vĩnh viễn: +0.8× Ký hiệu, +0.9× Mẫu hình và +6 May Mắn. Đổi lại chịu thêm +2.5% thuế lượt quay (tối đa 5 lần).',
   },
   {
     id: 'bm_iron_anchor',
@@ -147,7 +147,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     category: 'smuggled',
     maxPurchases: 1,
     charmGrantId: 'contraband_cannon',
-    description: 'Mua trực tiếp Bùa Huyền Thoại Độc Quyền (chiếm 1 ô): +2.5× Ký hiệu, +1.8× Pattern, +12 May Mắn & +3 HHĐ/Pattern lớn',
+    description: 'Mua trực tiếp Bùa Huyền Thoại Độc Quyền (chiếm 1 ô): +2.5× Ký hiệu, +1.8× Mẫu hình, +12 May Mắn và +3 Huy Hiệu Đen mỗi mẫu hình lớn.',
   },
   {
     id: 'bm_admiral_pact',
@@ -156,7 +156,7 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     requiredTier: 6,
     category: 'smuggled',
     maxPurchases: 2,
-    description: 'Trang Bị Cấm: +1 Ô Bùa vĩnh viễn & +25% tổng thưởng cuối · Đổi lại tăng +2.0% tỉ lệ Số 6 (KH10+, tối đa 2 lần)',
+    description: 'Trang bị cấm: +1 Ô Bùa vĩnh viễn và +25% tổng thưởng cuối. Đổi lại tăng +2.0% tỉ lệ Số 6 từ Kỳ hạn 10 (tối đa 2 lần).',
   },
 ];
 
@@ -168,7 +168,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['orchard', 'clockwork'],
-    description: '+0.15× Ký hiệu & tăng tỉ lệ Chanh (+6). Nút Đỏ: Triệu hồi Chanh (+16) suốt Hiệp này.',
+    description: '+0.15× Ký hiệu và tăng tỉ lệ ra Chanh (+6 trọng số). Nút Đỏ: Triệu hồi Chanh (+16 trọng số) suốt Hiệp này.',
     redButton: { maxEnergy: 2, effectText: 'Triệu hồi Chanh (+16 trọng số) cả Hiệp' },
     iconKey: 'lemon',
   },
@@ -178,7 +178,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['orchard', 'clockwork'],
-    description: '+0.15× Ký hiệu & tăng tỉ lệ Anh Đào (+6). Nút Đỏ: Triệu hồi Anh Đào (+16) suốt Hiệp này.',
+    description: '+0.15× Ký hiệu và tăng tỉ lệ ra Anh Đào (+6 trọng số). Nút Đỏ: Triệu hồi Anh Đào (+16 trọng số) suốt Hiệp này.',
     redButton: { maxEnergy: 2, effectText: 'Triệu hồi Anh Đào (+16 trọng số) cả Hiệp' },
     iconKey: 'cherry',
   },
@@ -189,7 +189,7 @@ export const CHARMS: CharmDef[] = [
     cost: 4, // Yêu cầu vốn 4T
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (không chiếm ô): Nhận ngay +5 Ticket',
+    description: 'Dùng ngay (không chiếm ô): Nhận ngay +5 Ticket.',
     iconKey: 'ticket',
   },
   {
@@ -199,7 +199,7 @@ export const CHARMS: CharmDef[] = [
     cost: 3,
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (không chiếm ô): Nạp đầy 100% năng lượng Nút Đỏ cho mọi Bùa đang đeo.',
+    description: 'Dùng ngay (không chiếm ô): Nạp đầy 100% năng lượng Nút Đỏ cho mọi Bùa đang đeo.',
     iconKey: 'battery',
   },
   {
@@ -217,7 +217,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['geometer'],
-    description: '+0.25× Hệ số Pattern và +0.2 giá trị cho Ngang-3 & Dọc-3.',
+    description: '+0.25× Hệ số Mẫu hình và +0.2 giá trị cho Ngang-3, Dọc-3.',
     iconKey: 'ruler',
   },
   {
@@ -226,7 +226,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['tycoon', 'tribute'],
-    description: '+0.35× Ký hiệu, +0.25× Pattern, lãi +4% Xu cuối mỗi Hiệp (tối đa +250$) và +2 Điểm Phúc Lộc/quay.',
+    description: '+0.35× Ký hiệu, +0.25× Mẫu hình, lãi +4% Xu cuối mỗi Hiệp (tối đa +250 Xu) và +2 Điểm Phúc Lộc mỗi lượt quay.',
     iconKey: 'piggy',
   },
   {
@@ -244,7 +244,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['orchard', 'harmony'],
-    description: '+2 Giá trị cơ bản Cỏ 4 Lá và tăng tỉ lệ Cỏ 4 Lá (+6).',
+    description: '+2 giá trị gốc cho Cỏ 4 Lá và tăng tỉ lệ ra Cỏ 4 Lá (+6 trọng số).',
     iconKey: 'clover',
   },
   {
@@ -253,7 +253,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['scholar'],
-    description: '+0.2× Hệ số Pattern, giảm 8% chi phí mua XP và +1 XP mỗi khi vượt qua một Kỳ hạn.',
+    description: '+0.2× Hệ số Mẫu hình, giảm 8% giá mua XP và tặng +1 XP mỗi khi vượt qua một Kỳ hạn.',
     iconKey: 'quill',
   },
   {
@@ -271,7 +271,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['hex666', 'fortune'],
-    description: '+0.25× Ký hiệu · Giảm 15% tiền mất khi dính 6-6-6 và 10% thanh tẩy ô Số 6.',
+    description: '+0.25× Ký hiệu, giảm 15% tiền mất khi dính 6-6-6 và 10% thanh tẩy ô Số 6.',
     iconKey: 'rosary',
   },
   {
@@ -280,7 +280,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['hex666', 'cursed'],
-    description: '+0.45× Ký hiệu & +0.25× Pattern. Mỗi khi thấy Số 6 trên bàn, nhận thêm tiền thưởng theo kỳ hạn',
+    description: '+0.45× Ký hiệu và +0.25× Mẫu hình. Mỗi khi thấy Số 6 trên bàn, nhận thêm tiền thưởng theo Kỳ hạn.',
     iconKey: 'candle',
   },
   {
@@ -289,7 +289,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['scholar', 'geometer'],
-    description: '+0.06× Hệ số Pattern cho mỗi Cấp Độ hiện tại của bạn.',
+    description: '+0.06× Hệ số Mẫu hình cho mỗi Cấp Độ hiện tại của bạn.',
     iconKey: 'slate',
   },
   {
@@ -298,7 +298,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['ambush', 'clockwork'],
-    description: 'Phụ trợ Chờ Thời: Nút Đỏ tích ngay +3 chuỗi trượt ảo mà không tốn lượt quay',
+    description: 'Hỗ trợ Phục Kích: Khi nhấn Nút Đỏ, tích ngay +3 chuỗi trượt ảo mà không tốn lượt quay.',
     redButton: { maxEnergy: 2, effectText: 'Cộng ngay +3 chuỗi trượt Phục Kích' },
     iconKey: 'spring',
   },
@@ -308,7 +308,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['harmony', 'geometer'],
-    description: '+0.10× Hệ số Ký hiệu cho mỗi Tộc/Hệ đang kích hoạt trên bàn.',
+    description: '+0.10× Hệ số Ký hiệu cho mỗi Tộc/Hệ đang kích hoạt trên kệ.',
     iconKey: 'fork',
   },
   {
@@ -335,7 +335,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['blessed', 'orchard'],
-    description: '+0.35× Ký hiệu, +0.25× Pattern và +2 trọng số xuất hiện cho Ký hiệu đang Ban Phước.',
+    description: '+0.35× Ký hiệu, +0.25× Mẫu hình và +2 trọng số xuất hiện cho Ký hiệu đang Ban Phước.',
     iconKey: 'ribbon',
   },
   {
@@ -344,7 +344,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['doomsday_dice', 'fortune'],
-    description: '+0.20× Ký hiệu, +5 May Mắn và +2.0 Giá trị gốc cho JACKPOT.',
+    description: '+0.20× Ký hiệu, +5 May Mắn và +2.0 giá trị gốc cho JACKPOT.',
     iconKey: 'bonedie',
   },
 
@@ -355,7 +355,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['clockwork', 'orchard'],
-    description: 'Cộng thêm +1 lượt quay miễn phí trong mỗi Hiệp',
+    description: 'Cộng thêm +1 lượt quay miễn phí trong mỗi Hiệp.',
     iconKey: 'catfood',
   },
   {
@@ -373,8 +373,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['gilded', 'clockwork'],
-    description: '+3 Giá trị Chuông Vàng. Nút Đỏ: Triệu hồi Chuông (+18) & +0.5× Ký hiệu cả Hiệp.',
-    redButton: { maxEnergy: 2, effectText: 'Triệu hồi Chuông (+18) & +0.5× Ký hiệu cả Hiệp' },
+    description: '+3 giá trị gốc cho Chuông Vàng. Nút Đỏ: Triệu hồi Chuông (+18 trọng số) và +0.5× Ký hiệu cả Hiệp.',
+    redButton: { maxEnergy: 2, effectText: 'Triệu hồi Chuông (+18 trọng số) & +0.5× Ký hiệu cả Hiệp' },
     iconKey: 'bell',
   },
   {
@@ -383,7 +383,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['geometer', 'gilded'],
-    description: '+0.40× Hệ số Pattern. Chéo-3, Chữ V và Hình Mũ được cộng +0.8 giá trị.',
+    description: '+0.40× Hệ số Mẫu hình. Cộng +0.8 giá trị cho Chéo-3, Chữ V và Hình Mũ.',
     iconKey: 'compass',
   },
   {
@@ -392,7 +392,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['fortune', 'cursed'],
-    description: '+12 May Mắn. Nút Đỏ: Cộng thêm +28 May Mắn cho lượt quay kế tiếp',
+    description: '+12 May Mắn. Nút Đỏ: Cộng thêm +28 May Mắn cho lượt quay kế tiếp.',
     redButton: { maxEnergy: 2, effectText: '+28 May Mắn cho lượt quay kế tiếp' },
     iconKey: 'dice',
   },
@@ -402,7 +402,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['gilded', 'fortune'],
-    description: '+0.30× Hệ số Ký hiệu và +8 May Mắn. Tăng tỉ lệ Chuông & Kim Cương.',
+    description: '+0.30× Hệ số Ký hiệu và +8 May Mắn. Tăng tỉ lệ ra Chuông và Kim Cương.',
     iconKey: 'horseshoe',
   },
   {
@@ -411,7 +411,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['tycoon', 'scholar'],
-    description: '+0.55× Ký hiệu, +0.40× Pattern · Giảm 10% giá mua XP & Đổi shop · Trả nợ sớm nhận thêm +1 Ticket.',
+    description: '+0.55× Ký hiệu, +0.40× Mẫu hình, giảm 10% giá mua XP và Đổi Cửa Hàng. Trả nợ sớm nhận thêm +1 Ticket.',
     iconKey: 'ledger',
   },
   {
@@ -429,7 +429,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['geometer', 'alchemist'],
-    description: 'Tích vĩnh viễn +0.05× Hệ số Pattern mỗi khi quay trúng ≥ 2 Pattern trong 1 lượt.',
+    description: 'Tích vĩnh viễn +0.05× Hệ số Mẫu hình mỗi khi quay trúng từ 2 mẫu hình trở lên trong 1 lượt.',
     iconKey: 'prism',
   },
   {
@@ -439,7 +439,7 @@ export const CHARMS: CharmDef[] = [
     cost: 5,
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (không chiếm ô): Nhận ngay +8 XP để lên cấp nhanh',
+    description: 'Dùng ngay (không chiếm ô): Nhận ngay +8 XP để lên cấp nhanh.',
     iconKey: 'book',
   },
   {
@@ -448,7 +448,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['hex666', 'tycoon'],
-    description: '+0.45× Pattern · Giảm 20% tiền mất nếu dính 6-6-6. Nút Đỏ: Chặn 100% Số 6 trong 1 Hiệp',
+    description: '+0.45× Mẫu hình và giảm 20% tiền mất nếu dính 6-6-6. Nút Đỏ: Chặn 100% Số 6 trong 1 Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Chặn 100% Số 6 xuất hiện trong Hiệp này' },
     iconKey: 'ward6',
   },
@@ -458,7 +458,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['hex666', 'clockwork'],
-    description: '+0.45× KH, +0.30× Pat · +0.8% tỉ lệ ra Số 6 (KH10+). Mỗi ô Số 6 tích vĩnh viễn +0.05× Ký hiệu',
+    description: '+0.45× Ký hiệu, +0.30× Mẫu hình và +0.8% tỉ lệ ra Số 6 từ Kỳ hạn 10. Mỗi ô Số 6 tích vĩnh viễn +0.05× Ký hiệu.',
     iconKey: 'daemonbell',
   },
   {
@@ -467,7 +467,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['alchemist', 'fortune'],
-    description: '+0.20× Hệ số Pattern cho mỗi Lõi Công Nghệ đang sở hữu và +6 May Mắn.',
+    description: '+0.20× Hệ số Mẫu hình cho mỗi Lõi Công Nghệ đang sở hữu và +6 May Mắn.',
     iconKey: 'flask',
   },
   {
@@ -485,7 +485,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['ambush', 'cursed'],
-    description: 'Phụ trợ Chờ Thời: Bỏ qua Ngang-3 để nuôi chuỗi trượt lớn. Cộng +0.45× bùng nổ mỗi chuỗi trượt & +0.45× Pattern.',
+    description: 'Hỗ trợ Phục Kích: Bỏ qua Ngang-3 để nuôi chuỗi trượt lớn. Cộng +0.45× chỉ số bùng nổ mỗi lượt trượt và +0.45× Mẫu hình.',
     iconKey: 'blindfold',
   },
   {
@@ -494,7 +494,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['ambush', 'fortune'],
-    description: 'Phụ trợ Chờ Thời: 25% hoàn lại +1 lượt quay miễn phí mỗi khi quay trượt. Kèm +0.25× Ký hiệu.',
+    description: 'Hỗ trợ Phục Kích: 25% hoàn lại +1 lượt quay miễn phí mỗi khi quay trượt, kèm +0.25× Ký hiệu.',
     iconKey: 'watch',
   },
   {
@@ -503,7 +503,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['harmony', 'tycoon'],
-    description: '+0.15× Hệ số Pattern cho mỗi Tộc/Hệ đang kích hoạt và giảm 8% giá Đổi shop.',
+    description: '+0.15× Hệ số Mẫu hình cho mỗi Tộc/Hệ đang kích hoạt và giảm 8% giá Đổi Cửa Hàng.',
     iconKey: 'medallion',
   },
   {
@@ -521,7 +521,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['contraband', 'geometer'],
-    description: '+1 Huy Hiệu Đen mỗi lượt trúng · +0.35× Pattern và giảm 8% giá Kho Ngoại Binh.',
+    description: '+1 Huy Hiệu Đen mỗi lượt trúng, +0.35× Mẫu hình và giảm 8% giá trong Kho Ngoại Binh.',
     iconKey: 'corsair',
   },
   {
@@ -539,7 +539,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['contraband', 'clockwork'],
-    description: '+1 lượt quay mỗi Hiệp · +1 Huy Hiệu Đen mỗi lượt trúng và +4 Huy Hiệu Đen cuối Hiệp.',
+    description: '+1 lượt quay mỗi Hiệp, +1 Huy Hiệu Đen mỗi lượt trúng và +4 Huy Hiệu Đen cuối Hiệp.',
     iconKey: 'map',
   },
   {
@@ -548,7 +548,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['blessed', 'fortune'],
-    description: '+0.45× KH, +0.30× Pat, +5 May Mắn, +2 trọng số và +1 Giá trị gốc cho Ký hiệu đang Ban Phước.',
+    description: '+0.45× Ký hiệu, +0.30× Mẫu hình, +5 May Mắn, +2 trọng số và +1 giá trị gốc cho Ký hiệu đang Ban Phước.',
     iconKey: 'incense',
   },
   {
@@ -557,7 +557,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['doomsday_dice', 'geometer'],
-    description: '+0.40× Pattern & +5.0 Giá trị JACKPOT. Nút Đỏ: Cộng thêm +3 ô chuyển hóa Xúc Xắc Tận Thế suốt Hiệp',
+    description: '+0.40× Mẫu hình và +5.0 giá trị JACKPOT. Nút Đỏ: Cộng thêm +3 ô chuyển hóa Xúc Xắc Tận Thế suốt Hiệp.',
     redButton: { maxEnergy: 2, effectText: '+3 ô chuyển hóa Xúc Xắc Tận Thế suốt Hiệp này' },
     iconKey: 'obsidiandie',
   },
@@ -567,7 +567,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['doomsday_dice', 'clockwork'],
-    description: '+1 lượt quay mỗi Hiệp, +0.35× Ký hiệu và +6.0 Giá trị gốc cho JACKPOT.',
+    description: '+1 lượt quay mỗi Hiệp, +0.35× Ký hiệu và +6.0 giá trị gốc cho JACKPOT.',
     iconKey: 'diceshaker',
   },
 
@@ -579,7 +579,7 @@ export const CHARMS: CharmDef[] = [
     cost: 14, // Cost rất cao để tránh lạm dụng late game
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (không chiếm ô): Chặn 100% Số 6 trong suốt Hiệp hiện tại & nhận +16 May Mắn',
+    description: 'Dùng ngay (không chiếm ô): Chặn 100% Số 6 trong suốt Hiệp hiện tại và nhận +16 May Mắn.',
     iconKey: 'holywater',
   },
   {
@@ -588,7 +588,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['blessed', 'gilded'],
-    description: '+0.30× Ký hiệu & +3 trọng số Ký hiệu Ban Phước. Nút Đỏ: Triệu hồi Ký hiệu Ban Phước (+12 trọng số) cả Hiệp',
+    description: '+0.30× Ký hiệu và +3 trọng số Ký hiệu Ban Phước. Nút Đỏ: Triệu hồi Ký hiệu Ban Phước (+12 trọng số) cả Hiệp.',
     redButton: { maxEnergy: 2, effectText: 'Triệu hồi Ký hiệu Ban Phước (+12 trọng số) cả Hiệp' },
     iconKey: 'blessedbell',
   },
@@ -598,7 +598,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['blessed', 'geometer'],
-    description: '+0.35× Hệ số Pattern, +2 trọng số và +1 Giá trị gốc cho Ký hiệu đang Ban Phước.',
+    description: '+0.35× Hệ số Mẫu hình, +2 trọng số và +1 giá trị gốc cho Ký hiệu đang Ban Phước.',
     iconKey: 'blessedprism',
   },
   {
@@ -607,7 +607,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['orchard', 'harmony'],
-    description: '+3 Giá trị Chanh/Anh Đào/Cỏ 4 Lá, +0.4× Ký hiệu & +0.08× Pattern mỗi Tộc đang kích hoạt.',
+    description: '+3 giá trị gốc cho Chanh, Anh Đào, Cỏ 4 Lá, +0.4× Ký hiệu và +0.08× Mẫu hình cho mỗi Tộc đang kích hoạt.',
     iconKey: 'orchardcrest',
   },
   {
@@ -616,7 +616,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['gilded', 'tycoon'],
-    description: '+3 Giá trị Chuông/K.Cương/Rương/Số 7, +0.45× Ký hiệu và giảm 10% giá Đổi Cửa Hàng.',
+    description: '+3 giá trị gốc cho Chuông, Kim Cương, Rương Báu, Số 7, +0.45× Ký hiệu và giảm 10% giá Đổi Cửa Hàng.',
     iconKey: 'scales',
   },
   {
@@ -625,7 +625,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['geometer', 'clockwork'],
-    description: '+1 lượt quay mỗi Hiệp, +0.65× Hệ số Pattern và +1.0 giá trị Ngang-4, Ngang-5, Chữ Thập.',
+    description: '+1 lượt quay mỗi Hiệp, +0.65× Hệ số Mẫu hình và +1.0 giá trị cho Ngang-4, Ngang-5, Chữ Thập.',
     iconKey: 'starcompass',
   },
   {
@@ -634,7 +634,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['fortune', 'alchemist'],
-    description: '+14 May Mắn, +0.25× Pattern mỗi Lõi Công Nghệ & 8% nhận +1 Ticket khi nổ Pattern ≥ 4 ô.',
+    description: '+14 May Mắn, +0.25× Mẫu hình mỗi Lõi Công Nghệ và 8% nhận +1 Ticket khi trúng mẫu hình từ 4 ô trở lên.',
     iconKey: 'fortunemirror',
   },
   {
@@ -643,7 +643,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['hex666', 'clockwork'],
-    description: '+1 lượt quay/Hiệp · +0.70× KH & +0.55× Pat · +1.0% tỉ lệ Số 6 · Giảm 20% tiền mất 6-6-6 & Số 6 trả Xu',
+    description: '+1 lượt quay mỗi Hiệp, +0.70× Ký hiệu, +0.55× Mẫu hình và +1.0% tỉ lệ Số 6. Giảm 20% tiền mất 6-6-6 và mỗi Số 6 thưởng thêm Xu.',
     iconKey: 'crimsonhour',
   },
   {
@@ -652,7 +652,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['cursed', 'ambush'],
-    description: '+0.85× Hệ số Ký hiệu & +0.60× bùng nổ mỗi chuỗi trượt Phục Kích. Chịu thêm 4% thuế lượt quay.',
+    description: '+0.85× Hệ số Ký hiệu và +0.60× chỉ số bùng nổ mỗi lượt trượt Phục Kích. Đổi lại chịu thêm 4% thuế lượt quay.',
     iconKey: 'bloodcompass',
   },
   {
@@ -661,7 +661,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['scholar', 'alchemist'],
-    description: 'Giảm 10% giá mua XP, +1 XP sau mỗi Kỳ hạn & +0.10× Ký hiệu cho mỗi Cấp Độ.',
+    description: 'Giảm 10% giá mua XP, +1 XP sau mỗi Kỳ hạn và +0.10× Ký hiệu cho mỗi Cấp Độ.',
     iconKey: 'scholarcompass',
   },
   {
@@ -670,7 +670,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['tribute', 'tycoon'],
-    description: '+15% tốc độ tích Điểm Phúc Lộc, +0.45× Ký hiệu & lãi +5% Xu cuối Hiệp.',
+    description: '+15% tốc độ tích Điểm Phúc Lộc, +0.45× Ký hiệu và nhận lãi +5% Xu cuối Hiệp.',
     iconKey: 'tributechalice',
   },
   {
@@ -679,7 +679,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['contraband', 'ambush'],
-    description: '+1 Huy Hiệu Đen mỗi lượt trúng, +4 cuối Hiệp, 18% hoàn lượt khi trượt & +0.5× Pattern.',
+    description: '+1 Huy Hiệu Đen mỗi lượt trúng, +4 cuối Hiệp, 18% hoàn lượt khi trượt và +0.5× Mẫu hình.',
     iconKey: 'spyglass',
   },
   {
@@ -688,7 +688,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['harmony', 'fortune'],
-    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.10× Ký hiệu & +0.08× Pattern · Kèm +8 May Mắn.',
+    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.10× Ký hiệu và +0.08× Mẫu hình, kèm +8 May Mắn.',
     iconKey: 'harmonybell',
   },
   {
@@ -697,7 +697,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['doomsday_dice', 'blessed'],
-    description: '+0.55× KH, +0.45× Pat, +2 trọng số Ký hiệu Ban Phước, +9.0 Giá trị JACKPOT & tăng mặt tối thiểu Xúc Xắc Tận Thế (+1)',
+    description: '+0.55× Ký hiệu, +0.45× Mẫu hình, +2 trọng số Ký hiệu Ban Phước, +9.0 giá trị JACKPOT và tăng mặt tối thiểu Xúc Xắc Tận Thế (+1).',
     iconKey: 'ivorydie',
   },
 
@@ -708,7 +708,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 11,
     traits: ['orchard', 'gilded'],
-    description: '+15 May Mắn và +1.0× Hệ số Ký hiệu. Nếu kỳ hạn trước trả nợ sớm, cộng thêm +0.8× nữa',
+    description: '+15 May Mắn và +1.0× Hệ số Ký hiệu. Nếu Kỳ hạn trước trả nợ sớm, cộng thêm +0.8× Ký hiệu nữa.',
     iconKey: 'goldpepper',
   },
   {
@@ -717,7 +717,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['gilded', 'geometer'],
-    description: '+7 Giá trị Kim Cương, tăng tỉ lệ Kim Cương (+10), +1.0× Hệ số Pattern & +0.5× Ký hiệu.',
+    description: '+7 giá trị Kim Cương, tăng tỉ lệ ra Kim Cương (+10 trọng số), +1.0× Hệ số Mẫu hình và +0.5× Ký hiệu.',
     iconKey: 'diamond',
   },
   {
@@ -726,7 +726,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['clockwork', 'geometer'],
-    description: '+1 lượt quay mỗi Hiệp & +1.0× Pattern. Nút Đỏ: Hồi ngay +3 lượt quay trong Hiệp',
+    description: '+1 lượt quay mỗi Hiệp và +1.0× Mẫu hình. Nút Đỏ: Nhận ngay +3 lượt quay trong Hiệp hiện tại.',
     redButton: { maxEnergy: 1, effectText: 'Nhận ngay +3 lượt quay trong Hiệp hiện tại' },
     iconKey: 'pendulum',
   },
@@ -736,7 +736,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['fortune', 'tycoon'],
-    description: '12% nhận +1 Ticket khi nổ Pattern ≥ 4 ô · +0.9× Pattern, +0.6× Ký hiệu & +10 May Mắn.',
+    description: '12% nhận +1 Ticket khi trúng mẫu hình từ 4 ô trở lên. Cộng +0.9× Mẫu hình, +0.6× Ký hiệu và +10 May Mắn.',
     iconKey: 'tarot',
   },
   {
@@ -745,7 +745,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['cursed', 'geometer'],
-    description: '+1.6× Pattern, +0.8× Ký hiệu và +2.5 giá trị Sóng Zig, Zag, Chữ Thập. Chịu 4% thuế lượt quay.',
+    description: '+1.6× Mẫu hình, +0.8× Ký hiệu và +2.5 giá trị Sóng Zig, Zag, Chữ Thập. Đổi lại chịu thêm 4% thuế lượt quay.',
     iconKey: 'mirror',
   },
   {
@@ -754,7 +754,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['gilded', 'tycoon'],
-    description: '+9 Giá trị Rương Báu, tăng tỉ lệ Rương (+10), +0.8× Ký hiệu & +8% lãi Xu cuối Hiệp (tối đa +6.000$).',
+    description: '+9 giá trị Rương Báu, tăng tỉ lệ ra Rương (+10 trọng số), +0.8× Ký hiệu và +8% lãi Xu cuối Hiệp (tối đa +6.000 Xu).',
     iconKey: 'chest',
   },
   {
@@ -763,7 +763,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 11,
     traits: ['orchard', 'cursed'],
-    description: '+0.6× Ký hiệu nền · Mỗi lượt quay trúng Trái Cây tích vĩnh viễn +0.04× Hệ số Ký hiệu',
+    description: '+0.6× Ký hiệu gốc. Mỗi lượt quay trúng Trái Cây tích vĩnh viễn +0.04× Hệ số Ký hiệu.',
     iconKey: 'scythe',
   },
   {
@@ -772,7 +772,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['tycoon', 'clockwork'],
-    description: 'Mở rộng thêm +1 ô chứa Bùa vĩnh viễn · Cộng +1.80× Ký hiệu & +1.40× Pattern.',
+    description: 'Mở thêm +1 ô chứa Bùa vĩnh viễn, đồng thời cộng +1.80× Ký hiệu và +1.40× Mẫu hình.',
     iconKey: 'key',
   },
   {
@@ -781,7 +781,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['hex666', 'cursed'],
-    description: '+1.2% tỉ lệ Số 6 (KH10+) · +1.2× Ký hiệu & +0.9× Pattern. Mỗi lần dính 6-6-6 tích vĩnh viễn +0.7× Ký hiệu',
+    description: '+1.2% tỉ lệ Số 6 từ Kỳ hạn 10, +1.2× Ký hiệu và +0.9× Mẫu hình. Mỗi lần dính 6-6-6 tích vĩnh viễn +0.7× Ký hiệu.',
     iconKey: 'scroll666',
   },
   {
@@ -790,7 +790,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['hex666', 'alchemist'],
-    description: '+0.7× Pattern nền · Mỗi ô Số 6 xuất hiện trả ngay thưởng & tích vĩnh viễn +0.06× Pattern',
+    description: '+0.7× Mẫu hình gốc. Mỗi ô Số 6 xuất hiện thưởng ngay Xu và tích vĩnh viễn +0.06× Mẫu hình.',
     iconKey: 'sigil',
   },
   {
@@ -799,7 +799,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['scholar', 'alchemist'],
-    description: 'Cộng +0.16× Ký hiệu và +0.12× Pattern cho mỗi Cấp Độ của bạn. Giảm 10% giá mua XP.',
+    description: 'Cộng +0.16× Ký hiệu và +0.12× Mẫu hình cho mỗi Cấp Độ của bạn. Giảm 10% giá mua XP.',
     iconKey: 'lexicon',
   },
   {
@@ -808,7 +808,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['alchemist', 'gilded'],
-    description: 'Mỗi Lõi Công Nghệ bạn sở hữu cộng +0.6× Ký hiệu và +0.45× Pattern',
+    description: 'Mỗi Lõi Công Nghệ bạn sở hữu cộng +0.6× Ký hiệu và +0.45× Mẫu hình.',
     iconKey: 'stone',
   },
   {
@@ -817,7 +817,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['scholar', 'fortune'],
-    description: '+3 May Mắn & +0.12× Ký hiệu mỗi Cấp Độ hiện tại. Nút Đỏ: Nhận ngay +8 XP',
+    description: '+3 May Mắn và +0.12× Ký hiệu mỗi Cấp Độ hiện tại. Nút Đỏ: Nhận ngay +8 XP.',
     redButton: { maxEnergy: 1, effectText: 'Nhận ngay +8 XP khi nhấn Nút Đỏ' },
     iconKey: 'monocle',
   },
@@ -827,7 +827,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 11,
     traits: ['tycoon', 'hex666'],
-    description: 'Giảm 25% tiền mất từ 6-6-6, +1.80× KH, +1.40× Pat & +10% lãi Xu cuối Hiệp',
+    description: 'Giảm 25% tiền mất từ 6-6-6, +1.80× Ký hiệu, +1.40× Mẫu hình và +10% lãi Xu cuối Hiệp.',
     iconKey: 'abacus',
   },
   {
@@ -836,7 +836,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['ambush', 'gilded'],
-    description: 'Phụ trợ Chờ Thời: Giữ lại 35% chuỗi trượt sau cú nổ · +1.2× Ký hiệu & +0.7× bùng nổ mỗi lượt trượt',
+    description: 'Hỗ trợ Phục Kích: Giữ lại 35% chuỗi trượt sau cú nổ, kèm +1.2× Ký hiệu và +0.7× chỉ số bùng nổ mỗi lượt trượt.',
     iconKey: 'blade',
   },
   {
@@ -845,7 +845,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['harmony', 'alchemist'],
-    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.14× Ký hiệu, +0.11× Pattern & +1 May Mắn',
+    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.14× Ký hiệu, +0.11× Mẫu hình và +1 May Mắn.',
     iconKey: 'choir',
   },
   {
@@ -854,7 +854,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['tribute', 'gilded'],
-    description: '+20% tốc độ tích Điểm Phúc Lộc · +0.90× Ký hiệu & +0.50× Pattern · Nút Đỏ cộng ngay +25 Điểm Phúc Lộc',
+    description: '+20% tốc độ tích Điểm Phúc Lộc, +0.90× Ký hiệu và +0.50× Mẫu hình. Nút Đỏ: Cộng ngay +25 Điểm Phúc Lộc.',
     redButton: { maxEnergy: 1, effectText: 'Cộng ngay +25 Điểm Phúc Lộc vào Hòm' },
     iconKey: 'censer',
   },
@@ -864,7 +864,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['contraband', 'tycoon'],
-    description: '+2 Huy Hiệu Đen mỗi lượt trúng · +8 Huy Hiệu Đen cuối Hiệp · +1.0× Ký hiệu & +0.65× Pattern',
+    description: '+2 Huy Hiệu Đen mỗi lượt trúng, +8 Huy Hiệu Đen cuối Hiệp, +1.0× Ký hiệu và +0.65× Mẫu hình.',
     iconKey: 'blackflag',
   },
   {
@@ -873,7 +873,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['blessed', 'tribute'],
-    description: '+0.80× Ký hiệu, +0.50× Pattern, +3 trọng số & +1 Giá trị cho Ký hiệu đang Ban Phước · +12% Điểm Phúc Lộc',
+    description: '+0.80× Ký hiệu, +0.50× Mẫu hình, +3 trọng số và +1 giá trị cho Ký hiệu đang Ban Phước. Tăng +12% Điểm Phúc Lộc.',
     iconKey: 'altar',
   },
   {
@@ -882,7 +882,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['doomsday_dice', 'cursed'],
-    description: '+1.00× KH, +0.80× Pat, +1 ô chuyển hóa Xúc Xắc Tận Thế, +16.0 Giá trị & +25% thưởng JACKPOT. Chịu 4% thuế.',
+    description: '+1.00× Ký hiệu, +0.80× Mẫu hình, +1 ô chuyển hóa Xúc Xắc Tận Thế, +16.0 giá trị và +25% thưởng JACKPOT. Chịu thêm 4% thuế.',
     iconKey: 'hellcube',
   },
   {
@@ -891,7 +891,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 13,
     traits: ['doomsday_dice', 'harmony'],
-    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.12× KH, +0.10× Pat & +2.0 Giá trị JACKPOT · Tăng mặt tối thiểu Xúc Xắc Tận Thế (+1)',
+    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.12× Ký hiệu, +0.10× Mẫu hình và +2.0 giá trị JACKPOT. Tăng mặt tối thiểu Xúc Xắc Tận Thế (+1).',
     iconKey: 'cataclysmdie',
   },
 
@@ -902,7 +902,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 17,
     traits: ['geometer', 'fortune'],
-    description: '+2.8× Hệ số Pattern, +22 May Mắn & nhân 1.5× giá trị cơ bản Con Mắt, Khung Viền, JACKPOT',
+    description: '+2.8× Hệ số Mẫu hình, +22 May Mắn và nhân 1.5× giá trị gốc cho Con Mắt, Khung Viền, JACKPOT.',
     iconKey: 'eye',
   },
   {
@@ -911,7 +911,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 17,
     traits: ['gilded', 'cursed'],
-    description: '+12 Giá trị Số 7 Đỏ, tăng mạnh tỉ lệ Số 7 (+15), +2.5× Ký hiệu & +1.2× Pattern',
+    description: '+12 giá trị Số 7 Đỏ, tăng mạnh tỉ lệ ra Số 7 (+15 trọng số), +2.5× Ký hiệu và +1.2× Mẫu hình.',
     iconKey: 'seven',
   },
   {
@@ -920,8 +920,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['orchard', 'alchemist'],
-    description: '+2.2× Ký hiệu, +1.8× Pattern, +20 May Mắn. Nút Đỏ: Mưa Cỏ 4 Lá (+32) & +45 May Mắn suốt Hiệp',
-    redButton: { maxEnergy: 1, effectText: 'Mưa Cỏ 4 Lá (+32) & +45 May Mắn suốt Hiệp' },
+    description: '+2.2× Ký hiệu, +1.8× Mẫu hình và +20 May Mắn. Nút Đỏ: Mưa Cỏ 4 Lá (+32 trọng số) và +45 May Mắn suốt Hiệp.',
+    redButton: { maxEnergy: 1, effectText: 'Mưa Cỏ 4 Lá (+32 trọng số) & +45 May Mắn suốt Hiệp' },
     iconKey: 'goldclover',
   },
   {
@@ -930,7 +930,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 17,
     traits: ['clockwork', 'tycoon'],
-    description: '+2 lượt quay mỗi Hiệp, +1.8× Ký hiệu, +1.2× Pattern & +15% lãi Xu cuối Hiệp (tối đa +50.000$).',
+    description: '+2 lượt quay mỗi Hiệp, +1.8× Ký hiệu, +1.2× Mẫu hình và +15% lãi Xu cuối Hiệp (tối đa +50.000 Xu).',
     iconKey: 'chronometer',
   },
   {
@@ -939,7 +939,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 17,
     traits: ['cursed', 'hex666'],
-    description: '+3.8× Hệ số Ký hiệu & +2.6× Hệ số Pattern. Chịu thêm 8% thuế lượt quay và +1.0% tỉ lệ Số 6.',
+    description: '+3.8× Hệ số Ký hiệu và +2.6× Hệ số Mẫu hình. Đổi lại chịu thêm 8% thuế lượt quay và +1.0% tỉ lệ Số 6.',
     iconKey: 'contract',
   },
   {
@@ -948,7 +948,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['scholar', 'geometer'],
-    description: '+0.28× Ký hiệu & +0.24× Pattern cho mỗi Cấp Độ · Mở thêm +1 ô chứa Bùa vĩnh viễn',
+    description: '+0.28× Ký hiệu và +0.24× Mẫu hình cho mỗi Cấp Độ. Mở thêm +1 ô chứa Bùa vĩnh viễn.',
     iconKey: 'astrolabe',
   },
   {
@@ -957,7 +957,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['ambush', 'harmony'],
-    description: '+2.4× Ký hiệu, +1.8× Pattern · Mỗi lượt trượt cộng +2.0× bùng nổ & hoàn 30% lượt quay. Nút Đỏ cộng ngay +6 chuỗi trượt',
+    description: '+2.4× Ký hiệu và +1.8× Mẫu hình. Mỗi lượt trượt cộng +2.0× chỉ số bùng nổ và 30% hoàn lượt quay. Nút Đỏ: Cộng ngay +6 chuỗi trượt.',
     redButton: { maxEnergy: 1, effectText: 'Cộng ngay +6 chuỗi trượt Phục Kích khổng lồ' },
     iconKey: 'sniper',
   },
@@ -967,7 +967,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['harmony', 'tribute'],
-    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.24× Ký hiệu, +0.20× Pattern & +65% tốc độ tích Điểm Phúc Lộc',
+    description: 'Mỗi Tộc/Hệ kích hoạt cộng +0.24× Ký hiệu và +0.20× Mẫu hình, kèm +65% tốc độ tích Điểm Phúc Lộc.',
     iconKey: 'symphony',
   },
   {
@@ -976,7 +976,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['contraband', 'fortune'],
-    description: '+2 HHĐ/lượt trúng, +2 HHĐ/Pattern ≥4 ô, +8 HHĐ diệt Boss & giảm 12% giá Kho Ngoại Binh · +2.2× KH & +1.5× Pat',
+    description: '+2 Huy Hiệu Đen mỗi lượt trúng, +2 mỗi mẫu hình từ 4 ô trở lên, +8 khi hạ Boss và giảm 12% giá Kho Ngoại Binh. Kèm +2.2× Ký hiệu và +1.5× Mẫu hình.',
     iconKey: 'admiral',
   },
   {
@@ -986,7 +986,7 @@ export const CHARMS: CharmDef[] = [
     cost: 19,
     traits: ['contraband', 'gilded'],
     exclusive: true,
-    description: 'Bùa Cấm độc quyền Kho Ngoại Binh: +2.5× Ký hiệu, +1.8× Pattern, +12 May Mắn, +3 HHĐ/Pattern ≥4 ô & +10 HHĐ diệt Boss',
+    description: 'Bùa cấm độc quyền Kho Ngoại Binh: +2.5× Ký hiệu, +1.8× Mẫu hình, +12 May Mắn, +3 Huy Hiệu Đen mỗi mẫu hình từ 4 ô trở lên và +10 khi hạ Boss.',
     iconKey: 'cannon',
   },
   {
@@ -995,8 +995,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['blessed', 'harmony'],
-    description: '+1.80× Ký hiệu, +1.40× Pattern, +5 trọng số & +3 Giá trị cho Ký hiệu đang Ban Phước. Nút Đỏ: Mưa Ký hiệu Ban Phước (+18) & +35 Luck cả Hiệp',
-    redButton: { maxEnergy: 1, effectText: 'Mưa Ký hiệu Ban Phước (+18) & +35 May Mắn suốt Hiệp' },
+    description: '+1.80× Ký hiệu, +1.40× Mẫu hình, +5 trọng số và +3 giá trị cho Ký hiệu đang Ban Phước. Nút Đỏ: Mưa Ký hiệu Ban Phước (+18 trọng số) và +35 May Mắn cả Hiệp.',
+    redButton: { maxEnergy: 1, effectText: 'Mưa Ký hiệu Ban Phước (+18 trọng số) & +35 May Mắn suốt Hiệp' },
     iconKey: 'halo',
   },
   {
@@ -1005,7 +1005,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['doomsday_dice', 'gilded'],
-    description: '+2.40× KH, +1.90× Pat, +16 Luck, +2 ô chuyển hóa Xúc Xắc Tận Thế, +40.0 Giá trị & +65% thưởng JACKPOT. Nút Đỏ: Ép mọi lượt quay trong Hiệp tung mặt 6 tối đa',
+    description: '+2.40× Ký hiệu, +1.90× Mẫu hình, +16 May Mắn, +2 ô chuyển hóa Xúc Xắc Tận Thế, +40.0 giá trị và +65% thưởng JACKPOT. Nút Đỏ: Ép mọi lượt trong Hiệp tung mặt 6 tối đa.',
     redButton: { maxEnergy: 1, effectText: 'Ép mọi lượt quay trong Hiệp tung Xúc Xắc Tận Thế ra mặt 6 tối đa' },
     iconKey: 'omegadie',
   },
@@ -1017,7 +1017,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['exorcist', 'fortune'],
-    description: 'Kích hoạt Tộc Độc Nhất Thánh Tẩy: Thanh tẩy 55% ô Số 6 & mỗi Số 6 bị chặn tích +0.25× Ký hiệu vĩnh viễn. Kèm +1.5× Ký hiệu & +1.8× Pattern.',
+    description: 'Kích hoạt Tộc Độc Nhất Thánh Tẩy: Thanh tẩy 55% ô Số 6 và mỗi Số 6 bị chặn tích +0.25× Ký hiệu vĩnh viễn. Kèm +1.5× Ký hiệu và +1.8× Mẫu hình.',
     iconKey: 'cross',
   },
   {
@@ -1026,7 +1026,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['archfiend', 'hex666'],
-    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành +180% tiền hiệp & +1 Ticket. Cộng +2% tỉ lệ Số 6 (KH10+), +2.5× Ký hiệu & +1.5× Pattern.',
+    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành thưởng +180% tiền hiệp và +1 Ticket. Cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10, +2.5× Ký hiệu và +1.5× Mẫu hình.',
     iconKey: 'lucifer',
   },
   {
@@ -1035,7 +1035,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['sovereign', 'harmony'],
-    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ ≥ 3 Bùa) · +1.2× Ký hiệu, +1.0× Pattern & nhân 1.35× tổng thưởng cuối',
+    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ 3 Bùa trở lên), +1.2× Ký hiệu, +1.0× Mẫu hình và nhân 1.35× tổng thưởng cuối.',
     iconKey: 'sovereign',
   },
 
@@ -1047,7 +1047,7 @@ export const CHARMS: CharmDef[] = [
     cost: 5,
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (0 ô): Hồi ngay +28 Máu (tối đa bằng Máu tối đa) và tạo ngay +8 Khiên bảo vệ.',
+    description: 'Dùng ngay (không chiếm ô): Hồi +28 Máu (tối đa bằng Máu tối đa) và tạo +8 Khiên bảo vệ.',
     iconKey: 'vitalelixir',
   },
   {
@@ -1057,7 +1057,7 @@ export const CHARMS: CharmDef[] = [
     cost: 9,
     traits: [],
     consumable: true,
-    description: 'Tiêu hao (0 ô): Hồi ngay +50 Máu, tạo ngay +18 Khiên và nhận +12 May Mắn suốt Hiệp hiện tại.',
+    description: 'Dùng ngay (không chiếm ô): Hồi +50 Máu, tạo +18 Khiên và nhận +12 May Mắn suốt Hiệp hiện tại.',
     iconKey: 'bloodbag',
   },
 
@@ -1068,7 +1068,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['aegis', 'orchard'],
-    description: '+5 Khiên mỗi Kỳ hạn · Mỗi 10 Máu hiện tại cộng +0.05× Ký hiệu · +2 trọng số Cỏ 4 Lá.',
+    description: '+5 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.05× Ký hiệu. Tăng +2 trọng số Cỏ 4 Lá.',
     iconKey: 'ironbuckler',
   },
   {
@@ -1077,7 +1077,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['aegis', 'clockwork'],
-    description: '+10 Máu tối đa · +4 Khiên mỗi Kỳ hạn · Mỗi 10 Máu hiện tại cộng +0.04× Pattern · +0.20× Pattern gốc.',
+    description: '+10 Máu tối đa và +4 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.04× Mẫu hình, kèm +0.20× Mẫu hình gốc.',
     iconKey: 'vitaltalisman',
   },
   {
@@ -1086,7 +1086,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['aegis', 'geometer'],
-    description: '+8 Khiên/Kỳ hạn & +3 Khiên cuối Hiệp · Mỗi 10 Máu hiện tại cộng +0.09× Pattern · Nút Đỏ: Tạo ngay +14 Khiên.',
+    description: '+8 Khiên mỗi Kỳ hạn và +3 Khiên cuối Hiệp. Mỗi 10 Máu hiện tại cộng +0.09× Mẫu hình. Nút Đỏ: Tạo ngay +14 Khiên.',
     redButton: { maxEnergy: 2, effectText: 'Tạo ngay +14 Khiên hấp thụ sát thương' },
     iconKey: 'bastionplate',
   },
@@ -1096,7 +1096,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 6,
     traits: ['aegis', 'tycoon'],
-    description: '+12 Máu tối đa · +6 Khiên/Kỳ hạn · Mỗi 10 Máu hiện tại cộng +0.08× Ký hiệu · Lãi +4% Xu cuối Hiệp.',
+    description: '+12 Máu tối đa và +6 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.08× Ký hiệu. Lãi +4% Xu cuối Hiệp.',
     iconKey: 'aegiscoin',
   },
   {
@@ -1105,7 +1105,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['aegis', 'blessed'],
-    description: '+15 Máu tối đa · +12 Khiên/Kỳ hạn & +4 Khiên/Hiệp · Mỗi 10 Máu hiện tại cộng +0.16× Ký hiệu · +3 trọng số Ký hiệu Ban Phước.',
+    description: '+15 Máu tối đa, +12 Khiên mỗi Kỳ hạn và +4 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.16× Ký hiệu. Tăng +3 trọng số Ký hiệu Ban Phước.',
     iconKey: 'sanctuarybell',
   },
   {
@@ -1114,7 +1114,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['aegis', 'alchemist'],
-    description: '+10 Khiên/Kỳ hạn · Mỗi 10 Máu hiện tại cộng +0.16× Pattern · +0.28× Ký hiệu mỗi Lõi Công Nghệ · Nút Đỏ: Hồi +8 Máu & +16 Khiên.',
+    description: '+10 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.16× Mẫu hình và +0.28× Ký hiệu mỗi Lõi Công Nghệ. Nút Đỏ: Hồi +8 Máu và +16 Khiên.',
     redButton: { maxEnergy: 2, effectText: 'Hồi ngay +8 Máu & tạo +16 Khiên bảo vệ' },
     iconKey: 'aegisprism',
   },
@@ -1124,7 +1124,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['aegis', 'gilded'],
-    description: '+25 Máu tối đa · +18 Khiên/Kỳ & +6 Khiên/Hiệp · Mỗi 10 Máu hiện tại cộng +0.28× Ký hiệu & +0.22× Pattern · +5 Giá trị Kim Cương & Số 7.',
+    description: '+25 Máu tối đa, +18 Khiên mỗi Kỳ hạn và +6 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.28× Ký hiệu, +0.22× Mẫu hình và +5 giá trị Kim Cương, Số 7.',
     iconKey: 'fortressheart',
   },
   {
@@ -1134,7 +1134,7 @@ export const CHARMS: CharmDef[] = [
     cost: 8,
     hpCost: 10,
     traits: ['aegis', 'harmony'],
-    description: 'Giá kết hợp Ticket + Máu · +20 Máu tối đa · +20 Khiên/Kỳ hạn · Mỗi Tộc kích hoạt cộng +3 Khiên/Kỳ & +0.16× KH · +0.24× Pat mỗi 10 Máu hiện tại.',
+    description: 'Mua bằng Ticket và Máu. +20 Máu tối đa và +20 Khiên mỗi Kỳ hạn. Mỗi Tộc kích hoạt cộng +3 Khiên/Kỳ và +0.16× Ký hiệu. Mỗi 10 Máu hiện tại cộng +0.24× Mẫu hình.',
     iconKey: 'citadelsigil',
   },
   {
@@ -1143,7 +1143,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['aegis', 'tribute'],
-    description: '+35 Máu tối đa · +30 Khiên/Kỳ & +10 Khiên/Hiệp · Mỗi 10 Máu hiện tại cộng +0.48× KH & +0.38× Pat · +0.08× KH mỗi điểm Khiên đang có · Nút Đỏ: +35 Khiên & hồi +15 Máu.',
+    description: '+35 Máu tối đa, +30 Khiên mỗi Kỳ hạn và +10 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.48× Ký hiệu và +0.38× Mẫu hình; mỗi điểm Khiên đang có cộng +0.08× Ký hiệu. Nút Đỏ: +35 Khiên và hồi +15 Máu.',
     redButton: { maxEnergy: 1, effectText: 'Tạo ngay +35 Khiên & hồi +15 Máu tức thì' },
     iconKey: 'celestialbulwark',
   },
@@ -1156,7 +1156,7 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 8,
     traits: ['bloodfury', 'ambush'],
-    description: 'Mua hoàn toàn bằng Máu · Mỗi 10 Máu đã mất cộng +0.12× Ký hiệu & +0.09× Pattern · +4 May Mắn.',
+    description: 'Mua hoàn toàn bằng Máu. Mỗi 10 Máu đã mất cộng +0.12× Ký hiệu và +0.09× Mẫu hình, kèm +4 May Mắn.',
     iconKey: 'thornband',
   },
   {
@@ -1166,7 +1166,7 @@ export const CHARMS: CharmDef[] = [
     cost: 2,
     hpCost: 6,
     traits: ['bloodfury', 'fortune'],
-    description: 'Giá kết hợp Ticket + Máu · Mỗi 10 Máu đã mất cộng +0.11× Ký hiệu · +6 May Mắn · +0.20× Pattern.',
+    description: 'Mua bằng Ticket và Máu. Mỗi 10 Máu đã mất cộng +0.11× Ký hiệu, kèm +6 May Mắn và +0.20× Mẫu hình.',
     iconKey: 'bloodshard',
   },
   {
@@ -1176,8 +1176,8 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 12,
     traits: ['bloodfury', 'hex666'],
-    description: 'Mua bằng Máu · Mỗi 10 Máu đã mất cộng +0.22× Ký hiệu & +0.17× Pattern · Giảm 18% mất tiền 6-6-6 · Nút Đỏ: Hiến 6 Máu nhận +1.5× KH & +18 Luck cả Hiệp.',
-    redButton: { maxEnergy: 2, effectText: 'Hiến 6 Máu nhận +1.5× Ký hiệu & +18 Luck suốt Hiệp' },
+    description: 'Mua bằng Máu. Mỗi 10 Máu đã mất cộng +0.22× Ký hiệu và +0.17× Mẫu hình, giảm 18% mất tiền 6-6-6. Nút Đỏ: Hiến 6 Máu nhận +1.5× Ký hiệu và +18 May Mắn cả Hiệp.',
+    redButton: { maxEnergy: 2, effectText: 'Hiến 6 Máu nhận +1.5× Ký hiệu & +18 May Mắn suốt Hiệp' },
     iconKey: 'crimsonfang',
   },
   {
@@ -1187,7 +1187,7 @@ export const CHARMS: CharmDef[] = [
     cost: 3,
     hpCost: 8,
     traits: ['bloodfury', 'scholar'],
-    description: 'Giá kết hợp Ticket + Máu · Mỗi 10 Máu đã mất cộng +0.20× Pattern · +0.10× Ký hiệu mỗi Cấp Độ · +2 XP mỗi Kỳ hạn.',
+    description: 'Mua bằng Ticket và Máu. Mỗi 10 Máu đã mất cộng +0.20× Mẫu hình. Kèm +0.10× Ký hiệu mỗi Cấp Độ và +2 XP mỗi Kỳ hạn.',
     iconKey: 'scarletquill',
   },
   {
@@ -1197,7 +1197,7 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 16,
     traits: ['bloodfury', 'doomsday_dice'],
-    description: 'Mua bằng Máu · Mỗi 10 Máu đã mất cộng +0.36× Ký hiệu & +0.28× Pattern · +12.0 Giá trị JACKPOT · +1 ô chuyển hóa Xúc Xắc Tận Thế khi Máu ≤ 65%.',
+    description: 'Mua bằng Máu. Mỗi 10 Máu đã mất cộng +0.36× Ký hiệu và +0.28× Mẫu hình. Cộng +12.0 giá trị JACKPOT và +1 ô chuyển hóa Xúc Xắc Tận Thế khi Máu từ 65% trở xuống.',
     iconKey: 'martyrdice',
   },
   {
@@ -1207,7 +1207,7 @@ export const CHARMS: CharmDef[] = [
     cost: 5,
     hpCost: 10,
     traits: ['bloodfury', 'contraband'],
-    description: 'Giá kết hợp Ticket + Máu · Mỗi 10 Máu đã mất cộng +0.34× Ký hiệu & +0.26× Pattern · +2 HHĐ mỗi lượt trúng · +6 HHĐ cuối Hiệp.',
+    description: 'Mua bằng Ticket và Máu. Mỗi 10 Máu đã mất cộng +0.34× Ký hiệu và +0.26× Mẫu hình. Nhận +2 Huy Hiệu Đen mỗi lượt trúng và +6 cuối Hiệp.',
     iconKey: 'crimsonblade',
   },
   {
@@ -1217,7 +1217,7 @@ export const CHARMS: CharmDef[] = [
     cost: 6,
     hpCost: 12,
     traits: ['bloodfury', 'cursed'],
-    description: 'Mở rộng +1 Ô Bùa vĩnh viễn · Giảm -25 Máu Tối Đa · +1.80× Ký hiệu, +1.40× Pattern & mỗi 10 Máu đã mất cộng thêm +0.46× Ký hiệu.',
+    description: 'Mở thêm +1 Ô Bùa vĩnh viễn nhưng giảm -25 Máu tối đa. Cộng +1.80× Ký hiệu, +1.40× Mẫu hình và mỗi 10 Máu đã mất cộng thêm +0.46× Ký hiệu.',
     iconKey: 'soulsocket',
   },
   {
@@ -1227,7 +1227,7 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 22,
     traits: ['bloodfury', 'aegis'],
-    description: 'Mua bằng Máu · +20 Khiên/Kỳ hạn · Mỗi 10 Máu đã mất cộng +0.42× KH & mỗi 10 Máu hiện tại cộng +0.24× Pattern · Nút Đỏ: Hiến 10 Máu tạo ngay +32 Khiên & +2.8× KH cả Hiệp.',
+    description: 'Mua bằng Máu. +20 Khiên mỗi Kỳ hạn. Mỗi 10 Máu đã mất cộng +0.42× Ký hiệu và mỗi 10 Máu hiện tại cộng +0.24× Mẫu hình. Nút Đỏ: Hiến 10 Máu tạo ngay +32 Khiên và +2.8× Ký hiệu cả Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Hiến 10 Máu tạo +32 Khiên & +2.8× Ký hiệu cả Hiệp' },
     iconKey: 'bloodchalice',
   },
@@ -1238,7 +1238,7 @@ export const CHARMS: CharmDef[] = [
     cost: 10,
     hpCost: 20,
     traits: ['bloodfury', 'cursed'],
-    description: 'Giá kết hợp Ticket + Máu · +3.00× KH, +2.40× Pat · Mỗi 10 Máu đã mất cộng +0.85× KH & +0.68× Pat · Khi Máu ≤ 50% nhân ×1.38 tổng thưởng cuối · Nút Đỏ: Hiến 12 Máu nhận +3 lượt quay & +45 Luck cả Hiệp.',
+    description: 'Mua bằng Ticket và Máu. +3.00× Ký hiệu và +2.40× Mẫu hình. Mỗi 10 Máu đã mất cộng +0.85× Ký hiệu và +0.68× Mẫu hình; khi Máu từ 50% trở xuống nhân ×1.38 tổng thưởng cuối. Nút Đỏ: Hiến 12 Máu nhận +3 lượt quay và +45 May Mắn cả Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Hiến 12 Máu nhận ngay +3 lượt quay & +45 May Mắn cả Hiệp' },
     iconKey: 'crimsonheart',
   },
@@ -1250,7 +1250,7 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 10,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã Đơn Hệ · Mua bằng 10 Máu · +0.65× Ký hiệu, +0.85× Pattern · +1.0 giá trị Góc L-3 & +1.6 giá trị Chữ L-4.',
+    description: 'Chiến Mã đơn hệ mua bằng 10 Máu. Cộng +0.65× Ký hiệu, +0.85× Mẫu hình, +1.0 giá trị Góc L-3 và +1.6 giá trị Chữ L-4.',
     iconKey: 'horse_pestilence',
   },
   {
@@ -1260,8 +1260,8 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 20,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã Đơn Hệ · Mua bằng 20 Máu · +2.40× Ký hiệu, +2.80× Pattern · +2.8 giá trị Chữ L-4 & +6.5 giá trị Đại Chữ L-5 · +1 lượt quay/Hiệp · Nút Đỏ: Hiến 8 Máu nhận +3.5× Pattern & +25 Luck cả Hiệp.',
-    redButton: { maxEnergy: 1, effectText: 'Hiến 8 Máu nhận ngay +3.5× Pattern & +25 May Mắn suốt Hiệp' },
+    description: 'Chiến Mã đơn hệ mua bằng 20 Máu. Cộng +2.40× Ký hiệu, +2.80× Mẫu hình, +2.8 giá trị Chữ L-4, +6.5 giá trị Đại Chữ L-5 và +1 lượt quay mỗi Hiệp. Nút Đỏ: Hiến 8 Máu nhận +3.5× Mẫu hình và +25 May Mắn cả Hiệp.',
+    redButton: { maxEnergy: 1, effectText: 'Hiến 8 Máu nhận ngay +3.5× Mẫu hình & +25 May Mắn suốt Hiệp' },
     iconKey: 'horse_war',
   },
   {
@@ -1271,11 +1271,47 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 30,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã Đơn Hệ · Mua bằng 30 Máu · +5.80× Ký hiệu, +6.80× Pattern · +6.5 giá trị Chữ L-4 & +15.0 giá trị Đại Chữ L-5 · Nhân ×1.45 tổng thưởng cuối khi trúng ≥ 2 Mẫu Hình Chữ L trong lượt · Nút Đỏ: Hiến 12 Máu nhận +2 lượt & +6.0× Ký hiệu cả Hiệp.',
+    description: 'Chiến Mã đơn hệ mua bằng 30 Máu. Cộng +5.80× Ký hiệu, +6.80× Mẫu hình, +6.5 giá trị Chữ L-4 và +15.0 giá trị Đại Chữ L-5. Nhân ×1.45 tổng thưởng cuối khi trúng từ 2 mẫu Chữ L trong lượt. Nút Đỏ: Hiến 12 Máu nhận +2 lượt quay và +6.0× Ký hiệu cả Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Hiến 12 Máu nhận ngay +2 lượt quay & +6.0× Ký hiệu suốt Hiệp' },
     iconKey: 'horse_famine',
   },
+  // ============ LUYỆN THÚ (BEAST TAMER — 3 THẦN THÚ THƯỜNG, 10 TICKET, CHỈ SỞ HỮU 1) ============
+  {
+    id: 'beast_deer',
+    name: 'Hươu Con',
+    rarity: 'common',
+    cost: 10,
+    traits: ['beast_tamer'],
+    isBeast: true,
+    description:
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +1 XP mỗi ô. Đạt Cấp 10 sẽ tự tiến hóa.',
+    iconKey: 'beast_deer',
+  },
+  {
+    id: 'beast_cat',
+    name: 'Mèo Máy',
+    rarity: 'common',
+    cost: 10,
+    traits: ['beast_tamer'],
+    isBeast: true,
+    description:
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương Báu và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +2 XP mỗi ô. Đạt Cấp 10 sẽ tự tiến hóa.',
+    iconKey: 'beast_cat',
+  },
+  {
+    id: 'beast_dragon',
+    name: 'Rồng Con',
+    rarity: 'common',
+    cost: 10,
+    traits: ['beast_tamer'],
+    isBeast: true,
+    description:
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu, tăng sức mạnh và nhận +4 XP mỗi ô. Đạt Cấp 10 chọn 1 trong 3 dạng rồng để tiến hóa.',
+    iconKey: 'beast_dragon',
+  },
 ];
+
+export const BEAST_CHARM_IDS = ['beast_deer', 'beast_cat', 'beast_dragon'] as const;
 
 export const CHARM_MAP: Record<string, CharmDef> = Object.fromEntries(
   CHARMS.map((charm) => [charm.id, charm])

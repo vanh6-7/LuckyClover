@@ -21,6 +21,7 @@ export function getEffectMusicCategory(traitId?: TraitId): EffectMusicCategory {
       return 'celestial';
     case 'orchard':
     case 'harmony':
+    case 'beast_tamer':
       return 'nature';
     case 'gilded':
     case 'tycoon':
@@ -593,7 +594,58 @@ class VaultAudioEngine {
         });
         break;
       }
+      case 'beast_tamer': {
+        // Playful primal chirp + ascending wild spirit chord
+        this.playTone(392, 0.14, 'triangle', 0.2, 0, 587.33);
+        [440, 554.37, 659.25, 880, 1108.73].forEach((n, i) => {
+          this.playTone(n, 0.34, 'triangle', 0.17, 0.06 + i * 0.05, undefined, 0.45);
+        });
+        break;
+      }
     }
+  }
+
+  /** Sharp synchronized teeth-chomp SFX (primary slam + second nibble) when symbols get bitten */
+  public playBeastBite(
+    eatenCount: number = 1,
+    staggerMs: number = 50,
+    secondNibbleOffsetMs: number = 140
+  ) {
+    this.duckBgm(950);
+    const bites = Math.max(1, Math.min(4, eatenCount));
+    const nibbleSec = Math.max(0.07, secondNibbleOffsetMs / 1000);
+    for (let i = 0; i < bites; i++) {
+      const delay = (i * staggerMs) / 1000;
+      // Primary jaw slam thud + loud enamel crunch
+      this.playTone(185 - i * 8, 0.095, 'triangle', 0.4, delay, 62);
+      this.playNoiseBurst(0.07, 0.46, delay, 2400, 'bandpass');
+      this.playNoiseBurst(0.042, 0.36, delay + 0.008, 4600, 'highpass');
+      this.playTone(560 + i * 24, 0.055, 'sawtooth', 0.24, delay, 155);
+      // Secondary crisp nibble crunch (synced to 2nd jaw clamp)
+      if (i < 2) {
+        const d2 = delay + nibbleSec;
+        this.playTone(230, 0.065, 'triangle', 0.28, d2, 85);
+        this.playNoiseBurst(0.05, 0.34, d2, 2800, 'bandpass');
+        this.playNoiseBurst(0.03, 0.26, d2 + 0.006, 5000, 'highpass');
+      }
+    }
+  }
+
+  /** Satisfying gulp + bright XP chime when bitten symbols reach the Thần Thú */
+  public playBeastChomp() {
+    this.duckBgm(520);
+    this.playNoiseBurst(0.06, 0.26, 0, 1850, 'bandpass');
+    this.playTone(360, 0.1, 'triangle', 0.26, 0, 580);
+    this.playTone(659.25, 0.13, 'sine', 0.22, 0.05, 987.77);
+  }
+
+  /** Radiant evolution fanfare when a Thần Thú reaches Lv.10 and evolves */
+  public playBeastEvolve() {
+    this.duckBgm(1100);
+    [392, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((n, i) => {
+      this.playTone(n, 0.36, 'triangle', 0.18, i * 0.065);
+      this.playTone(n * 1.5, 0.24, 'sine', 0.09, 0.02 + i * 0.065);
+    });
   }
 
   public playShieldGain() {

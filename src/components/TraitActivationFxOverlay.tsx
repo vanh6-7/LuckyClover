@@ -1003,6 +1003,32 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
           }
           break;
         }
+        case 'beast_tamer': {
+          rings.push({
+            x: vw * 0.5,
+            y: vh * 0.48,
+            radius: 22,
+            maxRadius: 460,
+            life: 0,
+            maxLife: 0.85,
+            color: '#A3E635',
+            shape: 'circle',
+          });
+          for (let i = 0; i < count + 8; i++) {
+            const angle = (Math.PI * 2 * i) / (count + 8);
+            const speed = 260 + Math.random() * 360;
+            pushParticle(i % 3 === 0 ? 'clover' : i % 3 === 1 ? 'spark' : 'halo', {
+              x: vw * 0.5,
+              y: vh * 0.48,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 120,
+              gravity: 420,
+              color: i % 3 === 0 ? '#A3E635' : i % 3 === 1 ? '#FACC15' : '#4ADE80',
+              size: 24 + Math.random() * 12,
+            });
+          }
+          break;
+        }
       }
 
       if (list.length > 220) {
