@@ -96,8 +96,10 @@ import {
   rollSingleReplacementAugment,
 } from './engine/slotEngine';
 import {
+  ActiveBeastSkillFx,
   AugmentDef,
   BeastId,
+  BeastSkillKind,
   BeastState,
   BestRunRecord,
   BlackMarketBuffs,
@@ -301,10 +303,13 @@ export default function App() {
   }>({ seq: 0, xp: 0, accentHex: '#A3E635' });
   const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
   const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
+  const [beastSkillFx, setBeastSkillFx] = useState<ActiveBeastSkillFx | null>(null);
 
   const isWaitingToScore =
     !isSpinning &&
     (spinFxStage === 'beast_eating' ||
+      spinFxStage === 'beast_skill_charge' ||
+      spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
       spinFxStage === 'scoring');
@@ -1131,6 +1136,7 @@ export default function App() {
     setShakeMachine(false);
     setBeastFlightFx(null);
     setBeastFeedingFlightActive(false);
+    setBeastSkillFx(null);
 
     const nextSpinsRemaining = spinsLeft - 1;
     setSpinsLeft(nextSpinsRemaining);
@@ -1868,9 +1874,9 @@ export default function App() {
         }, maxSteps * stepMs + 140);
       };
 
-      const runPreStepsAndScoring = () => {
+      const runPreStepsAndScoring = (startingGrid: SymbolId[][]) => {
         if (preSteps.length > 0) {
-          setGrid(preGrid);
+          setGrid(startingGrid);
           const beatMs = fastMode ? 420 : 1000;
           const chargeMs = fastMode ? 90 : 180;
 
@@ -1883,7 +1889,7 @@ export default function App() {
             ? settledGrid.map((rowArr, r) =>
                 rowArr.map((sym, c) =>
                   result.doomsdayConvertedCells?.some((dc) => dc.row === r && dc.col === c)
-                    ? preGrid[r][c]
+                    ? startingGrid[r][c]
                     : sym
                 )
               )
@@ -1922,8 +1928,187 @@ export default function App() {
         }
       };
 
-      // Phase 1: Thần Thú ăn ký hiệu lẻ TRƯỚC KHI tính điểm & kích hoạt Mẫu Hình
+      // Phase 1.5: Evolved Divine Beast Signature Skill Animations (charge -> morph/resolve BEFORE scoring!)
+      type BeastSkillStep = {
+        kind: BeastSkillKind;
+        headline: string;
+        subline: string;
+        accentHex: string;
+        targetCells: PatternCoord[];
+        applyMorphOnResolve?: (cur: SymbolId[][]) => SymbolId[][];
+        applyFrozenOnResolve?: boolean;
+      };
+
+      const beastSkillQueue: BeastSkillStep[] = [];
+      if (beastEv) {
+        if (beastEv.fireBlazingCells.length > 0) {
+          const fireCells = beastEv.fireBlazingCells;
+          beastSkillQueue.push({
+            kind: 'fire_scorch',
+            headline: 'HỎA NGỤC THIÊU ĐỐT',
+            subline: `Thiêu cháy ${fireCells.length} ô hóa Số 7 Đỏ (+55% giá trị/ô)${
+              beastEv.fireHpBurned > 0 ? ` · -${beastEv.fireHpBurned} Máu` : ''
+            }`,
+            accentHex: '#FB7185',
+            targetCells: fireCells,
+            applyMorphOnResolve: (cur) => {
+              const next = cur.map((r) => [...r]);
+              for (const cell of fireCells) {
+                next[cell.row][cell.col] = 'seven';
+              }
+              return next;
+            },
+          });
+        }
+        if (beastEv.waterMorphCells.length > 0) {
+          const morphCells = beastEv.waterMorphCells;
+          beastSkillQueue.push({
+            kind: 'water_morph',
+            headline: 'THỦY LƯU TẨY UẾ',
+            subline: `Rửa trôi ${morphCells.length} ô Số 6 thành ký hiệu kế bên`,
+            accentHex: '#38BDF8',
+            targetCells: morphCells,
+            applyMorphOnResolve: (cur) => {
+              const next = cur.map((r) => [...r]);
+              for (const cell of morphCells) {
+                next[cell.row][cell.col] = settledGrid[cell.row][cell.col];
+              }
+              return next;
+            },
+          });
+        }
+        if (beastEv.iceFrozenCells.length > 0) {
+          beastSkillQueue.push({
+            kind: 'ice_freeze',
+            headline: 'HÀN BĂNG PHONG ẤN',
+            subline: `Đóng băng ${beastEv.iceFrozenCells.length} ô ${
+              beastEv.iceTargetSymbol ? SYMBOLS[beastEv.iceTargetSymbol].shortName : ''
+            } sang lượt quay kế tiếp`,
+            accentHex: '#67E8F9',
+            targetCells: beastEv.iceFrozenCells.map((c) => ({ row: c.row, col: c.col })),
+            applyFrozenOnResolve: true,
+          });
+        }
+        if (
+          beastEv.deerHealedHp > 0 ||
+          beastEv.deerShieldGained > 0 ||
+          beastEv.deerCloverBonusGained > 0
+        ) {
+          const deerParts: string[] = [];
+          if (beastEv.deerHealedHp > 0) deerParts.push(`+${beastEv.deerHealedHp} Máu`);
+          if (beastEv.deerShieldGained > 0) deerParts.push(`+${beastEv.deerShieldGained} Khiên`);
+          if (beastEv.deerCloverBonusGained > 0) {
+            deerParts.push(`+${beastEv.deerCloverBonusGained} Giá trị Cỏ 4 Lá`);
+          }
+          beastSkillQueue.push({
+            kind: 'deer_blessing',
+            headline: 'THÁNH LỘC BAN PHƯỚC',
+            subline: deerParts.join(' · '),
+            accentHex: '#34D399',
+            targetCells: beastEv.eatenCells,
+          });
+        }
+        if (
+          beastEv.catTicketsGained > 0 ||
+          beastEv.catTributeGained > 0 ||
+          beastEv.catBlackCoinsGained > 0
+        ) {
+          const catParts: string[] = [];
+          if (beastEv.catTicketsGained > 0) catParts.push(`+${beastEv.catTicketsGained} Ticket`);
+          if (beastEv.catTributeGained > 0) catParts.push(`+${beastEv.catTributeGained} Phúc Lộc`);
+          if (beastEv.catBlackCoinsGained > 0) {
+            catParts.push(`+${beastEv.catBlackCoinsGained} HHĐ`);
+          }
+          beastSkillQueue.push({
+            kind: 'cat_fortune',
+            headline: 'CHIÊU TÀI PHÁT LỘC',
+            subline: catParts.join(' · '),
+            accentHex: '#FACC15',
+            targetCells: beastEv.eatenCells,
+          });
+        }
+        if (beastEv.tidalPoolReleased > 0) {
+          beastSkillQueue.push({
+            kind: 'water_tidal_release',
+            headline: 'PHÓNG THÍCH BỂ THỦY TRIỀU',
+            subline: `Nhân ×${beastEv.tidalReleaseMultiplier.toFixed(2)} → +${formatMoney(
+              beastEv.tidalPoolReleased
+            )} Φ`,
+            accentHex: '#38BDF8',
+            targetCells: [],
+          });
+        }
+      }
+
+      const runBeastSkillsThenPreSteps = () => {
+        if (beastSkillQueue.length === 0 || !beastEv) {
+          setBeastSkillFx(null);
+          runPreStepsAndScoring(preGrid);
+          return;
+        }
+
+        const chargeMs = fastMode ? 240 : 480;
+        const resolveMs = fastMode ? 210 : 380;
+        const stepTotalMs = chargeMs + resolveMs;
+        let workingGrid = preGrid.map((rowArr) => [...rowArr]);
+
+        beastSkillQueue.forEach((step, idx) => {
+          const startAt = idx * stepTotalMs;
+          const runCharge = () => {
+            setSpinFxStage('beast_skill_charge');
+            setBeastSkillFx((prev) => ({
+              seq: (prev?.seq ?? 0) + 1,
+              kind: step.kind,
+              phase: 'charge',
+              beastName: beastEv.beastDisplayName,
+              headline: step.headline,
+              subline: step.subline,
+              accentHex: step.accentHex,
+              targetCells: step.targetCells,
+            }));
+            audioEngine.playBeastSkill(step.kind);
+          };
+
+          if (startAt === 0) {
+            runCharge();
+          } else {
+            scheduleTimer(runCharge, startAt);
+          }
+
+          if (step.applyMorphOnResolve) {
+            workingGrid = step.applyMorphOnResolve(workingGrid);
+          }
+          const resolvedGridSnapshot = workingGrid.map((rowArr) => [...rowArr]);
+
+          scheduleTimer(() => {
+            if (step.applyMorphOnResolve) {
+              setGrid(resolvedGridSnapshot);
+            }
+            if (step.applyFrozenOnResolve) {
+              setFrozenCells(beastEv.iceFrozenCells);
+            }
+            setSpinFxStage('beast_skill_resolve');
+            setBeastSkillFx((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    phase: 'resolve',
+                  }
+                : null
+            );
+          }, startAt + chargeMs);
+        });
+
+        const finalPostSkillGrid = workingGrid.map((rowArr) => [...rowArr]);
+        scheduleTimer(() => {
+          setBeastSkillFx(null);
+          runPreStepsAndScoring(finalPostSkillGrid);
+        }, beastSkillQueue.length * stepTotalMs);
+      };
+
+      // Phase 1: Thần Thú ăn ký hiệu lẻ TRƯỚC KHI thi triển chiêu thức & tính điểm
       if (beastEv && beastEv.eatenCount > 0) {
+        const beastWasEvolved = Boolean(beastState.evolved);
         const flightItems = beastEv.eatenCells.map((cell, i) => ({
           row: cell.row,
           col: cell.col,
@@ -1941,11 +2126,7 @@ export default function App() {
         }));
 
         scheduleTimer(() => {
-          audioEngine.playBeastBite(
-            flightItems.length,
-            timings.staggerMs,
-            timings.secondNibbleOffsetMs
-          );
+          audioEngine.playBeastBite(beastWasEvolved);
         }, timings.biteDelayMs);
 
         scheduleTimer(() => {
@@ -1957,7 +2138,7 @@ export default function App() {
             xp: beastEv.xpGained,
             accentHex: beastEv.accentHex,
           }));
-          audioEngine.playBeastChomp();
+          audioEngine.playBeastChomp(beastWasEvolved);
           if (beastEv.justEvolved) {
             audioEngine.playBeastEvolve();
           }
@@ -1966,10 +2147,10 @@ export default function App() {
         scheduleTimer(() => {
           setBeastFeedingFlightActive(false);
           setBeastFlightFx(null);
-          runPreStepsAndScoring();
+          runBeastSkillsThenPreSteps();
         }, timings.totalPhaseMs);
       } else {
-        runPreStepsAndScoring();
+        runBeastSkillsThenPreSteps();
       }
     }, settleTotalMs);
   }, [
@@ -3775,6 +3956,7 @@ export default function App() {
           <EncyclopediaModal
             initialTab={encyclopediaTab}
             discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+            discoveredBeastEvolutions={achievementSave.stats.beastFormsEvolved}
             encounteredAugmentIds={achievementSave.stats.encounteredAugmentIds}
             encounteredBossIds={achievementSave.stats.encounteredBossIds}
             awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
@@ -4200,6 +4382,7 @@ export default function App() {
             beastState={beastState}
             frozenCells={frozenCells}
             beastFeedingFlightActive={beastFeedingFlightActive}
+            beastSkillFx={beastSkillFx}
           />
         </div>
 
@@ -4282,6 +4465,7 @@ export default function App() {
           ownedCharmIds={ownedCharmIds}
           ownedAugmentIds={augmentIds}
           discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
+          discoveredBeastEvolutions={achievementSave.stats.beastFormsEvolved}
           encounteredAugmentIds={achievementSave.stats.encounteredAugmentIds}
           encounteredBossIds={achievementSave.stats.encounteredBossIds}
           awakenedDeityIds={achievementSave.stats.awakenedDeityIds}

@@ -1,4 +1,4 @@
-import { CoreSymbolId, Rarity, TraitId } from '../types/game';
+import { BeastSkillKind, CoreSymbolId, Rarity, TraitId } from '../types/game';
 
 const BGM_PATH = '/assets/aistudio/Neon_Pixel_Arcade_2a6bc507.mp3';
 const JACKPOT_SFX_PATH =
@@ -605,38 +605,107 @@ class VaultAudioEngine {
     }
   }
 
-  /** Sharp synchronized teeth-chomp SFX (primary slam + second nibble) when symbols get bitten */
-  public playBeastBite(
-    eatenCount: number = 1,
-    staggerMs: number = 50,
-    secondNibbleOffsetMs: number = 140
-  ) {
-    this.duckBgm(950);
-    const bites = Math.max(1, Math.min(4, eatenCount));
-    const nibbleSec = Math.max(0.07, secondNibbleOffsetMs / 1000);
-    for (let i = 0; i < bites; i++) {
-      const delay = (i * staggerMs) / 1000;
-      // Primary jaw slam thud + loud enamel crunch
-      this.playTone(185 - i * 8, 0.095, 'triangle', 0.4, delay, 62);
-      this.playNoiseBurst(0.07, 0.46, delay, 2400, 'bandpass');
-      this.playNoiseBurst(0.042, 0.36, delay + 0.008, 4600, 'highpass');
-      this.playTone(560 + i * 24, 0.055, 'sawtooth', 0.24, delay, 155);
-      // Secondary crisp nibble crunch (synced to 2nd jaw clamp)
-      if (i < 2) {
-        const d2 = delay + nibbleSec;
-        this.playTone(230, 0.065, 'triangle', 0.28, d2, 85);
-        this.playNoiseBurst(0.05, 0.34, d2, 2800, 'bandpass');
-        this.playNoiseBurst(0.03, 0.26, d2 + 0.006, 5000, 'highpass');
-      }
+  /**
+   * Single unified eating SFX per spin (never stacks/repeats even when eating multiple cells).
+   * - Baby (evolved=false): Adorable bouncy "nom-pop!" with tiny playful squeak.
+   * - Evolved (evolved=true): Terrifying monstrous jaw-slam, abyssal growl & bone crunch.
+   */
+  public playBeastBite(evolved: boolean = false) {
+    if (!evolved) {
+      // Cute baby nibble: bubbly upward "mlem-nom!" + soft crispy puff + happy little chirp
+      this.duckBgm(520);
+      this.playTone(420, 0.08, 'sine', 0.24, 0, 720, 0.25);
+      this.playNoiseBurst(0.032, 0.14, 0.018, 3600, 'highpass');
+      this.playTone(620, 0.075, 'triangle', 0.2, 0.055, 920, 0.3);
+      this.playTone(987.77, 0.11, 'sine', 0.19, 0.095, 1318.51, 0.35);
+      return;
     }
+
+    // Terrifying evolved devour: sub-bass predatory slam + monstrous growl + brutal crunch + tritone screech
+    this.duckBgm(1050);
+    // Heavy predatory jaw slam
+    this.playTone(98, 0.26, 'sawtooth', 0.36, 0, 32, 0.35);
+    this.playTone(64, 0.38, 'sawtooth', 0.3, 0.01, 38, 0.5);
+    this.playTone(71, 0.36, 'triangle', 0.28, 0.015, 43, 0.5);
+    // Bone-shattering enamel crunch
+    this.playNoiseBurst(0.12, 0.44, 0.008, 1500, 'bandpass');
+    this.playNoiseBurst(0.06, 0.34, 0.014, 3400, 'highpass');
+    // Low monstrous roar rumble tail
+    this.playNoiseBurst(0.32, 0.28, 0.04, 280, 'lowpass');
+    // Eerie dissonant horror tritone drop
+    this.playTone(311.13, 0.28, 'sawtooth', 0.18, 0.03, 138.59, 0.45);
   }
 
-  /** Satisfying gulp + bright XP chime when bitten symbols reach the Thần Thú */
-  public playBeastChomp() {
-    this.duckBgm(520);
-    this.playNoiseBurst(0.06, 0.26, 0, 1850, 'bandpass');
-    this.playTone(360, 0.1, 'triangle', 0.26, 0, 580);
-    this.playTone(659.25, 0.13, 'sine', 0.22, 0.05, 987.77);
+  /** Subtle XP absorption shimmer when eaten orbs arrive at the Beast card (never replays bite) */
+  public playBeastChomp(evolved: boolean = false) {
+    if (!evolved) {
+      // Gentle cute twinkling XP chime
+      this.playTone(880, 0.1, 'sine', 0.14, 0, 1174.66, 0.35);
+      this.playTone(1318.51, 0.14, 'sine', 0.12, 0.045, 1567.98, 0.4);
+      return;
+    }
+    // Deep ominous spirit-absorb resonance for evolved Divine Beasts
+    this.playTone(130.81, 0.22, 'triangle', 0.22, 0, 98, 0.45);
+    this.playTone(293.66, 0.24, 'sawtooth', 0.11, 0.02, 277.18, 0.4);
+    this.playTone(587.33, 0.2, 'sine', 0.13, 0.05, 659.25, 0.4);
+  }
+
+  /** Signature elemental SFX when an evolved Divine Beast triggers its active grid skill */
+  public playBeastSkill(kind: BeastSkillKind) {
+    this.duckBgm(950);
+    switch (kind) {
+      case 'fire_scorch': {
+        // Blazing hellfire ignition roar + crackling embers + molten burst
+        this.playNoiseBurst(0.36, 0.34, 0, 520, 'lowpass');
+        this.playNoiseBurst(0.18, 0.22, 0.06, 2900, 'highpass');
+        this.playTone(165, 0.32, 'sawtooth', 0.24, 0, 420, 0.45);
+        this.playTone(110, 0.42, 'sawtooth', 0.26, 0.12, 58, 0.4);
+        this.playTone(587.33, 0.24, 'triangle', 0.16, 0.22, 880, 0.4);
+        break;
+      }
+      case 'ice_freeze': {
+        // Piercing glacial wind + crystalline shattering freeze chimes
+        this.playNoiseBurst(0.28, 0.24, 0, 3600, 'highpass');
+        [1567.98, 2093.0, 2637.02, 3135.96].forEach((n, idx) => {
+          this.playTone(n, 0.32, 'sine', 0.16, idx * 0.045, n * 0.96, 0.45);
+          this.playTone(n * 0.5, 0.26, 'triangle', 0.09, idx * 0.045);
+        });
+        break;
+      }
+      case 'water_morph': {
+        // Swirling aquatic cleanse wave + shimmering droplet pop
+        this.playNoiseBurst(0.26, 0.22, 0, 950, 'bandpass');
+        [329.63, 440, 587.33, 880].forEach((n, idx) => {
+          this.playTone(n, 0.24, 'sine', 0.17, idx * 0.045, n * 1.18, 0.4);
+        });
+        break;
+      }
+      case 'water_tidal_release': {
+        // Grand crashing tsunami surge + radiant ocean chord
+        this.playNoiseBurst(0.55, 0.34, 0, 620, 'lowpass');
+        this.playTone(98, 0.45, 'triangle', 0.26, 0, 146.83, 0.5);
+        [392, 493.88, 587.33, 783.99, 1046.5, 1318.51].forEach((n, idx) => {
+          this.playTone(n, 0.42, 'sine', 0.18, 0.08 + idx * 0.045, undefined, 0.48);
+        });
+        break;
+      }
+      case 'deer_blessing': {
+        // Ethereal sacred forest emerald harp cascade
+        [523.25, 659.25, 783.99, 987.77, 1318.51].forEach((n, idx) => {
+          this.playTone(n, 0.38, 'sine', 0.17, idx * 0.05, undefined, 0.5);
+          this.playTone(n * 0.5, 0.3, 'triangle', 0.1, idx * 0.05);
+        });
+        break;
+      }
+      case 'cat_fortune': {
+        // Auspicious Maneki-Neko shrine bell + cascading golden coin chimes
+        [1046.5, 1318.51, 1567.98, 2093.0].forEach((n, idx) => {
+          this.playTone(n, 0.34, 'sine', 0.18, idx * 0.048, undefined, 0.45);
+          this.playTone(n * 1.498, 0.22, 'triangle', 0.09, idx * 0.048);
+        });
+        break;
+      }
+    }
   }
 
   /** Radiant evolution fanfare when a Thần Thú reaches Lv.10 and evolves */

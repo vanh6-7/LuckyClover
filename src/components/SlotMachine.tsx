@@ -15,6 +15,7 @@ import {
   getTidalReleaseMultiplier,
 } from '../engine/slotEngine';
 import {
+  ActiveBeastSkillFx,
   BeastState,
   BossDef,
   ComputedStats,
@@ -121,6 +122,7 @@ interface SlotMachineProps {
   beastState?: BeastState;
   frozenCells?: FrozenCell[];
   beastFeedingFlightActive?: boolean;
+  beastSkillFx?: ActiveBeastSkillFx | null;
 }
 
 /** 60fps imperative DOM counter — prevents re-rendering the entire 3x5 slot grid on every RAF frame */
@@ -729,12 +731,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   beastState,
   frozenCells = [],
   beastFeedingFlightActive = false,
+  beastSkillFx = null,
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
   const lockedSet = new Set(lockedCells.map((c) => coordKey(c.row, c.col)));
 
   const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
+  const isBeastSkill =
+    !isSpinning &&
+    (spinFxStage === 'beast_skill_charge' || spinFxStage === 'beast_skill_resolve');
   const isTransforming =
     !isSpinning && (spinFxStage === 'pre_glow' || spinFxStage === 'morphed');
   const isScoringOrSettled =
@@ -742,6 +748,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   const isWaitingScore =
     !isSpinning &&
     (spinFxStage === 'beast_eating' ||
+      spinFxStage === 'beast_skill_charge' ||
+      spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
       spinFxStage === 'scoring');
@@ -846,9 +854,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       : [],
   );
 
+  const beastSkillTargetSet = new Set(
+    isBeastSkill && beastSkillFx?.targetCells
+      ? beastSkillFx.targetCells.map((c) => coordKey(c.row, c.col))
+      : [],
+  );
+
   const blazingSevenSet = new Set(
     !isSpinning &&
       !isBeastEating &&
+      spinFxStage !== 'beast_skill_charge' &&
       (!isTransforming || spinFxStage === 'morphed') &&
       lastResult?.blazingSevenCells
       ? lastResult.blazingSevenCells.map((c) => coordKey(c.row, c.col))
@@ -2467,6 +2482,16 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     const isFrozenCell = frozenCellSet.has(key) && !isLocked;
                     const isBeastEaten =
                       beastEatenSet.has(key) && !isLocked && !isColSpinning;
+                    const isBeastSkillCell =
+                      isBeastSkill &&
+                      Boolean(beastSkillFx) &&
+                      beastSkillTargetSet.has(key) &&
+                      !isLocked &&
+                      !isColSpinning;
+                    const isFireScorchCharge =
+                      isBeastSkillCell &&
+                      beastSkillFx?.kind === 'fire_scorch' &&
+                      beastSkillFx.phase === 'charge';
                     const activeTransformAccent =
                       deityCellFx?.accentHex ?? (isDoomsdayConverted ? '#818CF8' : undefined);
 
@@ -2477,37 +2502,46 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         className={`relative flex aspect-[1.12/1] min-h-[64px] sm:min-h-[78px] md:min-h-[86px] lg:min-h-[82px] xl:min-h-[92px] 2xl:min-h-[102px] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
                           isLocked
                             ? 'border-rose-800/80 bg-[#1B0E13]'
-                            : isSix && !isColSpinning
-                              ? is666Strike
-                                ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
-                                : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
-                                    isTransformCellActive ? 'ring-2 z-10' : ''
-                                  }`
-                              : isBlazingSeven
-                                ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
-                                    isHighlighted
-                                      ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
-                                      : 'ring-1 ring-orange-400/70 z-[5]'
-                                  }`
-                                : isHighlighted
-                                  ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
-                                  : isTransformCellActive
-                                    ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
-                                    : isFrozenCell
-                                      ? 'beast-cell-frozen border-cyan-300/80 bg-[#0A2233]'
-                                      : isBeastEaten
-                                        ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
-                                        : isCenterSixZone && deadlineConfig.deadline >= 10
-                                          ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
-                                          : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                            : isFireScorchCharge
+                              ? 'beast-skill-fire-charge border-orange-400 bg-gradient-to-t from-[#4D1008] via-[#2F0B0B] to-[#1A0708] ring-2 ring-amber-300/90 shadow-[0_0_28px_rgba(249,115,22,0.9),inset_0_0_24px_rgba(239,68,68,0.65)] z-20'
+                              : isBeastSkillCell
+                                ? 'ring-2 ring-white/75 z-20'
+                                : isSix && !isColSpinning
+                                  ? is666Strike
+                                    ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
+                                    : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
+                                        isTransformCellActive ? 'ring-2 z-10' : ''
+                                      }`
+                                  : isBlazingSeven
+                                    ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
+                                        isHighlighted
+                                          ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
+                                          : 'ring-1 ring-orange-400/70 z-[5]'
+                                      }`
+                                    : isHighlighted
+                                      ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
+                                      : isTransformCellActive
+                                        ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
+                                        : isFrozenCell
+                                          ? 'beast-cell-frozen border-cyan-300/80 bg-[#0A2233]'
+                                          : isBeastEaten
+                                            ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
+                                            : isCenterSixZone && deadlineConfig.deadline >= 10
+                                              ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                              : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
                         }`}
                         style={
-                          isTransformCellActive && activeTransformAccent && !isHighlighted
+                          isBeastSkillCell && beastSkillFx && !isFireScorchCharge
                             ? {
-                                borderColor: activeTransformAccent,
-                                boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                                borderColor: beastSkillFx.accentHex,
+                                boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
                               }
-                            : undefined
+                            : isTransformCellActive && activeTransformAccent && !isHighlighted
+                              ? {
+                                  borderColor: activeTransformAccent,
+                                  boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                                }
+                              : undefined
                         }
                         title={
                           isSix
@@ -2689,6 +2723,191 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                             }`}
                           />
                         </div>
+
+                        {/* Divine Beast Active Skill Per-Cell Animations */}
+                        {isBeastSkillCell && beastSkillFx && (
+                          <div
+                            key={`beast-skill-cell-${beastSkillFx.seq}-${beastSkillFx.phase}-${key}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-xl"
+                          >
+                            {/* 1. Viêm Ngục Long: Scorching flames engulf old symbol -> erupt into Blazing Red 7 */}
+                            {beastSkillFx.kind === 'fire_scorch' &&
+                              beastSkillFx.phase === 'charge' && (
+                                <>
+                                  <span
+                                    className="absolute inset-0"
+                                    style={{
+                                      background:
+                                        'radial-gradient(circle at 50% 80%, rgba(254,240,138,0.58) 0%, rgba(249,115,22,0.72) 42%, rgba(185,28,28,0.55) 80%, transparent 100%)',
+                                    }}
+                                  />
+                                  <svg
+                                    viewBox="0 0 64 64"
+                                    className="beast-skill-fire-flame absolute inset-x-0 bottom-0 h-full w-full drop-shadow-[0_0_12px_rgba(249,115,22,0.95)]"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M10 64 C6 46, 16 32, 22 18 C24 28, 28 24, 33 8 C40 22, 42 29, 46 20 C54 34, 58 48, 54 64 Z"
+                                      fill="rgba(239,68,68,0.86)"
+                                    />
+                                    <path
+                                      d="M17 64 C15 50, 23 38, 30 22 C35 34, 41 30, 44 40 C48 48, 49 56, 46 64 Z"
+                                      fill="rgba(251,146,60,0.92)"
+                                    />
+                                    <path
+                                      d="M24 64 C24 54, 29 44, 33 34 C37 44, 41 52, 40 64 Z"
+                                      fill="rgba(254,240,138,0.96)"
+                                    />
+                                    <circle cx="16" cy="18" r="2.2" fill="#FEF08A" />
+                                    <circle cx="49" cy="14" r="2" fill="#FDBA74" />
+                                    <circle cx="31" cy="6" r="1.8" fill="#FFFFFF" />
+                                  </svg>
+                                </>
+                              )}
+                            {beastSkillFx.kind === 'fire_scorch' &&
+                              beastSkillFx.phase === 'resolve' && (
+                                <span
+                                  className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-amber-200"
+                                  style={{
+                                    background:
+                                      'radial-gradient(circle, rgba(254,240,138,0.75) 0%, rgba(244,63,94,0.45) 55%, transparent 100%)',
+                                    boxShadow: '0 0 26px rgba(249,115,22,0.95)',
+                                  }}
+                                />
+                              )}
+
+                            {/* 2. Hàn Băng Long: Piercing frost mist -> crystalline ice shard snap */}
+                            {beastSkillFx.kind === 'ice_freeze' && (
+                              <>
+                                <span
+                                  className="absolute inset-0"
+                                  style={{
+                                    background:
+                                      beastSkillFx.phase === 'charge'
+                                        ? 'radial-gradient(circle, rgba(224,242,254,0.46) 0%, rgba(56,189,248,0.48) 65%, transparent 100%)'
+                                        : 'radial-gradient(circle, rgba(255,255,255,0.52) 0%, rgba(103,232,249,0.55) 60%, transparent 100%)',
+                                  }}
+                                />
+                                <svg
+                                  viewBox="0 0 64 64"
+                                  className="beast-skill-ice-snap h-12 w-12 drop-shadow-[0_0_12px_rgba(103,232,249,0.98)]"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M32 4 L37 22 L56 16 L42 32 L56 48 L37 42 L32 60 L27 42 L8 48 L22 32 L8 16 L27 22 Z"
+                                    fill="rgba(224,242,254,0.88)"
+                                    stroke="#0284C7"
+                                    strokeWidth="2"
+                                    strokeLinejoin="round"
+                                  />
+                                  <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
+                                </svg>
+                              </>
+                            )}
+
+                            {/* 3. Thủy Long Vương: Swirling aqua vortex cleanses 6 -> splash burst */}
+                            {beastSkillFx.kind === 'water_morph' &&
+                              beastSkillFx.phase === 'charge' && (
+                                <>
+                                  <span
+                                    className="absolute inset-0"
+                                    style={{
+                                      background:
+                                        'radial-gradient(circle, rgba(186,230,253,0.48) 0%, rgba(14,165,233,0.55) 65%, transparent 100%)',
+                                    }}
+                                  />
+                                  <svg
+                                    viewBox="0 0 64 64"
+                                    className="beast-skill-water-vortex h-14 w-14 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M32 8 A24 24 0 0 1 56 32"
+                                      stroke="#E0F2FE"
+                                      strokeWidth="4.5"
+                                      strokeLinecap="round"
+                                    />
+                                    <path
+                                      d="M56 32 A24 24 0 0 1 32 56"
+                                      stroke="#38BDF8"
+                                      strokeWidth="4"
+                                      strokeLinecap="round"
+                                    />
+                                    <path
+                                      d="M32 56 A24 24 0 0 1 8 32"
+                                      stroke="#0284C7"
+                                      strokeWidth="4"
+                                      strokeLinecap="round"
+                                    />
+                                    <path
+                                      d="M16 32 A16 16 0 0 1 44 22"
+                                      stroke="#BAE6FD"
+                                      strokeWidth="3"
+                                      strokeLinecap="round"
+                                    />
+                                  </svg>
+                                </>
+                              )}
+                            {beastSkillFx.kind === 'water_morph' &&
+                              beastSkillFx.phase === 'resolve' && (
+                                <span
+                                  className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-cyan-200"
+                                  style={{
+                                    background:
+                                      'radial-gradient(circle, rgba(224,242,254,0.72) 0%, rgba(56,189,248,0.42) 60%, transparent 100%)',
+                                    boxShadow: '0 0 22px rgba(56,189,248,0.9)',
+                                  }}
+                                />
+                              )}
+
+                            {/* 4. Bạch Lộc Trường Sinh: Emerald four-leaf clover & forest blessing */}
+                            {beastSkillFx.kind === 'deer_blessing' && (
+                              <>
+                                <span
+                                  className="absolute inset-0"
+                                  style={{
+                                    background:
+                                      'radial-gradient(circle, rgba(167,243,208,0.5) 0%, rgba(16,185,129,0.42) 65%, transparent 100%)',
+                                  }}
+                                />
+                                <svg
+                                  viewBox="0 0 48 48"
+                                  className="beast-skill-clover-float h-11 w-11 drop-shadow-[0_0_10px_rgba(52,211,153,0.95)]"
+                                  fill="none"
+                                >
+                                  <circle cx="18" cy="17" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
+                                  <circle cx="30" cy="17" r="7" fill="#34D399" stroke="#052E16" strokeWidth="2" />
+                                  <circle cx="18" cy="29" r="7" fill="#22C55E" stroke="#052E16" strokeWidth="2" />
+                                  <circle cx="30" cy="29" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
+                                  <circle cx="24" cy="23" r="3.5" fill="#FEF08A" />
+                                </svg>
+                              </>
+                            )}
+
+                            {/* 5. Mèo Thần Tài: Golden fortune coin burst */}
+                            {beastSkillFx.kind === 'cat_fortune' && (
+                              <>
+                                <span
+                                  className="absolute inset-0"
+                                  style={{
+                                    background:
+                                      'radial-gradient(circle, rgba(254,240,138,0.55) 0%, rgba(250,204,21,0.42) 65%, transparent 100%)',
+                                  }}
+                                />
+                                <svg
+                                  viewBox="0 0 48 48"
+                                  className="beast-skill-coin-pop h-11 w-11 drop-shadow-[0_0_12px_rgba(250,204,21,0.95)]"
+                                  fill="none"
+                                >
+                                  <circle cx="24" cy="24" r="15" fill="#FACC15" stroke="#78350F" strokeWidth="2.6" />
+                                  <circle cx="24" cy="24" r="11" stroke="#FEF08A" strokeWidth="1.8" />
+                                  <rect x="20" y="20" width="8" height="8" rx="1" fill="#78350F" />
+                                </svg>
+                              </>
+                            )}
+                          </div>
+                        )}
 
                         {isCenterSixZone &&
                           deadlineConfig.deadline >= 10 &&
@@ -2881,6 +3100,24 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                     </div>
                   )}
 
+                {/* Board-wide Ocean Tsunami Wave Overlay for Thủy Long Vương Tidal Release */}
+                {isBeastSkill && beastSkillFx?.kind === 'water_tidal_release' && (
+                  <div
+                    key={`tidal-sweep-${beastSkillFx.seq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-xl"
+                  >
+                    <div
+                      className="beast-skill-tidal-sweep absolute inset-y-0 left-0 w-3/4"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.22) 22%, rgba(125,211,252,0.78) 54%, rgba(224,242,254,0.92) 66%, rgba(14,165,233,0.35) 82%, transparent 100%)',
+                        boxShadow: '0 0 42px rgba(56,189,248,0.85)',
+                      }}
+                    />
+                  </div>
+                )}
+
                 {/* 60fps Canvas 2D Pixel Particles (Bespoke Deity Hearts/Leaves/Ingots + Scoring Coins) */}
                 <SpinFxCanvas burst={fxBurst} />
               </div>
@@ -2890,15 +3127,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           {/* ── Bottom-Left Pixel Pattern VFX Corner + Live Formula Bar ── */}
           <div
             className={`mt-2.5 min-h-[54px] flex flex-col justify-center rounded-lg px-3 py-1.5 border ${
-              is666Strike
-                ? lastResult?.reversed666
-                  ? 'border-emerald-400/60 bg-emerald-950/45'
-                  : 'border-rose-500/70 bg-rose-950/55'
-                : activeMatch
-                  ? activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
-                    ? 'border-amber-400/70 bg-amber-950/30'
-                    : 'border-cyan-400/60 bg-[#081523]'
-                  : 'border-cyan-500/20 bg-[#060B13]'
+              isBeastSkill && beastSkillFx
+                ? 'border-amber-300/75 bg-gradient-to-r from-[#17121E] via-[#131926] to-[#17121E]'
+                : is666Strike
+                  ? lastResult?.reversed666
+                    ? 'border-emerald-400/60 bg-emerald-950/45'
+                    : 'border-rose-500/70 bg-rose-950/55'
+                  : activeMatch
+                    ? activeMatch.isJackpotBonus || activeMatch.patternId === 'jackpot'
+                      ? 'border-amber-400/70 bg-amber-950/30'
+                      : 'border-cyan-400/60 bg-[#081523]'
+                    : 'border-cyan-500/20 bg-[#060B13]'
             }`}
           >
             {isSpinning ? (
@@ -2921,6 +3160,28 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 </div>
                 <span className="font-pixel text-[10px] text-lime-300 shrink-0">
                   THẦN THÚ ĂN...
+                </span>
+              </div>
+            ) : isBeastSkill && beastSkillFx ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs animate-payout-punch">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: beastSkillFx.accentHex }}
+                  />
+                  <span
+                    className="font-display font-bold shrink-0"
+                    style={{ color: beastSkillFx.accentHex }}
+                  >
+                    {beastSkillFx.beastName} · {beastSkillFx.headline}
+                  </span>
+                  <span className="text-slate-200 truncate">{beastSkillFx.subline}</span>
+                </div>
+                <span
+                  className="font-pixel text-[10px] shrink-0"
+                  style={{ color: beastSkillFx.accentHex }}
+                >
+                  CHIÊU THẦN THÚ!
                 </span>
               </div>
             ) : isTransforming && lastResult ? (

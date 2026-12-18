@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Rarity, TraitId } from '../types/game';
-import deerEvoImg from '../assets/images/deer_sacred_evo_1797584509121.jpg';
-import catEvoImg from '../assets/images/cat_fortune_evo_1797584511201.jpg';
+import deerBabyPixelImg from '../assets/images/pixel_deer_baby_1797589244072.jpg';
+import deerEvoPixelImg from '../assets/images/pixel_deer_evo_1797589244127.jpg';
+import catBabyPixelImg from '../assets/images/pixel_cat_baby_1797589243872.jpg';
+import catEvoPixelImg from '../assets/images/pixel_cat_evo_1797589246678.jpg';
 import dragonBabyPixelImg from '../assets/images/pixel_dragon_baby_1797588534620.jpg';
 import dragonWaterPixelImg from '../assets/images/pixel_dragon_water_1797588536077.jpg';
 import dragonIcePixelImg from '../assets/images/pixel_dragon_ice_1797588537724.jpg';
@@ -19,27 +21,53 @@ interface BeastPortraitSpec {
 }
 
 const BEAST_PORTRAIT_MEDIA: Record<string, BeastPortraitSpec> = {
-  beast_deer_evo: {
-    src: deerEvoImg,
+  beast_deer: {
+    src: deerBabyPixelImg,
     borderClass:
-      'border-2 border-emerald-300/95 shadow-[0_0_16px_rgba(52,211,153,0.6)]',
-    bgClass: 'bg-[#041B14]',
+      'border-2 border-lime-400/95 shadow-[0_0_14px_rgba(74,222,128,0.52)]',
+    bgClass: 'bg-[#06160D]',
     auraGradient:
-      'radial-gradient(circle at 50% 82%, rgba(52,211,153,0.42), transparent 68%)',
+      'radial-gradient(circle at 52% 72%, rgba(74,222,128,0.28), transparent 68%)',
+    sheenColor: 'rgba(134,239,172,0.34)',
+    sparkTopClass: 'bg-lime-300',
+    sparkBottomClass: 'bg-emerald-400',
+    cropScaleClass: 'scale-[1.05]',
+  },
+  beast_deer_evo: {
+    src: deerEvoPixelImg,
+    borderClass:
+      'border-2 border-emerald-300/95 shadow-[0_0_18px_rgba(52,211,153,0.68)]',
+    bgClass: 'bg-[#041711]',
+    auraGradient:
+      'radial-gradient(circle at 50% 78%, rgba(52,211,153,0.36), transparent 68%)',
     sheenColor: 'rgba(167,243,208,0.44)',
     sparkTopClass: 'bg-emerald-200',
     sparkBottomClass: 'bg-amber-300',
+    cropScaleClass: 'scale-[1.04]',
+  },
+  beast_cat: {
+    src: catBabyPixelImg,
+    borderClass:
+      'border-2 border-amber-300/95 shadow-[0_0_14px_rgba(251,191,36,0.52)]',
+    bgClass: 'bg-[#170F05]',
+    auraGradient:
+      'radial-gradient(circle at 50% 75%, rgba(251,191,36,0.28), transparent 68%)',
+    sheenColor: 'rgba(254,240,138,0.36)',
+    sparkTopClass: 'bg-amber-200',
+    sparkBottomClass: 'bg-rose-400',
+    cropScaleClass: 'scale-[1.06]',
   },
   beast_cat_evo: {
-    src: catEvoImg,
+    src: catEvoPixelImg,
     borderClass:
-      'border-2 border-amber-300/95 shadow-[0_0_16px_rgba(250,204,21,0.62)]',
-    bgClass: 'bg-[#1D1204]',
+      'border-2 border-amber-300/95 shadow-[0_0_18px_rgba(250,204,21,0.7)]',
+    bgClass: 'bg-[#1A1004]',
     auraGradient:
-      'radial-gradient(circle at 50% 82%, rgba(250,204,21,0.4), transparent 68%)',
+      'radial-gradient(circle at 50% 78%, rgba(250,204,21,0.38), transparent 68%)',
     sheenColor: 'rgba(254,240,138,0.48)',
     sparkTopClass: 'bg-amber-200',
     sparkBottomClass: 'bg-emerald-300',
+    cropScaleClass: 'scale-[1.04]',
   },
   beast_dragon: {
     src: dragonBabyPixelImg,

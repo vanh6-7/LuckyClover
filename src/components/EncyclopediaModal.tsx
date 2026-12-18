@@ -31,6 +31,7 @@ import { formatMoney } from '../engine/slotEngine';
 import {
   AugmentDef,
   AugmentTier,
+  BeastId,
   BossDef,
   CharmDef,
   ComputedStats,
@@ -80,6 +81,7 @@ interface EncyclopediaModalProps {
   ownedCharmIds?: string[];
   ownedAugmentIds?: string[];
   discoveredCharmIds?: string[];
+  discoveredBeastEvolutions?: string[];
   encounteredAugmentIds?: string[];
   encounteredBossIds?: string[];
   awakenedDeityIds?: string[];
@@ -194,6 +196,109 @@ const AUGMENT_SEARCH_HAYSTACK = new Map<string, string>(
   AUGMENTS.map((a) => [a.id, `${a.name} ${a.description} ${a.detail}`.toLowerCase()]),
 );
 
+interface BeastEvolutionCodexEntry {
+  formKey: string;
+  iconKey: string;
+  name: string;
+  badge: string;
+  subtitle: string;
+  accentHex: string;
+  borderClass: string;
+  bgClass: string;
+  bullets: string[];
+}
+
+const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
+  beast_deer: [
+    {
+      formKey: 'deer',
+      iconKey: 'beast_deer_evo',
+      name: 'Bạch Lộc Trường Sinh',
+      badge: 'TIẾN HÓA CẤP 10 · SINH MỆNH',
+      subtitle: 'Hồi Máu · Tạo Khiên · Tăng Giá Trị Cỏ 4 Lá Vĩnh Viễn',
+      accentHex: '#34D399',
+      borderClass: 'border-emerald-400/65',
+      bgClass: 'from-emerald-950/75 via-[#071C15] to-[#06110E]',
+      bullets: [
+        'Mỗi 3 quả lẻ ăn được (Chanh / Anh Đào / Cỏ 4 Lá) sẽ lập tức kích hoạt Thánh Lộc Ban Phước.',
+        'Nếu chưa đầy Máu: hồi +1 Máu trực tiếp ngay trong lượt quay.',
+        'Nếu đã đầy Máu: ngẫu nhiên tặng +2 Khiên bảo vệ HOẶC tăng +1 Giá Trị Gốc vĩnh viễn cho Cỏ 4 Lá suốt ván chơi.',
+        'Nhân thêm hệ số nhả Xu theo cấp độ tiến hóa khi ăn ký hiệu lẻ.',
+      ],
+    },
+  ],
+  beast_cat: [
+    {
+      formKey: 'cat',
+      iconKey: 'beast_cat_evo',
+      name: 'Mèo Thần Tài',
+      badge: 'TIẾN HÓA CẤP 10 · CHIÊU TÀI',
+      subtitle: 'Chiêu Tài Ticket · Phúc Lộc · Huy Hiệu Đen',
+      accentHex: '#FACC15',
+      borderClass: 'border-amber-400/70',
+      bgClass: 'from-amber-950/75 via-[#1C1406] to-[#110C05]',
+      bullets: [
+        'Mỗi 4 ô báu vật lẻ ăn được (Chuông / Rương / Kim Cương) sẽ lập tức kích hoạt Chiêu Tài Phát Lộc.',
+        'Mặc định thưởng +1 Ticket mua Bùa; nếu đang kích Tộc Hòm Phúc Lộc cao hơn sẽ tặng +45 Phúc Lộc; nếu Tộc Chợ Đen cao hơn sẽ tặng +8 Huy Hiệu Đen.',
+        'Nếu cả Hòm Phúc Lộc & Chợ Đen cùng cấp: ngẫu nhiên tặng +45 Phúc Lộc hoặc +8 Huy Hiệu Đen.',
+        'Nhân thêm hệ số nhả Xu theo cấp độ tiến hóa khi ăn báu vật lẻ.',
+      ],
+    },
+  ],
+  beast_dragon: [
+    {
+      formKey: 'dragon_water',
+      iconKey: 'beast_dragon_water',
+      name: 'Thủy Long Vương',
+      badge: 'THỦY HỆ · BỂ THỦY TRIỀU',
+      subtitle: 'Tích Bể Miễn Thuế & 6-6-6 · Rửa Trôi Số 6',
+      accentHex: '#38BDF8',
+      borderClass: 'border-sky-400/70',
+      bgClass: 'from-sky-950/80 via-[#071A2B] to-[#06131E]',
+      bullets: [
+        'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính điểm.',
+        'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
+        'Lượt thường giải phóng 70% tiền thưởng, cất 30% vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.80 · 1 tầng ×1.15 · 2 tầng ×1.55 · 3 tầng ×2.00 · +0.45× mỗi tầng thêm).',
+      ],
+    },
+    {
+      formKey: 'dragon_ice',
+      iconKey: 'beast_dragon_ice',
+      name: 'Hàn Băng Long',
+      badge: 'BĂNG HỆ · PHONG ẤN TRỌNG SỐ',
+      subtitle: 'Đóng Băng Ký Hiệu Chủ Lực Sang Lượt Sau',
+      accentHex: '#67E8F9',
+      borderClass: 'border-cyan-300/70',
+      bgClass: 'from-cyan-950/80 via-[#071D26] to-[#06131A]',
+      bullets: [
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng toàn bộ ô ký hiệu có trọng số cao nhất hiện tại trên bảng.',
+        'Các ô bị đóng băng giữ nguyên vị trí sang lượt quay kế tiếp, không bị cuộn quay hay 6-6-6 ghi đè.',
+        'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để dễ ghép Đại Hình & JACKPOT.',
+      ],
+    },
+    {
+      formKey: 'dragon_fire',
+      iconKey: 'beast_dragon_fire',
+      name: 'Viêm Ngục Long',
+      badge: 'HỎA HỆ · SỐ 7 RỰC LỬA',
+      subtitle: 'Thiêu Cháy Ô Hóa Số 7 Đỏ (+55% Giá Trị/Ô)',
+      accentHex: '#FB7185',
+      borderClass: 'border-rose-400/75',
+      bgClass: 'from-rose-950/80 via-[#250A0E] to-[#130709]',
+      bullets: [
+        'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 2 Máu.',
+        'Ăn Số 7: thiêu cháy 2 ô giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
+        'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +55% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
+      ],
+    },
+  ],
+};
+
+function isBeastCodexId(id: string): id is BeastId {
+  return id === 'beast_deer' || id === 'beast_cat' || id === 'beast_dragon';
+}
+
 /* ============== MEMOIZED CARD SUBCOMPONENTS ============== */
 
 const CharmCard = memo(
@@ -201,10 +306,14 @@ const CharmCard = memo(
     charm,
     isOwned,
     isDiscovered,
+    discoveredBeastEvoSet,
+    onInspectBeastEvo,
   }: {
     charm: CharmDef;
     isOwned: boolean;
     isDiscovered: boolean;
+    discoveredBeastEvoSet: ReadonlySet<string>;
+    onInspectBeastEvo: (beastId: BeastId) => void;
   }) => {
     if (!isDiscovered) {
       return (
@@ -308,6 +417,33 @@ const CharmCard = memo(
             </span>
           </div>
         )}
+
+        {isBeastCodexId(charm.id) && (() => {
+          const allEvos = BEAST_EVOLUTION_CODEX[charm.id];
+          const foundCount = allEvos.filter((e) => discoveredBeastEvoSet.has(e.formKey)).length;
+          return (
+            <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2">
+              <span className="text-[10px] font-mono-num text-slate-400">
+                Tiến hóa đã tìm thấy:{' '}
+                <strong className={foundCount > 0 ? 'text-lime-300' : 'text-slate-400'}>
+                  {foundCount}/{allEvos.length}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onInspectBeastEvo(charm.id as BeastId)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  foundCount > 0
+                    ? 'border-lime-400/55 bg-lime-950/55 text-lime-200 hover:bg-lime-900/70'
+                    : 'border-slate-600/70 bg-slate-900/70 text-slate-300 hover:border-slate-400 hover:text-white'
+                }`}
+              >
+                <Sparkles className="h-3 w-3 shrink-0" />
+                <span>Xem tiến hóa</span>
+              </button>
+            </div>
+          );
+        })()}
       </div>
     );
   },
@@ -784,6 +920,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   ownedCharmIds = [],
   ownedAugmentIds = [],
   discoveredCharmIds = [],
+  discoveredBeastEvolutions = [],
   encounteredAugmentIds = [],
   encounteredBossIds = [],
   awakenedDeityIds = [],
@@ -804,6 +941,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   const [augTierFilter, setAugTierFilter] = useState<AugmentTier | 'all'>('all');
   const [bossSubView, setBossSubView] = useState<'bosses' | 'levels'>('bosses');
   const [deityFilter, setDeityFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
+  const [inspectedBeastEvoId, setInspectedBeastEvoId] = useState<BeastId | null>(null);
 
   const scrollBodyRef = useRef<HTMLDivElement>(null);
 
@@ -837,6 +975,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
   const discoveredCharmSet = useMemo(
     () => new Set([...discoveredCharmIds, ...ownedCharmIds]),
     [discoveredCharmIds, ownedCharmIds],
+  );
+  const discoveredBeastEvoSet = useMemo(
+    () => new Set(discoveredBeastEvolutions),
+    [discoveredBeastEvolutions],
   );
   const ownedAugmentSet = useMemo(() => new Set(ownedAugmentIds), [ownedAugmentIds]);
   const discoveredAugmentSet = useMemo(
@@ -911,7 +1053,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-3 sm:p-5">
-      <div className="flex h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-cyan-400/40 bg-[#0A111C] shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
+      <div className="relative flex h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-cyan-400/40 bg-[#0A111C] shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 bg-gradient-to-r from-[#0F1B2E] via-[#0B1422] to-[#0E192A] px-5 py-3.5">
           <div className="flex items-center gap-3.5">
@@ -1612,6 +1754,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       charm={c}
                       isOwned={ownedCharmSet.has(c.id)}
                       isDiscovered={discoveredCharmSet.has(c.id)}
+                      discoveredBeastEvoSet={discoveredBeastEvoSet}
+                      onInspectBeastEvo={setInspectedBeastEvoId}
                     />
                   ))}
                 </div>
@@ -2038,6 +2182,137 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Discovered Beast Evolutions Viewer Sub-Modal */}
+        {inspectedBeastEvoId && (() => {
+          const baseCharm = CHARMS.find((c) => c.id === inspectedBeastEvoId);
+          const allForms = BEAST_EVOLUTION_CODEX[inspectedBeastEvoId];
+          const discoveredForms = allForms.filter((f) => discoveredBeastEvoSet.has(f.formKey));
+          const hiddenCount = allForms.length - discoveredForms.length;
+          return (
+            <div
+              className="absolute inset-0 z-30 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm"
+              onClick={() => setInspectedBeastEvoId(null)}
+            >
+              <div
+                className="relative flex max-h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-2 border-lime-400/55 bg-[#09121B] shadow-[0_0_45px_rgba(0,0,0,0.9)]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-[#0F2014] via-[#0B1722] to-[#1A1308] px-5 py-3.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {baseCharm && (
+                      <CharmPixelAvatar
+                        iconKey={baseCharm.iconKey}
+                        rarity={baseCharm.rarity}
+                        sizeClass="h-11 w-11"
+                        label={baseCharm.name}
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-lime-300">
+                        Bách Khoa Tiến Hóa Thần Thú
+                      </div>
+                      <h3 className="font-display text-lg font-extrabold text-white truncate">
+                        {baseCharm?.name ?? 'Thần Thú'} · Đã tìm thấy {discoveredForms.length}/
+                        {allForms.length} dạng
+                      </h3>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInspectedBeastEvoId(null)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/40 text-slate-300 transition-colors hover:border-white/35 hover:text-white cursor-pointer"
+                    aria-label="Đóng bảng tiến hóa"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="vault-scroll flex-1 overflow-y-auto p-5 space-y-4">
+                  {discoveredForms.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/90 bg-[#070D14] px-6 py-10 text-center">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-slate-700 bg-[#0B141F] font-mono-num text-2xl font-bold text-slate-500">
+                        ?
+                      </div>
+                      <div className="mt-3 font-display text-base font-bold text-slate-200">
+                        Chưa tìm thấy dạng tiến hóa nào
+                      </div>
+                      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
+                        Hãy sở hữu <strong className="text-lime-200">{baseCharm?.name}</strong> và
+                        nuôi đạt <strong className="text-amber-300">Cấp 10</strong> trong trận để
+                        tiến hóa và mở khóa hồ sơ dạng tiến hóa tại đây.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        className={`grid grid-cols-1 gap-4 ${
+                          discoveredForms.length >= 2 ? 'md:grid-cols-2' : ''
+                        }`}
+                      >
+                        {discoveredForms.map((evo) => (
+                          <div
+                            key={evo.formKey}
+                            className={`rounded-xl border-2 bg-gradient-to-b p-4 ${evo.borderClass} ${evo.bgClass}`}
+                          >
+                            <div className="flex items-center gap-3.5">
+                              <CharmPixelAvatar
+                                iconKey={evo.iconKey}
+                                rarity="epic"
+                                sizeClass="h-20 w-20"
+                                label={evo.name}
+                              />
+                              <div className="min-w-0">
+                                <div
+                                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
+                                  style={{
+                                    backgroundColor: `${evo.accentHex}22`,
+                                    color: evo.accentHex,
+                                    border: `1px solid ${evo.accentHex}55`,
+                                  }}
+                                >
+                                  <Sparkles className="h-3 w-3 shrink-0" />
+                                  <span>{evo.badge}</span>
+                                </div>
+                                <div className="mt-1 font-display text-lg font-extrabold text-white">
+                                  {evo.name}
+                                </div>
+                                <div className="text-[11px] text-slate-300">{evo.subtitle}</div>
+                              </div>
+                            </div>
+
+                            <ul className="mt-3.5 space-y-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-slate-200">
+                              {evo.bullets.map((b, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                  <span
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: evo.accentHex }}
+                                  />
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+
+                      {hiddenCount > 0 && (
+                        <div className="rounded-lg border border-slate-700/80 bg-[#070D14] px-3.5 py-2.5 text-center text-xs text-slate-400">
+                          Còn{' '}
+                          <strong className="font-mono-num text-amber-300">
+                            {hiddenCount} dạng tiến hóa bí ẩn
+                          </strong>{' '}
+                          chưa tìm thấy — hãy chọn nhánh tiến hóa khác khi đạt Cấp 10 trong trận để
+                          mở khóa thêm.
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

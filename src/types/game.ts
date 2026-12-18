@@ -382,10 +382,31 @@ export interface DeitySpinEffect {
 export type SpinFxStage =
   | 'idle'
   | 'beast_eating'
+  | 'beast_skill_charge'
+  | 'beast_skill_resolve'
   | 'pre_glow'
   | 'morphed'
   | 'scoring'
   | 'settled';
+
+export type BeastSkillKind =
+  | 'fire_scorch'
+  | 'ice_freeze'
+  | 'water_morph'
+  | 'water_tidal_release'
+  | 'deer_blessing'
+  | 'cat_fortune';
+
+export interface ActiveBeastSkillFx {
+  seq: number;
+  kind: BeastSkillKind;
+  phase: 'charge' | 'resolve';
+  beastName: string;
+  headline: string;
+  subline: string;
+  accentHex: string;
+  targetCells: PatternCoord[];
+}
 
 export interface SpinResult {
   grid: SymbolId[][];
