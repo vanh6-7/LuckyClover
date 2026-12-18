@@ -68,6 +68,7 @@ import { TRAITS } from './data/traits';
 import {
   audioEngine,
   EffectMusicCategory,
+  getBeastIdleCryMeta,
   getEffectMusicCategory,
 } from './engine/audio';
 import {
@@ -304,6 +305,13 @@ export default function App() {
   const [beastFlightFx, setBeastFlightFx] = useState<BeastFlightEvent | null>(null);
   const [beastFeedingFlightActive, setBeastFeedingFlightActive] = useState(false);
   const [beastSkillFx, setBeastSkillFx] = useState<ActiveBeastSkillFx | null>(null);
+  const [beastIdleCryFx, setBeastIdleCryFx] = useState<{
+    seq: number;
+    text: string;
+    accentHex: string;
+  } | null>(null);
+  const lastUserActivityAtRef = useRef<number>(Date.now());
+  const beastIdleCrySeqRef = useRef<number>(0);
 
   const isWaitingToScore =
     !isSpinning &&
@@ -2126,7 +2134,11 @@ export default function App() {
         }));
 
         scheduleTimer(() => {
-          audioEngine.playBeastBite(beastWasEvolved);
+          audioEngine.playBeastBite(
+            beastEv.beastId,
+            beastWasEvolved,
+            beastState.dragonForm
+          );
         }, timings.biteDelayMs);
 
         scheduleTimer(() => {
@@ -2138,7 +2150,11 @@ export default function App() {
             xp: beastEv.xpGained,
             accentHex: beastEv.accentHex,
           }));
-          audioEngine.playBeastChomp(beastWasEvolved);
+          audioEngine.playBeastChomp(
+            beastEv.beastId,
+            beastWasEvolved,
+            beastState.dragonForm
+          );
           if (beastEv.justEvolved) {
             audioEngine.playBeastEvolve();
           }
@@ -3908,6 +3924,114 @@ export default function App() {
     handleRerollShop,
   ]);
 
+  // Track last user interaction so Thần Thú only vocalizes during genuine quiet idle moments
+  useEffect(() => {
+    const markActivity = () => {
+      lastUserActivityAtRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', markActivity, { passive: true });
+    window.addEventListener('keydown', markActivity, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', markActivity);
+      window.removeEventListener('keydown', markActivity);
+    };
+  }, []);
+
+  useEffect(() => {
+    lastUserActivityAtRef.current = Date.now();
+    if (isSpinBusy || phase !== 'PLAYING' || !beastState.beastId) {
+      setBeastIdleCryFx(null);
+    }
+  }, [isSpinBusy, phase, beastState.beastId]);
+
+  // Ambient idle vocalizations for active Thần Thú (cat meows, dragon growls, deer calls)
+  useEffect(() => {
+    const isModalBlocking =
+      Boolean(encyclopediaTab) ||
+      showAchievements ||
+      showTrueVictory ||
+      showTributeModal ||
+      showBlackMarket ||
+      showResetConfirm ||
+      pendingDragonEvolution ||
+      showSixUnlockNotice;
+
+    if (
+      phase !== 'PLAYING' ||
+      !beastState.beastId ||
+      muted ||
+      isSpinBusy ||
+      isModalBlocking
+    ) {
+      return;
+    }
+
+    const activeBeastId = beastState.beastId;
+    const isEvolved = beastState.evolved;
+    const dragonForm = beastState.dragonForm;
+
+    let cryTimer: ReturnType<typeof setTimeout> | null = null;
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const MIN_IDLE_MS = 8500;
+
+    const scheduleNextCry = (delayMs: number) => {
+      if (cancelled) return;
+      cryTimer = setTimeout(() => {
+        if (cancelled) return;
+        const idleElapsed = Date.now() - lastUserActivityAtRef.current;
+        if (document.hidden || idleElapsed < MIN_IDLE_MS) {
+          const waitRemaining = Math.max(3500, MIN_IDLE_MS - idleElapsed + 2000);
+          scheduleNextCry(waitRemaining);
+          return;
+        }
+
+        audioEngine.playBeastIdleCry(activeBeastId, isEvolved, dragonForm);
+        const meta = getBeastIdleCryMeta(activeBeastId, isEvolved, dragonForm);
+        beastIdleCrySeqRef.current += 1;
+        const nextSeq = beastIdleCrySeqRef.current;
+        setBeastIdleCryFx({
+          seq: nextSeq,
+          text: meta.text,
+          accentHex: meta.accentHex,
+        });
+
+        if (hideTimer !== null) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          setBeastIdleCryFx((cur) => (cur && cur.seq === nextSeq ? null : cur));
+        }, 1800);
+
+        // Wait 14–23 seconds before next ambient idle vocalization
+        scheduleNextCry(14000 + Math.floor(Math.random() * 9000));
+      }, delayMs);
+    };
+
+    // First idle check after 10–15 seconds of quiet
+    scheduleNextCry(10000 + Math.floor(Math.random() * 5000));
+
+    return () => {
+      cancelled = true;
+      if (cryTimer !== null) clearTimeout(cryTimer);
+      if (hideTimer !== null) clearTimeout(hideTimer);
+    };
+  }, [
+    phase,
+    beastState.beastId,
+    beastState.evolved,
+    beastState.dragonForm,
+    muted,
+    isSpinBusy,
+    encyclopediaTab,
+    showAchievements,
+    showTrueVictory,
+    showTributeModal,
+    showBlackMarket,
+    showResetConfirm,
+    pendingDragonEvolution,
+    showSixUnlockNotice,
+  ]);
+
   const unlockedAchievementCount = useMemo(
     () => Object.keys(achievementSave.unlocked).length,
     [achievementSave.unlocked]
@@ -4409,6 +4533,7 @@ export default function App() {
             beastChompSeq={beastChompFx.seq}
             beastChompXp={beastChompFx.xp}
             beastChompAccentHex={beastChompFx.accentHex}
+            beastIdleCryFx={beastIdleCryFx}
           />
         </div>
       </main>

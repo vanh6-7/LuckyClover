@@ -1,4 +1,11 @@
-import { BeastSkillKind, CoreSymbolId, Rarity, TraitId } from '../types/game';
+import {
+  BeastId,
+  BeastSkillKind,
+  CoreSymbolId,
+  DragonEvolution,
+  Rarity,
+  TraitId,
+} from '../types/game';
 
 const BGM_PATH = '/assets/aistudio/Neon_Pixel_Arcade_2a6bc507.mp3';
 const JACKPOT_SFX_PATH =
@@ -45,6 +52,34 @@ export function getEffectMusicCategory(traitId?: TraitId): EffectMusicCategory {
     default:
       return 'doomsday';
   }
+}
+
+export function getBeastIdleCryMeta(
+  beastId: BeastId,
+  evolved: boolean,
+  dragonForm: DragonEvolution | null = null
+): { text: string; accentHex: string } {
+  const pick = (items: string[]) => items[Math.floor(Math.random() * items.length)];
+  if (beastId === 'beast_cat') {
+    return evolved
+      ? { text: pick(['Myaoo~', 'Meo~ ♪']), accentHex: '#FDE047' }
+      : { text: pick(['Meo~', 'Meo meo~']), accentHex: '#FBBF24' };
+  }
+  if (beastId === 'beast_deer') {
+    return evolved
+      ? { text: pick(['Lộc âm~', 'Hươu~']), accentHex: '#A7F3D0' }
+      : { text: pick(['Hí~', 'Bíp~']), accentHex: '#6EE7B7' };
+  }
+  if (!evolved) {
+    return { text: pick(['Gừm~', 'Khè~']), accentHex: '#FB923C' };
+  }
+  if (dragonForm === 'water') {
+    return { text: pick(['Gầm~', 'Ừm~']), accentHex: '#38BDF8' };
+  }
+  if (dragonForm === 'ice') {
+    return { text: pick(['Gừu~', 'Rít~']), accentHex: '#BAE6FD' };
+  }
+  return { text: pick(['Gừm~', 'Gầm~']), accentHex: '#FB7185' };
 }
 
 class VaultAudioEngine {
@@ -217,12 +252,116 @@ class VaultAudioEngine {
     osc.stop(now + duration + 0.03);
   }
 
+  /**
+   * Warm filtered synth voice with optional 3-point pitch glide, filter sweep, and organic vibrato.
+   * Keeps animal vocalizations and evolved bites natural, musical, and completely free of harsh buzz.
+   */
+  private playFilteredTone(
+    freq: number,
+    duration: number,
+    type: OscillatorType = 'triangle',
+    volume: number = 0.12,
+    delay: number = 0,
+    options?: {
+      midFreq?: number;
+      midTimeRatio?: number;
+      endFreq?: number;
+      filterType?: BiquadFilterType;
+      filterFreq?: number;
+      filterMidFreq?: number;
+      filterEndFreq?: number;
+      filterQ?: number;
+      vibratoRate?: number;
+      vibratoDepth?: number;
+      attackSec?: number;
+      sustainRatio?: number;
+    }
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), now);
+
+      const midRatio = options?.midTimeRatio ?? 0.42;
+      if (options?.midFreq !== undefined) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, options.midFreq),
+          now + duration * midRatio
+        );
+      }
+      if (options?.endFreq !== undefined) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, options.endFreq),
+          now + duration
+        );
+      }
+
+      let lfo: OscillatorNode | null = null;
+      if (options?.vibratoRate && options?.vibratoDepth) {
+        lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(options.vibratoRate, now);
+        lfoGain.gain.setValueAtTime(options.vibratoDepth, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        lfo.start(now);
+        lfo.stop(now + duration + 0.04);
+      }
+
+      const attackSec = Math.min(options?.attackSec ?? 0.022, duration * 0.42);
+      const sustainRatio = options?.sustainRatio ?? 0.45;
+      const attackEnd = now + Math.max(0.008, attackSec);
+      const sustainEnd = Math.max(attackEnd + 0.01, now + duration * sustainRatio);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, attackEnd);
+      gain.gain.linearRampToValueAtTime(volume * 0.84, sustainEnd);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      if (typeof ctx.createBiquadFilter === 'function' && options?.filterFreq) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = options.filterType ?? 'lowpass';
+        filter.Q.setValueAtTime(options.filterQ ?? 1.2, now);
+        filter.frequency.setValueAtTime(Math.max(40, options.filterFreq), now);
+        if (options.filterMidFreq !== undefined) {
+          filter.frequency.exponentialRampToValueAtTime(
+            Math.max(40, options.filterMidFreq),
+            now + duration * midRatio
+          );
+        }
+        if (options.filterEndFreq !== undefined) {
+          filter.frequency.exponentialRampToValueAtTime(
+            Math.max(40, options.filterEndFreq),
+            now + duration
+          );
+        }
+        osc.connect(filter);
+        filter.connect(gain);
+      } else {
+        osc.connect(gain);
+      }
+
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.04);
+    } catch {
+      // ignore unsupported WebAudio node errors
+    }
+  }
+
   private playNoiseBurst(
     duration: number,
     volume: number = 0.16,
     delay: number = 0,
     filterFreq: number = 900,
-    filterType: BiquadFilterType = 'bandpass'
+    filterType: BiquadFilterType = 'bandpass',
+    attackSec: number = 0.01,
+    filterQ: number = 1.0
   ) {
     const ctx = this.ensureContext();
     if (!ctx || typeof ctx.createBuffer !== 'function') return;
@@ -240,14 +379,16 @@ class VaultAudioEngine {
 
       const gain = ctx.createGain();
       const now = ctx.currentTime + delay;
+      const atk = Math.min(Math.max(0.006, attackSec), duration * 0.45);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.linearRampToValueAtTime(volume, now + atk);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
       if (typeof ctx.createBiquadFilter === 'function') {
         const filter = ctx.createBiquadFilter();
         filter.type = filterType;
         filter.frequency.setValueAtTime(filterFreq, now);
+        filter.Q.setValueAtTime(filterQ, now);
         src.connect(filter);
         filter.connect(gain);
       } else {
@@ -607,47 +748,420 @@ class VaultAudioEngine {
 
   /**
    * Single unified eating SFX per spin (never stacks/repeats even when eating multiple cells).
-   * - Baby (evolved=false): Adorable bouncy "nom-pop!" with tiny playful squeak.
-   * - Evolved (evolved=true): Terrifying monstrous jaw-slam, abyssal growl & bone crunch.
+   * Species-tailored, warm, and pleasant for both baby and evolved Thần Thú.
    */
-  public playBeastBite(evolved: boolean = false) {
+  public playBeastBite(
+    beastId: BeastId = 'beast_deer',
+    evolved: boolean = false,
+    dragonForm: DragonEvolution | null = null
+  ) {
     if (!evolved) {
-      // Cute baby nibble: bubbly upward "mlem-nom!" + soft crispy puff + happy little chirp
-      this.duckBgm(520);
-      this.playTone(420, 0.08, 'sine', 0.24, 0, 720, 0.25);
-      this.playNoiseBurst(0.032, 0.14, 0.018, 3600, 'highpass');
-      this.playTone(620, 0.075, 'triangle', 0.2, 0.055, 920, 0.3);
-      this.playTone(987.77, 0.11, 'sine', 0.19, 0.095, 1318.51, 0.35);
+      this.duckBgm(460);
+      if (beastId === 'beast_cat') {
+        // Cute kitten "nyam-pop!" + soft crispy nibble + tiny happy mew
+        this.playFilteredTone(450, 0.085, 'sine', 0.18, 0, {
+          endFreq: 720,
+          filterFreq: 1800,
+          attackSec: 0.012,
+        });
+        this.playNoiseBurst(0.032, 0.1, 0.016, 2600, 'bandpass', 0.008, 1.4);
+        this.playFilteredTone(680, 0.15, 'triangle', 0.12, 0.06, {
+          midFreq: 860,
+          midTimeRatio: 0.4,
+          endFreq: 620,
+          filterFreq: 1450,
+          filterEndFreq: 1050,
+          attackSec: 0.022,
+        });
+        return;
+      }
+
+      if (beastId === 'beast_dragon') {
+        // Playful baby drake crunchy nibble + warm puff + cheerful little chirp
+        this.playFilteredTone(260, 0.095, 'triangle', 0.18, 0, {
+          endFreq: 420,
+          filterFreq: 820,
+          attackSec: 0.012,
+        });
+        this.playNoiseBurst(0.045, 0.12, 0.014, 1500, 'bandpass', 0.008, 1.2);
+        this.playFilteredTone(460, 0.12, 'triangle', 0.13, 0.06, {
+          midFreq: 640,
+          midTimeRatio: 0.45,
+          endFreq: 520,
+          filterFreq: 1200,
+          attackSec: 0.018,
+        });
+        return;
+      }
+
+      // Baby Deer (Hươu Con): crisp fresh fruit/leaf nibble + sweet fawn pop
+      this.playFilteredTone(420, 0.08, 'sine', 0.18, 0, {
+        endFreq: 660,
+        filterFreq: 1650,
+        attackSec: 0.012,
+      });
+      this.playNoiseBurst(0.036, 0.11, 0.015, 2200, 'bandpass', 0.008, 1.5);
+      this.playFilteredTone(740, 0.12, 'sine', 0.14, 0.06, {
+        midFreq: 940,
+        midTimeRatio: 0.42,
+        endFreq: 840,
+        filterFreq: 1900,
+        attackSec: 0.018,
+      });
       return;
     }
 
-    // Terrifying evolved devour: sub-bass predatory slam + monstrous growl + brutal crunch + tritone screech
-    this.duckBgm(1050);
-    // Heavy predatory jaw slam
-    this.playTone(98, 0.26, 'sawtooth', 0.36, 0, 32, 0.35);
-    this.playTone(64, 0.38, 'sawtooth', 0.3, 0.01, 38, 0.5);
-    this.playTone(71, 0.36, 'triangle', 0.28, 0.015, 43, 0.5);
-    // Bone-shattering enamel crunch
-    this.playNoiseBurst(0.12, 0.44, 0.008, 1500, 'bandpass');
-    this.playNoiseBurst(0.06, 0.34, 0.014, 3400, 'highpass');
-    // Low monstrous roar rumble tail
-    this.playNoiseBurst(0.32, 0.28, 0.04, 280, 'lowpass');
-    // Eerie dissonant horror tritone drop
-    this.playTone(311.13, 0.28, 'sawtooth', 0.18, 0.03, 138.59, 0.45);
+    // Evolved Thần Thú eating SFX: distinct, dignified, and genuinely pleasant per species
+    this.duckBgm(640);
+
+    if (beastId === 'beast_deer') {
+      // Bạch Lộc Trường Sinh: serene sacred forest spirit absorption — warm harp + leafy whisper + emerald chime
+      this.playFilteredTone(261.63, 0.22, 'triangle', 0.16, 0, {
+        endFreq: 329.63,
+        filterFreq: 860,
+        filterEndFreq: 620,
+        attackSec: 0.018,
+        sustainRatio: 0.4,
+      });
+      this.playNoiseBurst(0.08, 0.075, 0.01, 1550, 'bandpass', 0.022, 1.8);
+      this.playFilteredTone(523.25, 0.2, 'sine', 0.14, 0.04, {
+        endFreq: 659.25,
+        filterFreq: 1900,
+        attackSec: 0.016,
+      });
+      this.playTone(987.77, 0.24, 'sine', 0.095, 0.085, 1046.5, 0.4);
+      return;
+    }
+
+    if (beastId === 'beast_cat') {
+      // Mèo Thần Tài: crisp playful lucky-cat bite + auspicious golden shrine bell & coin clink
+      this.playFilteredTone(340, 0.095, 'triangle', 0.17, 0, {
+        endFreq: 540,
+        filterFreq: 1250,
+        attackSec: 0.012,
+      });
+      this.playNoiseBurst(0.045, 0.11, 0.012, 1950, 'bandpass', 0.008, 1.6);
+      this.playTone(1046.5, 0.22, 'sine', 0.13, 0.045, undefined, 0.45);
+      this.playTone(1567.98, 0.26, 'sine', 0.1, 0.085, undefined, 0.48);
+      this.playFilteredTone(520, 0.15, 'triangle', 0.085, 0.06, {
+        midFreq: 660,
+        midTimeRatio: 0.42,
+        endFreq: 480,
+        filterFreq: 1250,
+        attackSec: 0.02,
+      });
+      return;
+    }
+
+    // Evolved Dragons (Water / Ice / Fire)
+    if (dragonForm === 'water') {
+      // Thủy Long Vương: smooth oceanic wave gulp + watery bubble sweep + jade pearl chime
+      this.playFilteredTone(138, 0.24, 'sine', 0.2, 0, {
+        midFreq: 188,
+        midTimeRatio: 0.4,
+        endFreq: 118,
+        filterFreq: 420,
+        attackSec: 0.022,
+      });
+      this.playNoiseBurst(0.14, 0.1, 0.012, 760, 'bandpass', 0.025, 1.8);
+      this.playFilteredTone(330, 0.15, 'sine', 0.14, 0.045, {
+        endFreq: 640,
+        filterFreq: 1400,
+        attackSec: 0.015,
+      });
+      this.playTone(783.99, 0.22, 'sine', 0.09, 0.1, 880, 0.4);
+      return;
+    }
+
+    if (dragonForm === 'ice') {
+      // Hàn Băng Long: crisp glacial frost-crystal crunch + frosty glassy bell sparkle
+      this.playFilteredTone(148, 0.18, 'triangle', 0.18, 0, {
+        endFreq: 86,
+        filterFreq: 380,
+        attackSec: 0.012,
+      });
+      this.playNoiseBurst(0.075, 0.13, 0.01, 2900, 'bandpass', 0.008, 2.2);
+      this.playTone(1174.66, 0.2, 'sine', 0.12, 0.04, 1046.5, 0.42);
+      this.playTone(1760.0, 0.24, 'sine', 0.09, 0.08, 1567.98, 0.45);
+      return;
+    }
+
+    // Viêm Ngục Long (Fire Dragon, or default evolved dragon): deep warm volcanic jaw chomp — rich, zero harsh buzz
+    this.playFilteredTone(112, 0.26, 'sine', 0.22, 0, {
+      endFreq: 56,
+      filterFreq: 260,
+      attackSec: 0.014,
+      sustainRatio: 0.35,
+    });
+    this.playFilteredTone(158, 0.24, 'sawtooth', 0.12, 0.012, {
+      midFreq: 142,
+      midTimeRatio: 0.4,
+      endFreq: 96,
+      filterType: 'lowpass',
+      filterFreq: 340,
+      filterEndFreq: 210,
+      filterQ: 1.4,
+      vibratoRate: 17,
+      vibratoDepth: 6,
+      attackSec: 0.02,
+    });
+    this.playNoiseBurst(0.16, 0.14, 0.014, 520, 'lowpass', 0.022, 1.0);
+    this.playFilteredTone(293.66, 0.16, 'triangle', 0.09, 0.07, {
+      endFreq: 220,
+      filterFreq: 680,
+      attackSec: 0.018,
+    });
   }
 
-  /** Subtle XP absorption shimmer when eaten orbs arrive at the Beast card (never replays bite) */
-  public playBeastChomp(evolved: boolean = false) {
+  /** Subtle species-matched XP absorption shimmer when eaten orbs arrive at the Beast card */
+  public playBeastChomp(
+    beastId: BeastId = 'beast_deer',
+    evolved: boolean = false,
+    dragonForm: DragonEvolution | null = null
+  ) {
     if (!evolved) {
       // Gentle cute twinkling XP chime
-      this.playTone(880, 0.1, 'sine', 0.14, 0, 1174.66, 0.35);
-      this.playTone(1318.51, 0.14, 'sine', 0.12, 0.045, 1567.98, 0.4);
+      this.playTone(880, 0.095, 'sine', 0.11, 0, 1174.66, 0.35);
+      this.playTone(1318.51, 0.13, 'sine', 0.09, 0.042, 1567.98, 0.4);
       return;
     }
-    // Deep ominous spirit-absorb resonance for evolved Divine Beasts
-    this.playTone(130.81, 0.22, 'triangle', 0.22, 0, 98, 0.45);
-    this.playTone(293.66, 0.24, 'sawtooth', 0.11, 0.02, 277.18, 0.4);
-    this.playTone(587.33, 0.2, 'sine', 0.13, 0.05, 659.25, 0.4);
+
+    if (beastId === 'beast_deer') {
+      this.playTone(587.33, 0.16, 'sine', 0.11, 0, 783.99, 0.4);
+      this.playTone(1174.66, 0.2, 'sine', 0.08, 0.045, undefined, 0.45);
+      return;
+    }
+
+    if (beastId === 'beast_cat') {
+      this.playTone(1046.5, 0.14, 'sine', 0.11, 0, 1318.51, 0.4);
+      this.playTone(1567.98, 0.18, 'sine', 0.085, 0.045, undefined, 0.45);
+      return;
+    }
+
+    if (dragonForm === 'water') {
+      this.playTone(440, 0.16, 'sine', 0.11, 0, 587.33, 0.4);
+      this.playTone(880, 0.18, 'sine', 0.08, 0.05, 987.77, 0.4);
+      return;
+    }
+
+    if (dragonForm === 'ice') {
+      this.playTone(1318.51, 0.14, 'sine', 0.1, 0, 1567.98, 0.4);
+      this.playTone(2093.0, 0.18, 'sine', 0.07, 0.045, undefined, 0.45);
+      return;
+    }
+
+    // Fire dragon warm resonant XP absorb
+    this.playFilteredTone(220, 0.18, 'triangle', 0.13, 0, {
+      endFreq: 293.66,
+      filterFreq: 680,
+      attackSec: 0.015,
+    });
+    this.playTone(587.33, 0.18, 'sine', 0.09, 0.045, 659.25, 0.4);
+  }
+
+  /**
+   * Gentle, pleasant ambient idle vocalization for the player's active Thần Thú.
+   * Carefully volume-balanced (~0.075–0.11) to sit cozily alongside the 0.15 BGM.
+   */
+  public playBeastIdleCry(
+    beastId: BeastId,
+    evolved: boolean = false,
+    dragonForm: DragonEvolution | null = null
+  ) {
+    if (this.muted) return;
+
+    if (beastId === 'beast_cat') {
+      if (!evolved) {
+        // Adorable soft kitten "meo~ meo~" with warm vocal formant sweep
+        const doubleMeow = Math.random() < 0.62;
+        this.playFilteredTone(590, 0.24, 'triangle', 0.09, 0, {
+          midFreq: 830,
+          midTimeRatio: 0.38,
+          endFreq: 510,
+          filterType: 'lowpass',
+          filterFreq: 1150,
+          filterMidFreq: 1750,
+          filterEndFreq: 880,
+          filterQ: 2.0,
+          vibratoRate: 6.5,
+          vibratoDepth: 8,
+          attackSec: 0.038,
+          sustainRatio: 0.55,
+        });
+        this.playFilteredTone(1180, 0.2, 'sine', 0.032, 0.015, {
+          midFreq: 1660,
+          midTimeRatio: 0.38,
+          endFreq: 1020,
+          filterFreq: 2200,
+          attackSec: 0.04,
+        });
+
+        if (doubleMeow) {
+          this.playFilteredTone(630, 0.26, 'triangle', 0.082, 0.3, {
+            midFreq: 880,
+            midTimeRatio: 0.36,
+            endFreq: 530,
+            filterType: 'lowpass',
+            filterFreq: 1200,
+            filterMidFreq: 1850,
+            filterEndFreq: 900,
+            filterQ: 2.0,
+            vibratoRate: 6.5,
+            vibratoDepth: 8,
+            attackSec: 0.038,
+            sustainRatio: 0.52,
+          });
+        }
+        return;
+      }
+
+      // Mèo Thần Tài: warm aristocratic "myaoo~" + delicate tiny lucky shrine bell
+      this.playFilteredTone(435, 0.34, 'triangle', 0.095, 0, {
+        midFreq: 625,
+        midTimeRatio: 0.38,
+        endFreq: 385,
+        filterType: 'lowpass',
+        filterFreq: 920,
+        filterMidFreq: 1450,
+        filterEndFreq: 760,
+        filterQ: 1.9,
+        vibratoRate: 5.8,
+        vibratoDepth: 7,
+        attackSec: 0.045,
+        sustainRatio: 0.58,
+      });
+      this.playFilteredTone(870, 0.28, 'sine', 0.035, 0.02, {
+        midFreq: 1250,
+        midTimeRatio: 0.38,
+        endFreq: 770,
+        filterFreq: 1800,
+        attackSec: 0.045,
+      });
+      this.playTone(1567.98, 0.22, 'sine', 0.048, 0.26, undefined, 0.45);
+      return;
+    }
+
+    if (beastId === 'beast_deer') {
+      if (!evolved) {
+        // Sweet gentle baby fawn bleat
+        this.playFilteredTone(485, 0.26, 'triangle', 0.088, 0, {
+          midFreq: 615,
+          midTimeRatio: 0.4,
+          endFreq: 515,
+          filterType: 'lowpass',
+          filterFreq: 1120,
+          filterMidFreq: 1480,
+          filterEndFreq: 980,
+          filterQ: 1.6,
+          vibratoRate: 7.5,
+          vibratoDepth: 11,
+          attackSec: 0.035,
+          sustainRatio: 0.56,
+        });
+        this.playFilteredTone(970, 0.2, 'sine', 0.03, 0.02, {
+          midFreq: 1230,
+          midTimeRatio: 0.4,
+          endFreq: 1030,
+          filterFreq: 1900,
+          attackSec: 0.035,
+        });
+        return;
+      }
+
+      // Bạch Lộc Trường Sinh: serene ethereal forest stag flute-call + faint emerald chime
+      this.playFilteredTone(329.63, 0.42, 'sine', 0.095, 0, {
+        midFreq: 440.0,
+        midTimeRatio: 0.44,
+        endFreq: 392.0,
+        filterType: 'lowpass',
+        filterFreq: 980,
+        filterEndFreq: 760,
+        vibratoRate: 5.2,
+        vibratoDepth: 6,
+        attackSec: 0.06,
+        sustainRatio: 0.62,
+      });
+      this.playFilteredTone(659.25, 0.36, 'triangle', 0.042, 0.03, {
+        midFreq: 880.0,
+        midTimeRatio: 0.44,
+        endFreq: 783.99,
+        filterFreq: 1350,
+        attackSec: 0.06,
+      });
+      this.playTone(1174.66, 0.28, 'sine', 0.038, 0.28, undefined, 0.45);
+      return;
+    }
+
+    // Beast Dragon
+    if (!evolved) {
+      // Cute playful baby dragon purr-growl + tiny warm breath puff
+      this.playFilteredTone(188, 0.32, 'triangle', 0.1, 0, {
+        midFreq: 235,
+        midTimeRatio: 0.42,
+        endFreq: 168,
+        filterType: 'lowpass',
+        filterFreq: 480,
+        filterMidFreq: 620,
+        filterEndFreq: 360,
+        filterQ: 1.5,
+        vibratoRate: 18,
+        vibratoDepth: 9,
+        attackSec: 0.045,
+        sustainRatio: 0.58,
+      });
+      this.playFilteredTone(94, 0.3, 'sine', 0.08, 0.01, {
+        midFreq: 118,
+        midTimeRatio: 0.42,
+        endFreq: 84,
+        filterFreq: 260,
+        attackSec: 0.045,
+      });
+      this.playNoiseBurst(0.11, 0.042, 0.22, 680, 'lowpass', 0.025, 1.0);
+      return;
+    }
+
+    // Evolved Dragons: warm, smooth, resonant low dragon growl (heavily lowpass-filtered — cozy & majestic, never harsh)
+    const baseFreq = dragonForm === 'ice' ? 112 : dragonForm === 'water' ? 98 : 90;
+    const peakFreq = dragonForm === 'ice' ? 132 : dragonForm === 'water' ? 116 : 106;
+    const endFreq = dragonForm === 'ice' ? 92 : dragonForm === 'water' ? 80 : 72;
+
+    this.playFilteredTone(baseFreq, 0.48, 'sine', 0.11, 0, {
+      midFreq: peakFreq,
+      midTimeRatio: 0.38,
+      endFreq,
+      filterType: 'lowpass',
+      filterFreq: 240,
+      vibratoRate: 15,
+      vibratoDepth: 4,
+      attackSec: 0.065,
+      sustainRatio: 0.62,
+    });
+    this.playFilteredTone(baseFreq * 1.5, 0.44, 'sawtooth', 0.068, 0.015, {
+      midFreq: peakFreq * 1.5,
+      midTimeRatio: 0.38,
+      endFreq: endFreq * 1.5,
+      filterType: 'lowpass',
+      filterFreq: 300,
+      filterMidFreq: 360,
+      filterEndFreq: 210,
+      filterQ: 1.4,
+      vibratoRate: 16,
+      vibratoDepth: 6,
+      attackSec: 0.07,
+      sustainRatio: 0.58,
+    });
+
+    // Subtle elemental exhale tail matching Water / Ice / Fire
+    if (dragonForm === 'water') {
+      this.playNoiseBurst(0.18, 0.048, 0.18, 700, 'bandpass', 0.04, 1.8);
+      this.playTone(587.33, 0.22, 'sine', 0.042, 0.3, 659.25, 0.4);
+    } else if (dragonForm === 'ice') {
+      this.playNoiseBurst(0.15, 0.045, 0.16, 2300, 'bandpass', 0.035, 2.2);
+      this.playTone(1318.51, 0.22, 'sine', 0.04, 0.28, 1174.66, 0.42);
+    } else {
+      // Fire Dragon warm hearth ember exhale
+      this.playNoiseBurst(0.22, 0.065, 0.16, 460, 'lowpass', 0.045, 1.0);
+    }
   }
 
   /** Signature elemental SFX when an evolved Divine Beast triggers its active grid skill */

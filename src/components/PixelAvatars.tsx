@@ -3415,6 +3415,10 @@ export const CharmPixelAvatar: React.FC<{
   chompAccentHex?: string;
   /** Floating +XP badge shown at the corner when chomp triggers */
   chompXp?: number;
+  /** Subtle idle vocalization bubble trigger for active Thần Thú */
+  idleCrySeq?: number;
+  idleCryText?: string;
+  idleCryAccentHex?: string;
 }> = React.memo(
   ({
     iconKey,
@@ -3424,6 +3428,9 @@ export const CharmPixelAvatar: React.FC<{
     chompSeq = 0,
     chompAccentHex,
     chompXp,
+    idleCrySeq = 0,
+    idleCryText,
+    idleCryAccentHex,
   }) => {
     const [failedIconKey, setFailedIconKey] = useState<string | null>(null);
     const portraitFailed = failedIconKey === iconKey;
@@ -3581,6 +3588,21 @@ export const CharmPixelAvatar: React.FC<{
             className="animate-beast-xp-pop pointer-events-none absolute -top-2.5 -right-2.5 z-20 rounded border border-lime-300/80 bg-[#07190E]/95 px-1 py-0.5 font-mono text-[9px] font-extrabold leading-none text-lime-200 shadow-[0_0_8px_rgba(163,230,53,0.75)]"
           >
             +{chompXp}XP
+          </span>
+        )}
+
+        {/* Subtle ambient idle vocalization bubble */}
+        {isAnimatedBeast && idleCrySeq > 0 && idleCryText && (
+          <span
+            key={`cry-${idleCrySeq}`}
+            className="animate-beast-cry-pop pointer-events-none absolute -top-5 left-1/2 z-30 whitespace-nowrap rounded-md border bg-[#070E18]/95 px-1.5 py-0.5 text-[9px] font-bold leading-none shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
+            style={{
+              borderColor: `${idleCryAccentHex ?? '#A3E635'}AA`,
+              color: idleCryAccentHex ?? '#D9F99D',
+              boxShadow: `0 0 10px ${idleCryAccentHex ?? '#A3E635'}55`,
+            }}
+          >
+            {idleCryText}
           </span>
         )}
       </div>

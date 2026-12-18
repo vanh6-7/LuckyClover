@@ -1146,6 +1146,34 @@
   will-change: transform, opacity;
 }
 
+@keyframes beastCryBubblePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.75);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.04);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -13px) scale(0.92);
+  }
+}
+
+.animate-beast-cry-pop {
+  animation: beastCryBubblePop 1750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 .beast-cell-frozen {
   animation: beastFrostShimmer 2.1s ease-in-out infinite;
 }

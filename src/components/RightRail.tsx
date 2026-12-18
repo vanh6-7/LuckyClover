@@ -46,6 +46,7 @@ interface RightRailProps {
   beastChompSeq?: number;
   beastChompXp?: number;
   beastChompAccentHex?: string;
+  beastIdleCryFx?: { seq: number; text: string; accentHex: string } | null;
   discoveredCharmIds?: string[];
   awakenedDeityIds?: string[];
   disabled: boolean;
@@ -98,6 +99,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   beastChompSeq = 0,
   beastChompXp = 0,
   beastChompAccentHex,
+  beastIdleCryFx = null,
   discoveredCharmIds = [],
   awakenedDeityIds = [],
   disabled,
@@ -503,6 +505,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           chompSeq={isActiveBeast ? beastChompSeq : 0}
                           chompAccentHex={isActiveBeast ? beastChompAccentHex : undefined}
                           chompXp={isActiveBeast ? beastChompXp : undefined}
+                          idleCrySeq={isActiveBeast && beastIdleCryFx ? beastIdleCryFx.seq : 0}
+                          idleCryText={isActiveBeast && beastIdleCryFx ? beastIdleCryFx.text : undefined}
+                          idleCryAccentHex={
+                            isActiveBeast && beastIdleCryFx ? beastIdleCryFx.accentHex : undefined
+                          }
                         />
                       </div>
 
@@ -587,6 +594,15 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                             chompSeq={isActiveBeast ? beastChompSeq : 0}
                             chompAccentHex={isActiveBeast ? beastChompAccentHex : undefined}
                             chompXp={isActiveBeast ? beastChompXp : undefined}
+                            idleCrySeq={isActiveBeast && beastIdleCryFx ? beastIdleCryFx.seq : 0}
+                            idleCryText={
+                              isActiveBeast && beastIdleCryFx ? beastIdleCryFx.text : undefined
+                            }
+                            idleCryAccentHex={
+                              isActiveBeast && beastIdleCryFx
+                                ? beastIdleCryFx.accentHex
+                                : undefined
+                            }
                           />
                         </div>
                         <div className="min-w-0 flex-1">
