@@ -58,7 +58,7 @@ export interface BeastState {
   dragonForm: DragonEvolution | null;
   /** Permanent +1 base value stacks for Clover granted by Bạch Lộc Trường Sinh */
   permanentCloverBonus: number;
-  /** Permanent stat growth accrued from eating (number of feeding triggers) */
+  /** Permanent stat growth accrued from eating (number of eaten cells) */
   eatStatStacks: number;
   /** Thủy Long Vương round-scoped tidal pool (immune to tax & 6-6-6) */
   tidalPool: number;
@@ -312,7 +312,7 @@ export interface DeityDef {
   questDescription: string;
   questTarget: number;
   questUnit: string;
-  /** Trait breakpoint bonus granted when awakened (defaults to 2; Thanatos-IV grants 1) */
+  /** Trait breakpoint bonus granted when awakened (defaults to 2; Thanatos-IV grants 1; Feralis-Ω grants 0) */
   traitBonus?: number;
   powerName: string;
   powerSummary: string;
@@ -343,25 +343,28 @@ export interface DeityDef {
 }
 
 export interface DeityProgress {
-  fruitPatternsHit: number; // orchard (35)
-  treasurePatternsHit: number; // gilded (22)
-  grandPatternsHit: number; // geometer (14)
-  fortuneCritsHit: number; // fortune (12)
-  clockworkSpins: number; // clockwork (50)
-  tycoonEarlyPayoffs: number; // tycoon (5)
-  cursedTaxedWins: number; // cursed (25)
-  hexSixesSeen: number; // hex666 (12)
-  maxAmbushBurstStreak: number; // ambush (6)
-  blackCoinsSpent: number; // contraband (100)
-  blessedPatternsHit: number; // blessed (28)
-  doomsdayCellsConverted: number; // doomsday_dice (90)
-  aegisShieldGained: number; // aegis (180)
-  bloodfuryHpLost: number; // bloodfury (90)
-  horsemenLPatternsHit: number; // four_horsemen (45)
-  beastXpGained: number; // beast_tamer (60)
-  exorcistSixesPurged: number; // exorcist (10)
-  archfiend666Reversed: number; // archfiend (2)
-  sovereignDeadlinesCleared: number; // sovereign (5)
+  fruitPatternsHit: number; // orchard (560)
+  treasurePatternsHit: number; // gilded (380)
+  grandPatternsHit: number; // geometer (125)
+  fortuneCritsHit: number; // fortune (210)
+  clockworkSpins: number; // clockwork (560)
+  tycoonEarlyPayoffs: number; // tycoon (23)
+  cursedTaxedWins: number; // cursed (310)
+  hexSixesSeen: number; // hex666 (140)
+  maxAmbushBurstStreak: number; // peak single ambush streak record
+  ambushDryBurstsConsumed: number; // ambush (175 cumulative dry spins burst while Ambush >= 4)
+  harmonyWinningSpins: number; // harmony (280 winning spins while Harmony >= 4 & >= 6 active traits)
+  tributePointsEarned: number; // tribute (4800 cumulative Tribute points earned while Tribute >= 4)
+  blackCoinsSpent: number; // contraband (1050)
+  blessedPatternsHit: number; // blessed (450)
+  doomsdayCellsConverted: number; // doomsday_dice (1150)
+  aegisShieldGained: number; // aegis (1200)
+  bloodfuryHpLost: number; // bloodfury (450)
+  horsemenLPatternsHit: number; // four_horsemen (450)
+  beastXpGained: number; // beast_tamer (2800)
+  exorcistSixesPurged: number; // exorcist (165)
+  archfiend666Reversed: number; // archfiend (14)
+  sovereignDeadlinesCleared: number; // sovereign (27)
 }
 
 export interface DeitySpinEffect {
@@ -437,7 +440,7 @@ export interface SpinResult {
   blackCoinsGained: number;
   /** Exact coin gain (positive) or loss (negative) from 6-6-6 trigger */
   sixSixSixCoinDelta?: number;
-  /** HP lost on this spin (13 when non-reversed 6-6-6 triggers) */
+  /** HP lost on this spin when non-reversed 6-6-6 triggers */
   sixHpDamage?: number;
   /** Fortune RNG roll multiplier applied on winning spins (1 if inactive) */
   fortuneMultiplier?: number;
@@ -546,7 +549,7 @@ export interface ComputedStats {
   sixPayoutPerSymbol: number;
   xpBonusPerDeadline: number;
   finalPayoutMultiplier: number;
-  // Fortune RNG Risk-Reward tier (0 = inactive, 1..4 = (2)/(4)/(6)/(8))
+  // Fortune RNG Risk-Reward tier
   fortuneTier: number;
   fortuneCritChanceBonus: number;
   // Ambush (Phục Kích)
@@ -557,14 +560,14 @@ export interface ComputedStats {
   ambushKeepStreakRatio: number;
   drySpinStreak: number;
   // Tribute (Hòm Phúc Lộc — Streak Cashout + Hoard Aura)
-  tributeTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
+  tributeTier: number;
   tributePointMultiplier: number;
   tributeFlatPerSpin: number;
   tributeStreakBonusRate: number;
   tributeHoardSymBonus: number;
   tributeHoardPatBonus: number;
   // Contraband (Ngoại Binh — Tactical Black Market Arms Dealer)
-  contrabandTier: number; // 0 = inactive, 1 = (2), 2 = (4), 3 = (6)
+  contrabandTier: number;
   contrabandDiscount: number;
   contrabandPerWinTokens: number;
   contrabandPerBigPatternTokens: number;
@@ -575,17 +578,17 @@ export interface ComputedStats {
   contrabandSilverBullets: boolean;
   contrabandRoundOverdrive: boolean;
   // Blessed (Ban Phước)
-  blessedTier: number; // 0 = inactive, 1..6 = breakpoints (1)-(6)
+  blessedTier: number;
   blessedSymbol: CoreSymbolId;
   canChooseBlessedSymbol: boolean;
   // Doomsday Dice (Xúc Xắc Tận Thế)
-  doomsdayDiceTier: number; // 0 = inactive, 1 = (3), 2 = (5), 3 = (7)
-  doomsdayDiceCount: number; // 1 die at (3)/(5), 2 dice at (7), +1 with Azathoth Deity
-  doomsdayMinFace: number; // Minimum face value per die (1..6)
-  doomsdayExtraCells: number; // Bonus non-pattern cells converted on top of dice roll
-  doomsdayForceMaxRoll: boolean; // Omega Red Button: force face 6 on every die this round
-  doomsdayJackpotBonus: number; // Extra multiplicative bonus on JACKPOT payouts (e.g. 0.5 = +50%)
-  doomsdayTopSymbol: CoreSymbolId; // Highest-weight symbol currently targeted by Doomsday Dice
+  doomsdayDiceTier: number;
+  doomsdayDiceCount: number;
+  doomsdayMinFace: number;
+  doomsdayExtraCells: number;
+  doomsdayForceMaxRoll: boolean;
+  doomsdayJackpotBonus: number;
+  doomsdayTopSymbol: CoreSymbolId;
   multiTraitBoost: number; // +N count added to every multi-tier trait with >=3 unique charms
   // HP & Shield mechanics (Thánh Giáp & Cuồng Huyết)
   maxHp: number;
@@ -598,14 +601,14 @@ export interface ComputedStats {
   healOnPayoff: number;
   hpCostDiscount: number; // 0..0.75 discount on HP-cost charm purchases
   hpDamageReduction: number; // 0..0.75 reduction on HP damage from 6-6-6 & unpaid debt
-  aegisTier: number; // 0..5
-  bloodfuryTier: number; // 0..5
+  aegisTier: number;
+  bloodfuryTier: number;
   aegisCurrentHpBonusSym: number;
   aegisCurrentHpBonusPat: number;
   bloodfuryMissingHpBonusSym: number;
   bloodfuryMissingHpBonusPat: number;
   // Four Horsemen (Tứ Mã — L-shape exclusive mode)
-  fourHorsemenTier: number; // 0..4
+  fourHorsemenTier: number;
   fourHorsemenActive: boolean;
   hasObsidianWarhorse: boolean;
   // Beast Tamer (Luyện Thú)
