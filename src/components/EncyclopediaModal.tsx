@@ -1213,7 +1213,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                         </li>
                         <li>
                           · <strong>Khi rơi 6-6-6:</strong> Mất{' '}
-                          <strong className="text-[#FB7185]">13 Máu</strong> và{' '}
+                          <strong className="text-[#FB7185]">13 + ⌊Kỳ hạn / 2⌋ Máu</strong>{' '}
+                          <span className="text-slate-400">(18 ở KH 10 → 39 ở KH 52)</span> và{' '}
                           <strong>số Xu vừa kiếm trong hiệp hiện tại</strong> (giữ nguyên Xu đã có
                           từ trước hiệp). Nếu Máu còn &gt; 0, tiếp tục các lượt quay còn lại trong
                           hiệp.
@@ -1347,7 +1348,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <div className="font-bold text-rose-300">2. Sát Thương 6-6-6</div>
                     <p className="text-[11px] text-slate-300">
                       Mỗi lần 3 ô giữa rơi đúng <strong className="text-rose-300">6-6-6</strong>,
-                      bạn mất <strong className="font-mono-num text-rose-200">13 Máu</strong> và
+                      bạn mất <strong className="font-mono-num text-rose-200">13 + ⌊Kỳ hạn / 2⌋ Máu</strong>{' '}
+                      <span className="text-slate-400">(18 ở KH 10 → 39 ở KH 52)</span> và
                       mất số Xu vừa quay được trong hiệp hiện tại. Hiệu ứng{' '}
                       <strong className="text-emerald-300">Đảo Ngược 6-6-6</strong> miễn trừ sát
                       thương Máu này.

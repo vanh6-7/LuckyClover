@@ -297,7 +297,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'ô chuyển hóa',
     powerName: 'Xúc Xắc Hỗn Mang Tối Thượng',
     powerSummary:
-      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc (tối đa 3 viên), mặt tung tối thiểu từ 4 trở lên và mọi cú JACKPOT được nhân ×1.35 thưởng kèm +1 Ticket.',
+      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc, mặt tung tối thiểu từ 3 trở lên và mọi cú JACKPOT được nhân ×1.25 thưởng kèm +1 Ticket.',
     animationStyle: 'azathoth_dice',
   },
   aegis: {

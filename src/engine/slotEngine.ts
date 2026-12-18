@@ -81,6 +81,20 @@ export interface StatsContext {
 export const INITIAL_MAX_HP = 100;
 export const SIX_SIX_SIX_HP_DAMAGE = 13;
 
+export function getSixSixSixHpDamage(
+  deadline: number,
+  hpDamageReduction = 0
+): number {
+  const sixHpDmg = SIX_SIX_SIX_HP_DAMAGE + Math.floor(deadline / 2);
+  if (hpDamageReduction > 0) {
+    return Math.max(
+      1,
+      Math.round(sixHpDmg * (1 - Math.min(0.75, hpDamageReduction)))
+    );
+  }
+  return sixHpDmg;
+}
+
 export const BEAST_MAX_BASE_LEVEL = 10;
 export const BEAST_XP_PER_LEVEL = 250;
 export const BEAST_XP_GROWTH_MULT = 1.0;
@@ -999,13 +1013,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const doomsdayTierIdx = getTraitTier('doomsday_dice');
   if (doomsdayTierIdx === 0) {
-    doomsdayDiceTier = 1; doomsdayDiceCount = 1; symbolMult += 1.8; patternMult += 1.44; luck += 10; patternValues.jackpot += 12.0; doomsdayJackpotBonus += 0.3;
+    doomsdayDiceTier = 1; doomsdayDiceCount = 1; symbolMult += 0.70; patternMult += 0.55; luck += 6; patternValues.jackpot += 6.0;
   } else if (doomsdayTierIdx === 1) {
-    doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 2; symbolMult += 7.5; patternMult += 6.0; luck += 22; traitFinalBonus += 1.1; patternValues.jackpot += 28.0; doomsdayJackpotBonus += 0.8;
+    doomsdayDiceTier = 2; doomsdayDiceCount = 1; doomsdayExtraCells += 1; symbolMult += 3.0; patternMult += 2.4; luck += 14; traitFinalBonus += 0.5; patternValues.jackpot += 14.0; doomsdayJackpotBonus += 0.25;
   } else if (doomsdayTierIdx === 2) {
-    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 22.0; patternMult += 17.6; luck += 40; traitFinalBonus += 3.2; patternValues.jackpot += 55.0; doomsdayJackpotBonus += 1.6;
+    doomsdayDiceTier = 3; doomsdayDiceCount = 2; symbolMult += 10.5; patternMult += 8.4; luck += 26; traitFinalBonus += 1.6; patternValues.jackpot += 28.0; doomsdayJackpotBonus += 0.60;
   } else if (doomsdayTierIdx >= 3) {
-    doomsdayDiceTier = 4; doomsdayDiceCount = 3; doomsdayMinFace = Math.max(doomsdayMinFace, 3); symbolMult += 78.0; patternMult += 62.0; luck += 75; traitFinalBonus += 11.5; patternValues.jackpot += 110.0; doomsdayJackpotBonus += 3.0;
+    doomsdayDiceTier = 4; doomsdayDiceCount = 2; doomsdayExtraCells += 2; doomsdayMinFace = Math.max(doomsdayMinFace, 3); symbolMult += 48.0; patternMult += 38.0; luck += 55; traitFinalBonus += 7.5; patternValues.jackpot += 55.0; doomsdayJackpotBonus += 1.10;
   }
 
   const aegisTierIdx = getTraitTier('aegis');
@@ -1150,20 +1164,25 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     switch (owned.charmId) {
       case 'lemon_picture':
         symbolWeights.lemon += 6;
-        symbolMult += 0.15;
+        symbolMult += 0.30;
+        patternMult += 0.15;
         break;
       case 'cherry_picture':
         symbolWeights.cherry += 6;
-        symbolMult += 0.15;
+        symbolMult += 0.30;
+        patternMult += 0.15;
         break;
       case 'green_pepper':
-        luck += 5;
-        ambushLuckPerDry += 5;
+        symbolMult += 0.25;
+        luck += 6;
+        ambushLuckPerDry += 6;
         break;
       case 'wooden_ruler':
-        patternMult += 0.25;
-        patternValues.hor_s += 0.2;
-        patternValues.vert += 0.2;
+        patternMult += 0.35;
+        symbolMult += 0.20;
+        patternValues.hor_s += 0.3;
+        patternValues.vert += 0.3;
+        patternValues.diag += 0.3;
         break;
       case 'piggy_bank':
         endOfRoundInterestRate += 0.03;
@@ -1173,23 +1192,27 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         tributeFlatPerSpin += 2;
         break;
       case 'lucky_penny':
-        symbolMult += 0.15;
-        luck += 4;
+        symbolMult += 0.30;
+        patternMult += 0.20;
+        luck += 6;
         break;
       case 'clover_pin':
         symbolValues.clover += 2;
         symbolWeights.clover += 6;
         break;
       case 'ink_quill':
-        xpCostDiscount += 0.08;
-        xpBonusPerDeadline += 1;
-        patternMult += 0.2;
+        xpCostDiscount += 0.10;
+        xpBonusPerDeadline += 2;
+        patternMult += 0.30;
+        symbolMult += 0.20;
         break;
       case 'copper_alembic':
-        symbolMult += augmentIds.length * 0.15;
+        symbolMult += 0.25 + augmentIds.length * 0.20;
         break;
       case 'wooden_rosary':
-        symbolMult += 0.25;
+        symbolMult += 0.40;
+        patternMult += 0.25;
+        luck += 4;
         sixWipeReduction += 0.15;
         sixNonBlockProb *= 1 - 0.10;
         break;
@@ -1199,16 +1222,19 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         sixPayoutPerSymbol += Math.max(20, Math.round(deadlineDebt * 0.0008));
         break;
       case 'chalk_slate':
-        patternMult += level * 0.06;
+        patternMult += 0.20 + level * 0.08;
         break;
       case 'coiled_spring':
+        symbolMult += 0.25;
+        patternMult += 0.25;
         break; // Active skill handled in App.tsx
       case 'tuning_fork':
-        symbolMult += activeTraitCount * 0.10;
+        symbolMult += 0.25 + activeTraitCount * 0.12;
         break;
       case 'offering_bowl':
-        symbolMult += 0.2;
-        tributeFlatPerSpin += 1;
+        symbolMult += 0.35;
+        patternMult += 0.25;
+        tributeFlatPerSpin += 3;
         break;
       case 'smuggler_coin':
         symbolMult += 0.3;
@@ -1222,27 +1248,33 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'cat_food':
         bonusSpinsPerRound += 1;
+        symbolMult += 0.45;
+        luck += 5;
         break;
       case 'cloverpet':
-        symbolMult += Math.min(3.0, Math.floor(tickets / 4) * 0.15);
+        symbolMult += 0.35 + Math.min(4.0, Math.floor(tickets / 4) * 0.20);
         break;
       case 'bell_picture':
         symbolValues.bell += 3;
         break;
       case 'compass_brass':
-        patternMult += 0.40;
-        patternValues.diag += 0.8;
-        patternValues.v_shape += 0.8;
-        patternValues.inv_v += 0.8;
+        symbolMult += 0.35;
+        patternMult += 0.55;
+        patternValues.diag += 1.0;
+        patternValues.v_shape += 1.0;
+        patternValues.inv_v += 1.0;
         break;
       case 'loaded_dice':
-        luck += 12;
+        symbolMult += 0.45;
+        patternMult += 0.45;
+        luck += 14;
         break;
       case 'golden_horseshoe':
-        symbolMult += 0.30;
-        luck += 8;
-        symbolWeights.bell += 5;
-        symbolWeights.diamond += 5;
+        symbolMult += 0.50;
+        patternMult += 0.30;
+        luck += 10;
+        symbolWeights.bell += 6;
+        symbolWeights.diamond += 6;
         break;
       case 'merchant_ledger':
         xpCostDiscount += 0.10;
@@ -1252,14 +1284,17 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 0.40;
         break;
       case 'blood_chalice':
-        symbolMult += 0.7;
+        symbolMult += 1.15;
+        patternMult += 0.55;
         spinTaxRate += 0.06;
         break;
       case 'prism_shard':
-        patternMult += Math.min(6.0, owned.stacks * 0.05);
+        patternMult += 0.40 + Math.min(8.0, owned.stacks * 0.08);
         break;
       case 'six_ward_amulet':
-        patternMult += 0.45;
+        symbolMult += 0.40;
+        patternMult += 0.55;
+        luck += 5;
         sixWipeReduction += 0.2;
         break;
       case 'daemon_bell':
@@ -1268,12 +1303,14 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 0.30;
         break;
       case 'alchemist_flask':
-        patternMult += augmentIds.length * 0.2;
-        luck += 6;
+        symbolMult += 0.35;
+        patternMult += 0.35 + augmentIds.length * 0.25;
+        luck += 8;
         break;
       case 'hourglass_brass':
         bonusSpinsPerRound += 1;
-        xpBonusPerDeadline += 1;
+        patternMult += 0.35;
+        xpBonusPerDeadline += 2;
         break;
       case 'hunter_blindfold':
         ambushSuppressHorS = true;
@@ -1281,26 +1318,32 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 0.45;
         break;
       case 'ambush_pocketwatch':
-        ambushDryFreeSpinChance += 0.22;
-        symbolMult += 0.25;
+        ambushDryFreeSpinChance += 0.25;
+        ambushBurstPerDry += 0.25;
+        symbolMult += 0.45;
+        patternMult += 0.45;
         break;
       case 'harmony_medallion':
         patternMult += activeTraitCount * 0.15;
         rerollDiscount += 0.08;
         break;
       case 'jade_abacus_tribute':
-        tributePointMultiplier += 0.12;
-        luck += 5;
+        symbolMult += 0.45;
+        patternMult += 0.35;
+        tributePointMultiplier += 0.20;
+        luck += 6;
         break;
       case 'corsair_compass':
         contrabandPerWinTokens += 1;
-        patternMult += 0.35;
-        contrabandDiscount += 0.08;
+        symbolMult += 0.40;
+        patternMult += 0.45;
+        contrabandDiscount += 0.10;
         break;
       case 'tribute_lantern':
-        symbolMult += 0.25;
-        tributeFlatPerSpin += 1;
-        xpBonusPerDeadline += 1;
+        symbolMult += 0.45;
+        patternMult += 0.30;
+        tributeFlatPerSpin += 2;
+        xpBonusPerDeadline += 2;
         break;
       case 'contraband_map':
         bonusSpinsPerRound += 1;
@@ -1565,47 +1608,54 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 1.0;
         break;
       case 'cracked_bone_die':
-        symbolMult += 0.20;
-        luck += 5;
-        patternValues.jackpot += 2.0;
+        symbolMult += 0.35;
+        patternMult += 0.25;
+        luck += 8;
+        patternValues.frame += 1.0;
+        patternValues.jackpot += 1.0;
         break;
       case 'obsidian_d6':
-        patternMult += 0.4;
-        patternValues.jackpot += 5.0;
+        symbolMult += 0.45;
+        patternMult += 0.55;
+        luck += 6;
+        patternValues.jackpot += 3.0;
         break;
       case 'apocalypse_shaker':
         bonusSpinsPerRound += 1;
-        symbolMult += 0.35;
-        patternValues.jackpot += 6.0;
+        symbolMult += 0.55;
+        patternMult += 0.35;
+        luck += 5;
+        patternValues.jackpot += 3.0;
         break;
       case 'fated_ivory_die':
-        symbolMult += 0.55;
-        patternMult += 0.45;
-        symbolWeights[blessedSymbol] += 2;
-        patternValues.jackpot += 9.0;
+        symbolMult += 0.80;
+        patternMult += 0.65;
+        luck += 6;
+        symbolWeights[blessedSymbol] += 3;
+        patternValues.jackpot += 5.0;
         doomsdayMinFace += 1;
         break;
       case 'hellfire_cube':
-        symbolMult += 1.0;
-        patternMult += 0.8;
+        symbolMult += 1.40;
+        patternMult += 1.10;
         doomsdayExtraCells += 1;
-        patternValues.jackpot += 14.0;
-        doomsdayJackpotBonus += 0.20;
+        patternValues.jackpot += 8.0;
+        doomsdayJackpotBonus += 0.12;
         spinTaxRate += 0.04;
         break;
       case 'cataclysm_prism_die':
-        symbolMult += activeTraitCount * 0.12;
-        patternMult += activeTraitCount * 0.10;
-        patternValues.jackpot += activeTraitCount * 2.0;
+        symbolMult += activeTraitCount * 0.18;
+        patternMult += activeTraitCount * 0.15;
+        patternValues.jackpot += activeTraitCount * 1.5;
         doomsdayMinFace += 1;
         break;
       case 'omega_doomsday_die':
-        symbolMult += 2.4;
-        patternMult += 1.9;
-        luck += 16;
-        doomsdayExtraCells += 2;
-        patternValues.jackpot += 28.0;
-        doomsdayJackpotBonus += 0.45;
+        symbolMult += 3.20;
+        patternMult += 2.60;
+        luck += 20;
+        doomsdayExtraCells += 1;
+        patternValues.jackpot += 16.0;
+        doomsdayJackpotBonus += 0.25;
         break;
       case 'iron_buckler':
         shieldPerDeadline += 5;
@@ -1671,13 +1721,15 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += Math.min(200, shield) * 0.06;
         break;
       case 'thorn_band':
-        bloodfuryMissingHpBonusSym += 0.12 * Math.floor(missingHp / 10);
-        bloodfuryMissingHpBonusPat += 0.09 * Math.floor(missingHp / 10);
-        luck += 4;
+        symbolMult += 0.25;
+        bloodfuryMissingHpBonusSym += 0.15 * Math.floor(missingHp / 10);
+        bloodfuryMissingHpBonusPat += 0.12 * Math.floor(missingHp / 10);
+        luck += 5;
         break;
       case 'blood_shard':
-        bloodfuryMissingHpBonusSym += 0.11 * Math.floor(missingHp / 10);
-        patternMult += 0.20;
+        symbolMult += 0.25;
+        bloodfuryMissingHpBonusSym += 0.14 * Math.floor(missingHp / 10);
+        patternMult += 0.30;
         luck += 6;
         break;
       case 'crimson_fang':
@@ -1694,7 +1746,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         bloodfuryMissingHpBonusSym += 0.32 * Math.floor(missingHp / 10);
         bloodfuryMissingHpBonusPat += 0.25 * Math.floor(missingHp / 10);
         if (hp / maxHp <= 0.65) {
-          patternValues.jackpot += 10.0;
+          patternValues.jackpot += 6.0;
           doomsdayExtraCells += 1;
         }
         break;
@@ -1921,8 +1973,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += 0.25;
         break;
       case 'silver_doom_die_shard':
-        patternValues.jackpot += 8.0;
-        patternMult += 0.25;
+        patternValues.frame += 4.0;
+        patternValues.jackpot += 4.0;
+        patternMult += 0.40;
         doomsdayMinFace += 1;
         break;
       case 'silver_crimson_battery':
@@ -1940,7 +1993,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
           doomsdayDiceCount += 1;
         }
         doomsdayExtraCells += 1;
-        patternValues.jackpot += 16.0;
+        patternValues.jackpot += 10.0;
         patternMult += 1.20;
         break;
       case 'gold_ticket_mint':
@@ -1978,8 +2031,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         }
         doomsdayMinFace = Math.max(doomsdayMinFace, 4);
         doomsdayExtraCells += 2;
-        doomsdayJackpotBonus += 0.85;
-        patternValues.jackpot += 40.0;
+        doomsdayJackpotBonus += 0.45;
+        patternValues.jackpot += 22.0;
         patternMult += 5.20;
         break;
       case 'prismatic_eternal_treasury':
@@ -2222,7 +2275,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
   if (unlockedDeitySet.has('doomsday_dice')) {
     doomsdayDiceCount = Math.max(1, doomsdayDiceCount) + 1;
-    doomsdayMinFace = Math.max(doomsdayMinFace, 4);
+    doomsdayMinFace = Math.max(doomsdayMinFace, 3);
   }
   if (unlockedDeitySet.has('aegis')) {
     maxHp += 20;
@@ -2515,6 +2568,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     healOnPayoff,
     hpCostDiscount,
     hpDamageReduction,
+    sixSixSixHpDamage: getSixSixSixHpDamage(deadline, hpDamageReduction),
     aegisTier,
     bloodfuryTier,
     aegisCurrentHpBonusSym,
@@ -3947,7 +4001,7 @@ export function evaluateSpin(
           deityMatchMult *= 1 + stats.doomsdayJackpotBonus;
         }
         if (hasAzathoth) {
-          deityMatchMult *= 1.35;
+          deityMatchMult *= 1.25;
         }
       }
 
@@ -4284,6 +4338,7 @@ export function evaluateSpin(
     triggered666,
     reversed666,
     sixLossPercent: triggered666 ? stats.sixWipeLossRate : 0,
+    sixHpDamage: triggered666 && !reversed666 ? stats.sixSixSixHpDamage : 0,
     sixBonusPayout,
     sixBonusTickets,
     ambushBurstMultiplier: matches.length > 0 ? ambushBurstMultiplier : 1,

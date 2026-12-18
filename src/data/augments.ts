@@ -134,8 +134,8 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'silver_doom_die_shard',
     name: 'Mảnh Xúc Xắc Đen',
     tier: 'silver',
-    description: 'Cộng +8.0 giá trị JACKPOT, +0.25× Hệ số Mẫu hình và +1 mặt tối thiểu cho Xúc Xắc Tận Thế.',
-    detail: '+8.0 JACKPOT · +0.25× Mẫu hình · +1 Mặt Xúc Xắc',
+    description: 'Cộng +4.0 giá trị Khung Viền và JACKPOT, +0.40× Hệ số Mẫu hình và +1 mặt tối thiểu cho Xúc Xắc Tận Thế.',
+    detail: '+4.0 Khung Viền & JACKPOT · +0.40× Mẫu hình · +1 Mặt Xúc Xắc',
     iconKey: 'doomshard',
   },
   {
@@ -289,8 +289,8 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'gold_chaos_dice_forge',
     name: 'Lò Đúc Xúc Xắc',
     tier: 'gold',
-    description: 'Cộng +1 viên Xúc Xắc Tận Thế, +1 ô chuyển hóa, +16.0 giá trị JACKPOT và +1.20× Hệ số Mẫu hình.',
-    detail: '+1 Xúc xắc & +1 Ô Tận Thế · +16.0 JACKPOT · +1.20× Mẫu hình',
+    description: 'Cộng +1 viên Xúc Xắc Tận Thế, +1 ô chuyển hóa, +10.0 giá trị JACKPOT và +1.20× Hệ số Mẫu hình.',
+    detail: '+1 Xúc xắc & +1 Ô Tận Thế · +10.0 JACKPOT · +1.20× Mẫu hình',
     iconKey: 'diceforge',
   },
   {
@@ -460,8 +460,8 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'prismatic_apocalypse_engine',
     name: 'Cỗ Máy Tận Thế',
     tier: 'prismatic',
-    description: 'Xúc Xắc Tận Thế: +1 viên xúc xắc, mặt tối thiểu 4, +2 ô chuyển hóa, +85% thưởng JACKPOT, +40.0 giá trị JACKPOT và +5.20× Mẫu hình.',
-    detail: '+1 Xúc xắc (tối thiểu 4) · +2 Ô · +85% JACKPOT · +5.20× Mẫu hình',
+    description: 'Xúc Xắc Tận Thế: +1 viên xúc xắc, mặt tối thiểu 4, +2 ô chuyển hóa, +45% thưởng JACKPOT, +22.0 giá trị JACKPOT và +5.20× Mẫu hình.',
+    detail: '+1 Xúc xắc (tối thiểu 4) · +2 Ô · +45% & +22.0 JACKPOT · +5.20× Mẫu hình',
     iconKey: 'apocalypse',
   },
   {

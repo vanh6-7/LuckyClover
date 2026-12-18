@@ -7,7 +7,7 @@ import {
   getAugmentTierForDeadline,
 } from '../data/deadlines';
 import { DEITIES } from '../data/deities';
-import { INITIAL_MAX_HP, SIX_SIX_SIX_HP_DAMAGE, formatMoney } from '../engine/slotEngine';
+import { INITIAL_MAX_HP, SIX_SIX_SIX_HP_DAMAGE, getSixSixSixHpDamage, formatMoney } from '../engine/slotEngine';
 import {
   ActiveTraitState,
   AugmentDef,
@@ -532,7 +532,7 @@ export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onCl
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono-num font-bold text-rose-400 shrink-0">✦ 6-6-6:</span>
-              <span>Cả 3 ô giữa cùng ra Số 6 sẽ mất <strong className="text-rose-300">{SIX_SIX_SIX_HP_DAMAGE} Máu</strong> và <strong>mất toàn bộ Xu kiếm được trong hiệp hiện tại</strong>.</span>
+              <span>Cả 3 ô giữa cùng ra Số 6 sẽ mất <strong className="text-rose-300">{getSixSixSixHpDamage(10)} Máu</strong> tại Kỳ hạn 10 <span className="text-rose-200/80">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Kỳ hạn / 2⌋, tăng dần mỗi 2 kỳ hạn)</span> và <strong>mất toàn bộ Xu kiếm được trong hiệp hiện tại</strong>.</span>
             </div>
           </div>
 

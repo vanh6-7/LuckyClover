@@ -1922,7 +1922,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ còn thiếu.
                 </p>
                 <p className="text-[11px] leading-relaxed text-slate-200">
-                  · <strong>6-6-6:</strong> Mất <strong className="text-rose-300">{SIX_SIX_SIX_HP_DAMAGE} Máu</strong>. <strong>Khiên</strong> hấp thụ sát thương trước.
+                  · <strong>6-6-6:</strong> Mất <strong className="text-rose-300">{stats.sixSixSixHpDamage} Máu</strong>{' '}
+                  <span className="text-slate-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Kỳ hạn/2⌋{stats.hpDamageReduction > 0 ? `, đã giảm ${Math.round(stats.hpDamageReduction * 100)}%` : ''})</span>. <strong>Khiên</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPenalty.missingDebt > 0 ? (
                   <div className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 py-1.5 font-mono-num text-[11px] text-rose-200">
@@ -3234,14 +3235,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       }`}
                     >
                       {lastResult?.reversed666
-                        ? `ĐẢO NGƯỢC 6-6-6 · Miễn -${SIX_SIX_SIX_HP_DAMAGE} Máu · +${formatMoney(
+                        ? `ĐẢO NGƯỢC 6-6-6 · Miễn -${stats.sixSixSixHpDamage} Máu · +${formatMoney(
                             Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
                           )} Φ`
                         : lastResult &&
                             (lastResult.sixLossPercent === 0 ||
                               (lastResult.sixSixSixCoinDelta ?? 0) === 0)
-                          ? `Mất -${lastResult.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} Máu (Không mất Xu trong hiệp này)`
-                          : `Mất -${lastResult?.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} Máu & -${formatMoney(
+                          ? `Mất -${lastResult.sixHpDamage || stats.sixSixSixHpDamage} Máu (Không mất Xu trong hiệp này)`
+                          : `Mất -${lastResult?.sixHpDamage || stats.sixSixSixHpDamage} Máu & -${formatMoney(
                               Math.abs(lastResult?.sixSixSixCoinDelta ?? 0),
                             )} Φ (${Math.round(
                               (lastResult?.sixLossPercent ?? 1) * 100,
@@ -3252,7 +3253,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 <div className="flex items-center gap-2 shrink-0">
                   {!lastResult?.reversed666 && (
                     <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
-                      -{lastResult?.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE} MÁU
+                      -{lastResult?.sixHpDamage || stats.sixSixSixHpDamage} MÁU
                     </span>
                   )}
                   {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (

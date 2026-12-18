@@ -1422,7 +1422,7 @@ export default function App() {
       let sixSixSixToast: string | null = null;
       let sixSixSixWipeAmount = 0;
       const is666HpDamage = result.triggered666 && !result.reversed666;
-      const effective666Dmg = result.sixHpDamage ?? SIX_SIX_SIX_HP_DAMAGE;
+      const effective666Dmg = result.sixHpDamage || stats.sixSixSixHpDamage;
       const projected666HpLoss = Math.max(0, effective666Dmg - shieldRef.current);
       const willBeFatal666 =
         is666HpDamage && hpRef.current - projected666HpLoss <= 0;
@@ -2266,10 +2266,11 @@ export default function App() {
           symMultAdd += 0.5;
           break;
         case 'loaded_dice':
-          nextSpinLuckAdd += 28;
+          nextSpinLuckAdd += 32;
           break;
         case 'six_ward_amulet':
           blockSixes = true;
+          symMultAdd += 0.60;
           break;
         case 'clockwork_pendulum':
           extraSpinsGranted += 3;
@@ -2298,7 +2299,9 @@ export default function App() {
           roundLuckAdd += 35;
           break;
         case 'obsidian_d6':
-          doomsdayExtraCellsAdd += 3;
+          doomsdayExtraCellsAdd += 1;
+          roundLuckAdd += 14;
+          patMultAdd += 0.60;
           break;
         case 'omega_doomsday_die':
           doomsdayForceMax = true;
@@ -4224,7 +4227,8 @@ export default function App() {
                   · <strong>Thiếu nợ cuối kỳ:</strong> Trừ % Máu theo % nợ còn thiếu.
                 </p>
                 <p className="text-[11px] text-slate-200 leading-relaxed">
-                  · <strong>6-6-6:</strong> Mất <strong>{SIX_SIX_SIX_HP_DAMAGE} Máu</strong>. <strong>Khiên</strong> hấp thụ sát thương trước.
+                  · <strong>6-6-6:</strong> Mất <strong>{stats.sixSixSixHpDamage} Máu</strong>{' '}
+                  <span className="text-slate-400">({SIX_SIX_SIX_HP_DAMAGE} + ⌊Kỳ hạn/2⌋)</span>. <strong>Khiên</strong> hấp thụ sát thương trước.
                 </p>
                 {unpaidPreview.missingDebt > 0 && (
                   <p className="rounded bg-rose-950/60 border border-rose-500/35 px-2 py-1 text-[11px] font-mono-num text-rose-200">

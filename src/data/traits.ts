@@ -606,23 +606,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 3,
         summary:
-          'Tung 1 Xúc Xắc (1–6): biến 1–6 ô chưa thuộc Mẫu hình thành Ký hiệu có tỉ lệ cao nhất · +1.80× Ký hiệu, +1.44× Mẫu hình, +10 May Mắn · +12 Giá trị & +30% thưởng JACKPOT',
+          'Tung 1 Xúc Xắc (1–6): biến 1–6 ô chưa thuộc Mẫu hình thành Ký hiệu có tỉ lệ cao nhất · +0.70× Ký hiệu, +0.55× Mẫu hình, +6 May Mắn · +6.0 Giá trị JACKPOT',
       },
       {
         count: 5,
         summary:
-          'Tung 1 Xúc Xắc (1–6) và cộng thêm 2 ô (biến 3–8 ô thành Ký hiệu có tỉ lệ cao nhất) · +7.50× Ký hiệu, +6.00× Mẫu hình, +22 May Mắn · +110% thưởng cuối · +28 Giá trị & +80% thưởng JACKPOT',
+          'Tung 1 Xúc Xắc (1–6) và cộng thêm 1 ô (biến 2–7 ô thành Ký hiệu có tỉ lệ cao nhất) · +3.00× Ký hiệu, +2.40× Mẫu hình, +14 May Mắn · +50% thưởng cuối · +14.0 Giá trị & +25% thưởng JACKPOT',
       },
       {
         count: 7,
         summary:
-          'Tung 2 Xúc Xắc (biến 2–12 ô thành Ký hiệu có tỉ lệ cao nhất) · +22.0× Ký hiệu, +17.6× Mẫu hình, +40 May Mắn · +320% thưởng cuối · +55 Giá trị & +160% thưởng JACKPOT',
+          'Tung 2 Xúc Xắc (biến 2–12 ô thành Ký hiệu có tỉ lệ cao nhất) · +10.5× Ký hiệu, +8.40× Mẫu hình, +26 May Mắn · +160% thưởng cuối · +28.0 Giá trị & +60% thưởng JACKPOT',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Azathoth-D6): Tung 3 Xúc Xắc (mặt nhỏ nhất luôn từ 3 trở lên, biến 9–18 ô) · +78.0× Ký hiệu, +62.0× Mẫu hình, +75 May Mắn · +1150% thưởng cuối · +110 Giá trị & +300% thưởng JACKPOT',
+          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Azathoth-D6): Tung 2 Xúc Xắc và cộng thêm 2 ô (mặt nhỏ nhất luôn từ 3 trở lên, biến 8–14 ô; kết hợp Azathoth-D6 thành 3 viên) · +48.0× Ký hiệu, +38.0× Mẫu hình, +55 May Mắn · +750% thưởng cuối · +55.0 Giá trị & +110% thưởng JACKPOT',
       },
     ],
   },

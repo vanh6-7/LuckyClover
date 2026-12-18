@@ -601,6 +601,7 @@ export interface ComputedStats {
   healOnPayoff: number;
   hpCostDiscount: number; // 0..0.75 discount on HP-cost charm purchases
   hpDamageReduction: number; // 0..0.75 reduction on HP damage from 6-6-6 & unpaid debt
+  sixSixSixHpDamage: number; // Deadline-scaled 6-6-6 HP damage (after hpDamageReduction)
   aegisTier: number;
   bloodfuryTier: number;
   aegisCurrentHpBonusSym: number;
