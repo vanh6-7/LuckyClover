@@ -7,7 +7,7 @@ import {
   getDeadlineConfig,
   getLevelConfig,
 } from '../data/deadlines';
-import { PATTERNS, PATTERN_EVAL_ORDER } from '../data/patterns';
+import { isLShapePattern, PATTERNS, PATTERN_EVAL_ORDER } from '../data/patterns';
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAIT_LIST } from '../data/traits';
 import {
@@ -32,6 +32,7 @@ import {
   TraitId,
   BeastState,
   BeastId,
+  BeastSpinEvent,
   DragonEvolution,
   FrozenCell,
   ActiveBeastSkillFx,
@@ -239,6 +240,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const {
     ownedCharms,
     augmentIds,
+    tickets,
     level,
     deadline,
     lastDeadlineWasEarly,
@@ -442,6 +444,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let xpBonusPerDeadline = 0;
   let traitFinalBonus = blackMarketBuffs.finalMultBonus;
   let externalFinalMult = 1.0;
+  let fortuneTier = 0;
   let fortuneCritChanceBonus = 0;
   let hasVoidBreakerAugment = false;
 
@@ -488,12 +491,16 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let hpCostDiscount = 0;
   let hpDamageReduction = 0;
 
+  let aegisTier = 0;
+  let bloodfuryTier = 0;
   let aegisCurrentHpBonusSym = 0;
   let aegisCurrentHpBonusPat = 0;
   let bloodfuryMissingHpBonusSym = 0;
   let bloodfuryMissingHpBonusPat = 0;
 
+  let fourHorsemenTier = 0;
   let fourHorsemenActive = false;
+  let hasObsidianWarhorse = false;
 
   // Beast Tamer Stats
   let beastTamerActive = false;
@@ -2533,6 +2540,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     beastPerLvLuckScale,
     unlockedDeities: Array.from(unlockedDeitySet),
     activeTraits,
+    drySpinStreak,
   };
 }
 
@@ -2974,7 +2982,7 @@ export function evaluateSpin(
     }
   };
 
-  const setCellSym = (r: number, c: number, newSym: CoreSymbolId) => {
+  const setCellSym = (r: number, c: number, newSym: SymbolId) => {
     const cellIdx = r * 5 + c;
     const bit = 1 << cellIdx;
     const oldIdx = _flatSymScratch[cellIdx];
@@ -2982,7 +2990,9 @@ export function evaluateSpin(
       _symMaskScratch[oldIdx] &= ~bit;
     }
     const nextIdx = CORE_SYMBOL_INDEX[newSym];
-    _symMaskScratch[nextIdx] |= bit;
+    if (nextIdx <= 6) {
+      _symMaskScratch[nextIdx] |= bit;
+    }
     _flatSymScratch[cellIdx] = nextIdx;
     grid[r][c] = newSym;
   };
@@ -3707,7 +3717,7 @@ export function evaluateSpin(
     
     // Resolve Deer Overheal to Shield or Clover Bonus
     if (deerHealedHp > 0) {
-      const missing = Math.max(0, stats.maxHp - hpRef.current);
+      const missing = Math.max(0, stats.maxHp - stats.effectiveHp);
       if (deerHealedHp > missing) {
         const excess = deerHealedHp - missing;
         deerHealedHp = missing;
