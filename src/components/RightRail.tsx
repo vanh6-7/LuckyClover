@@ -398,15 +398,15 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     <div className="space-y-1.5">
                       <p className="text-[11px] leading-relaxed text-slate-200">
                         {owned.charmId === 'beast_deer'
-                          ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +1 XP mỗi ô.'
+                          ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +2 XP mỗi ô.'
                           : owned.charmId === 'beast_cat'
-                            ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +2 XP mỗi ô.'
-                            : 'Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu và nhận +4 XP mỗi ô.'}
+                            ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +3 XP mỗi ô.'
+                            : 'Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu và nhận +7 XP mỗi ô.'}
                         {!beastState.evolved && (
                           <span className="text-lime-300">
                             {owned.charmId === 'beast_dragon'
-                              ? ' Đạt Cấp 10 chọn 1 trong 3 dạng rồng để tiến hóa.'
-                              : ' Đạt Cấp 10 sẽ tự tiến hóa.'}
+                              ? ' Đạt Cấp 10 (2.500 XP) chọn 1 trong 3 dạng rồng để tiến hóa.'
+                              : ' Đạt Cấp 10 (2.500 XP) sẽ tự tiến hóa.'}
                           </span>
                         )}
                       </p>
@@ -663,7 +663,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                               {def.redButton && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-0.5 font-mono-num font-bold text-rose-300">
+                                  <span className="inline-flex items-center gap-0.5 font-mono-num text-rose-300">
                                     <Zap className="h-2.5 w-2.5 text-rose-400" />
                                     {owned.energy}/{maxEnergy}
                                   </span>
@@ -1096,4 +1096,3 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   );
 });
 RightRail.displayName = 'RightRail';
-
