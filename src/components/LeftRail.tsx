@@ -493,7 +493,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     <div className="font-mono-num text-[11px] text-emerald-300">
                       Đang nạp:{' '}
                       {[
-                        stats.contrabandRoundOverdrive ? 'Quá Tải ×1.4' : '',
+                        stats.contrabandRoundOverdrive ? 'Quá Tải ×1.35' : '',
                         stats.contrabandBossBreaker ? 'Phá Boss' : '',
                         stats.contrabandSilverBullets ? 'Đạn Bạc' : '',
                       ]
@@ -540,7 +540,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] font-mono-num">
                     {stats.contrabandRoundOverdrive && (
                       <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-cyan-200 border border-cyan-400/35">
-                        ×1.40 Hiệp
+                        ×1.35 Hiệp
                       </span>
                     )}
                     {stats.contrabandBossBreaker && (
@@ -608,7 +608,10 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
             {onTogglePinDeity && (
               <button
                 type="button"
-                onClick={() => onTogglePinDeity(pinnedDeityId)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePinDeity(pinnedDeityId);
+                }}
                 className="inline-flex items-center gap-0.5 text-amber-300 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                 title="Bỏ ghim Thần mục tiêu"
               >
@@ -773,7 +776,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                         <strong className="text-lime-300">+{stats.beastBonusLuck} May Mắn</strong>
                       </div>
                       <div className="text-amber-200/95 text-[9.5px]">
-                        Nhả Xu khi ăn: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {stats.beastSpitLevelMult.toFixed(2)}× (tăng theo cấp)
+                        Nhả Xu khi ăn: {Math.round(stats.beastSpitPercent * 100)}% giá trị ô × {(stats.beastSpitLevelMult * stats.beastSpitCoinsMult).toFixed(2)}×
                       </div>
                       <div className="text-slate-300 text-[9.5px]">
                         Tăng trưởng: +{stats.beastPerEatSymScale.toFixed(2)}× Ký hiệu, +{stats.beastPerEatPatScale.toFixed(2)}× Mẫu hình/ô · +
