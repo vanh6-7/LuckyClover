@@ -239,8 +239,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       bgClass: 'from-amber-950/75 via-[#1C1406] to-[#110C05]',
       bullets: [
         'Mỗi 4 ô báu vật lẻ ăn được (Chuông / Rương / Kim Cương) sẽ lập tức kích hoạt Chiêu Tài Phát Lộc.',
-        'Mặc định thưởng +1 Ticket mua Bùa; nếu đang kích Tộc Hòm Phúc Lộc cao hơn sẽ tặng +45 Phúc Lộc; nếu Tộc Chợ Đen cao hơn sẽ tặng +8 Huy Hiệu Đen.',
-        'Nếu cả Hòm Phúc Lộc & Chợ Đen cùng cấp: ngẫu nhiên tặng +45 Phúc Lộc hoặc +8 Huy Hiệu Đen.',
+        'Mặc định thưởng +1 Ticket mua Bùa; nếu đang kích Tộc Hòm Phúc Lộc hoặc Chợ Đen, sẽ ưu tiên tặng +45 Phúc Lộc hoặc +8 Huy Hiệu Đen tùy theo mốc Tộc nào cao hơn.',
         'Nhân thêm hệ số nhả Xu theo cấp độ tiến hóa khi ăn báu vật lẻ.',
       ],
     },
@@ -1210,7 +1209,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                           <strong className="font-mono-num">0%</strong>. Từ Kỳ hạn 10 bắt đầu ở{' '}
                           <strong className="font-mono-num text-[#FB7185]">2.0%</strong> và tăng{' '}
                           <strong className="font-mono-num">+0.45%</strong> mỗi kỳ hạn (tối đa{' '}
-                          <strong className="font-mono-num">12.0%</strong> gốc).
+                          <strong className="font-mono-num">14.0%</strong> gốc).
                         </li>
                         <li>
                           · <strong>Khi rơi 6-6-6:</strong> Mất{' '}
@@ -1289,7 +1288,10 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     đa <strong className="font-mono-num text-emerald-300">150 Φ</strong>; nếu trả
                     nợ sớm sau Hiệp 1 (<strong className="font-mono-num text-amber-300">+12% Két</strong>{' '}
                     → tổng <strong className="font-mono-num">27%</strong>), bạn mang sang được tới{' '}
-                    <strong className="font-mono-num text-emerald-300">270 Φ</strong>.
+                    <strong className="font-mono-num text-emerald-300">270 Φ</strong>.{' '}
+                    <span className="text-cyan-300 font-semibold">
+                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 22% / 34% / 52% / 72% / 95% / 125%!)
+                    </span>
                   </p>
                 </div>
 
@@ -1790,8 +1792,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
 
               <div>
                 <h3 className="mb-3 font-display text-base font-bold text-[#F5E7C6]">
-                  {MULTI_TIER_TRAITS.length} Tộc / Hệ Đa Mốc (Mốc Tối Thượng ★ yêu cầu sở hữu đủ
-                  100% Bùa khác tên của tộc + Triệu hồi Thần Đại Diện)
+                  {MULTI_TIER_TRAITS.length} Tộc / Hệ Tiêu Chuẩn &amp; Đa Mốc
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {MULTI_TIER_TRAITS.map((trait) => (
