@@ -1,21 +1,27 @@
 import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game';
 
+/**
+ * Hardcore Level 1..16 Progression Curve:
+ * - Total XP needed Lv.1 -> Lv.16 = 1,472 XP (~462 passive XP across D1..D51 + ~1,010 bought XP)
+ * - xpBuyCost scales cleanly with the 52-deadline debt curve so disciplined min-maxers
+ *   reach Level 16 precisely in the final few deadlines (D48..D51).
+ */
 export const LEVEL_CONFIGS: LevelConfig[] = [
-  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 30, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
-  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 75, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 220, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
-  { level: 4, slots: 5, xpToNext: 20, xpBuyCost: 650, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
-  { level: 5, slots: 6, xpToNext: 28, xpBuyCost: 1800, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
-  { level: 6, slots: 7, xpToNext: 36, xpBuyCost: 5500, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
-  { level: 7, slots: 8, xpToNext: 48, xpBuyCost: 28000, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
-  { level: 8, slots: 9, xpToNext: 64, xpBuyCost: 120000, odds: { common: 11, uncommon: 20, rare: 44, epic: 22, legendary: 3 } },
-  { level: 9, slots: 10, xpToNext: 80, xpBuyCost: 480000, odds: { common: 10, uncommon: 18, rare: 44, epic: 24, legendary: 4 } },
-  { level: 10, slots: 11, xpToNext: 100, xpBuyCost: 2200000, odds: { common: 9, uncommon: 16, rare: 44, epic: 26, legendary: 5 } },
-  { level: 11, slots: 12, xpToNext: 125, xpBuyCost: 8500000, odds: { common: 8, uncommon: 14, rare: 43, epic: 29, legendary: 6 } },
-  { level: 12, slots: 13, xpToNext: 160, xpBuyCost: 35000000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
-  { level: 13, slots: 14, xpToNext: 200, xpBuyCost: 150000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
-  { level: 14, slots: 15, xpToNext: 260, xpBuyCost: 750000000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
-  { level: 15, slots: 16, xpToNext: 340, xpBuyCost: 3800000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
+  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 28, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
+  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 65, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 160, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 4, slots: 5, xpToNext: 22, xpBuyCost: 480, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
+  { level: 5, slots: 6, xpToNext: 32, xpBuyCost: 1600, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
+  { level: 6, slots: 7, xpToNext: 44, xpBuyCost: 7500, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
+  { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 35000, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
+  { level: 8, slots: 9, xpToNext: 74, xpBuyCost: 160000, odds: { common: 11, uncommon: 20, rare: 44, epic: 22, legendary: 3 } },
+  { level: 9, slots: 10, xpToNext: 92, xpBuyCost: 750000, odds: { common: 10, uncommon: 18, rare: 44, epic: 24, legendary: 4 } },
+  { level: 10, slots: 11, xpToNext: 112, xpBuyCost: 3200000, odds: { common: 9, uncommon: 16, rare: 44, epic: 26, legendary: 5 } },
+  { level: 11, slots: 12, xpToNext: 136, xpBuyCost: 12000000, odds: { common: 8, uncommon: 14, rare: 43, epic: 29, legendary: 6 } },
+  { level: 12, slots: 13, xpToNext: 164, xpBuyCost: 32000000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
+  { level: 13, slots: 14, xpToNext: 196, xpBuyCost: 65000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
+  { level: 14, slots: 15, xpToNext: 236, xpBuyCost: 115000000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
+  { level: 15, slots: 16, xpToNext: 280, xpBuyCost: 185000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
   { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 2, uncommon: 8, rare: 34, epic: 36, legendary: 20 } },
 ];
 
@@ -96,7 +102,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 8,
     modifierType: 'lock_cells',
     modifierPower: 2,
-    mechanicSummary: 'Khóa ngẫu nhiên 2 ô thành Ô Xích Sắt ở mỗi lượt quay',
+    mechanicSummary: 'Khóa ngẫu nhiên 2 ô thành Ô Xích Sắt ở mỗi lượt quay.',
     rewardTickets: 2,
     rewardXp: 3,
     accentHex: '#CBD5E1',
@@ -150,7 +156,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 12,
     modifierType: 'red_button_seal',
     modifierPower: 1,
-    mechanicSummary: 'Phong ấn hoàn toàn Nút Đỏ — không thể kích hoạt Bùa Nút Đỏ trong kỳ hạn này',
+    mechanicSummary: 'Phong ấn hoàn toàn Nút Đỏ — không thể kích hoạt Bùa Nút Đỏ trong kỳ hạn này.',
     rewardTickets: 2,
     rewardXp: 4,
     accentHex: '#EF4444',
@@ -191,7 +197,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 15,
     modifierType: 'six_surge',
     modifierPower: 4.5,
-    mechanicSummary: 'Tăng mạnh +4.5% tỉ lệ xuất hiện Số 6 tại 3 ô giữa mỗi lượt quay',
+    mechanicSummary: 'Tăng mạnh +4.5% tỉ lệ xuất hiện Số 6 tại 3 ô giữa mỗi lượt quay.',
     rewardTickets: 3,
     rewardXp: 5,
     accentHex: '#E11D48',
@@ -217,7 +223,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 17,
     modifierType: 'lock_cells',
     modifierPower: 3,
-    mechanicSummary: 'Khóa ngẫu nhiên tới 3 ô trên bảng 3×5 mỗi lượt quay',
+    mechanicSummary: 'Khóa ngẫu nhiên tới 3 ô trên bảng 3×5 mỗi lượt quay.',
     rewardTickets: 3,
     rewardXp: 5,
     accentHex: '#94A3B8',
@@ -256,7 +262,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 20,
     modifierType: 'six_tax_combo',
     modifierPower: 1,
-    mechanicSummary: 'Vừa tăng +3.5% tỉ lệ Số 6, vừa thu thêm 16% thuế mỗi lượt quay',
+    mechanicSummary: 'Vừa tăng +3.5% tỉ lệ Số 6, vừa thu thêm 16% thuế mỗi lượt quay.',
     rewardTickets: 3,
     rewardXp: 6,
     accentHex: '#F43F5E',
@@ -323,7 +329,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 25,
     modifierType: 'six_surge',
     modifierPower: 7.0,
-    mechanicSummary: 'Bão Số 6: Tăng tới +7.0% tỉ lệ xuất hiện Số 6 tại 3 ô giữa',
+    mechanicSummary: 'Bão Số 6: Tăng tới +7.0% tỉ lệ xuất hiện Số 6 tại 3 ô giữa.',
     rewardTickets: 4,
     rewardXp: 7,
     accentHex: '#E11D48',
@@ -336,7 +342,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 26,
     modifierType: 'red_button_seal',
     modifierPower: 2,
-    mechanicSummary: 'Phong ấn Nút Đỏ và đóng băng tiền lãi cuối hiệp suốt kỳ hạn',
+    mechanicSummary: 'Phong ấn Nút Đỏ và đóng băng tiền lãi cuối hiệp suốt kỳ hạn.',
     rewardTickets: 4,
     rewardXp: 7,
     accentHex: '#FB923C',
@@ -351,7 +357,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 27,
     modifierType: 'tax',
     modifierPower: 0.3,
-    mechanicSummary: 'Đánh thuế tàn khốc 30% tổng tiền thưởng mỗi lượt quay',
+    mechanicSummary: 'Đánh thuế tàn khốc 30% tổng tiền thưởng mỗi lượt quay.',
     rewardTickets: 4,
     rewardXp: 7,
     accentHex: '#EF4444',
@@ -364,7 +370,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 28,
     modifierType: 'lock_cells',
     modifierPower: 4,
-    mechanicSummary: 'Khóa cứng cả 4 góc của máy quay 3×5 ở mỗi lượt quay (phong ấn Khung Viền & Jackpot)',
+    mechanicSummary: 'Khóa cứng cả 4 góc của máy quay 3×5 ở mỗi lượt quay (phong ấn Khung Viền & Jackpot).',
     rewardTickets: 4,
     rewardXp: 8,
     accentHex: '#CBD5E1',
@@ -390,7 +396,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 30,
     modifierType: 'symbol_mult_nerf',
     modifierPower: 0.35,
-    mechanicSummary: 'Cắt giảm 35% tổng Hệ số Ký hiệu của toàn bộ đội hình',
+    mechanicSummary: 'Cắt giảm 35% tổng Hệ số Ký hiệu của toàn bộ đội hình.',
     rewardTickets: 5,
     rewardXp: 8,
     accentHex: '#F97316',
@@ -403,7 +409,7 @@ export const BOSS_LIST: BossDef[] = [
     deadline: 31,
     modifierType: 'six_tax_combo',
     modifierPower: 2,
-    mechanicSummary: 'Cơn ác mộng tiền chung kết: +8.5% tỉ lệ Số 6 & thu 22% thuế mỗi lượt quay',
+    mechanicSummary: 'Cơn ác mộng tiền chung kết: +8.5% tỉ lệ Số 6 & thu 22% thuế mỗi lượt quay.',
     rewardTickets: 5,
     rewardXp: 9,
     accentHex: '#F43F5E',
@@ -433,7 +439,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'golden_gambit',
     modifierPower: 1,
     mechanicSummary:
-      'Khế Ước Mạo Hiểm: Mẫu 3 ô giảm 35% thưởng, nhưng mọi Mẫu ≥ 4 ô & Đại Hình được thưởng thêm +35%',
+      'Khế Ước Mạo Hiểm: Mẫu 3 ô giảm 35% thưởng, nhưng mọi Mẫu ≥ 4 ô & Đại Hình được thưởng thêm +35%.',
     rewardTickets: 5,
     rewardXp: 9,
     accentHex: '#F59E0B',
@@ -447,7 +453,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'dice_chaos',
     modifierPower: 1,
     mechanicSummary:
-      'Mỗi lượt quay tung Xúc Xắc Boss (1–6): ra 1–2 giảm 15% thưởng, 3–4 bình thường, ra 5–6 thưởng bùng nổ ×1.35',
+      'Mỗi lượt quay tung Xúc Xắc Boss (1–6): ra 1–2 giảm 15% thưởng, 3–4 bình thường, ra 5–6 thưởng bùng nổ ×1.35.',
     rewardTickets: 5,
     rewardXp: 9,
     accentHex: '#A855F7',
@@ -475,7 +481,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'mirror_tax',
     modifierPower: 1,
     mechanicSummary:
-      'Lệch cân Trái Cây – Kho Báu: Ký hiệu Trái Cây giảm 18% giá trị, nhưng toàn bộ Kho Báu được tăng +25% giá trị',
+      'Lệch cân Trái Cây – Kho Báu: Ký hiệu Trái Cây giảm 18% giá trị, nhưng toàn bộ Kho Báu được tăng +25% giá trị.',
     rewardTickets: 5,
     rewardXp: 9,
     accentHex: '#10B981',
@@ -533,7 +539,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'mirror_tax',
     modifierPower: 2,
     mechanicSummary:
-      'Gương Nghịch Đảo: Ký hiệu Kho Báu giảm 18% giá trị, nhưng toàn bộ Trái Cây được tăng +25% giá trị gốc',
+      'Gương Nghịch Đảo: Ký hiệu Kho Báu giảm 18% giá trị, nhưng toàn bộ Trái Cây được tăng +25% giá trị gốc.',
     rewardTickets: 6,
     rewardXp: 10,
     accentHex: '#EAB308',
@@ -561,7 +567,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'dice_chaos',
     modifierPower: 2,
     mechanicSummary:
-      'Ván cược hoàng gia mỗi lượt: Xúc Xắc Boss ra 1–2 giảm 20% thưởng, 3–4 bình thường, ra 5–6 thưởng cực đại ×1.50',
+      'Ván cược hoàng gia mỗi lượt: Xúc Xắc Boss ra 1–2 giảm 20% thưởng, 3–4 bình thường, ra 5–6 thưởng cực đại ×1.50.',
     rewardTickets: 6,
     rewardXp: 10,
     accentHex: '#EC4899',
@@ -575,7 +581,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'golden_gambit',
     modifierPower: 2,
     mechanicSummary:
-      'Khế Ước Đại Hình: Mẫu 3 ô giảm 40% thưởng, nhưng mọi Mẫu ≥ 4 ô, Đại Hình & Jackpot tăng mạnh +45%',
+      'Khế Ước Đại Hình: Mẫu 3 ô giảm 40% thưởng, nhưng mọi Mẫu ≥ 4 ô, Đại Hình & Jackpot tăng mạnh +45%.',
     rewardTickets: 6,
     rewardXp: 11,
     accentHex: '#38BDF8',
@@ -589,7 +595,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'crimson_bounty',
     modifierPower: 2,
     mechanicSummary:
-      'Tăng +5.5% tỉ lệ Số 6 tại 3 ô giữa, nhưng mỗi Số 6 lẻ hoặc bị chặn sẽ thưởng thêm +35% tổng tiền lượt quay',
+      'Tăng +5.5% tỉ lệ Số 6 tại 3 ô giữa, nhưng mỗi Số 6 lẻ hoặc bị chặn sẽ thưởng thêm +35% tổng tiền lượt quay.',
     rewardTickets: 6,
     rewardXp: 11,
     accentHex: '#F43F5E',
@@ -633,7 +639,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'tax',
     modifierPower: 0.28,
     mechanicSummary:
-      'Đánh thuế thẳng 28% trên mọi lượt quay nhưng không khóa bất kỳ ô nào — thử thách thuần sức mạnh đội hình',
+      'Đánh thuế thẳng 28% trên mọi lượt quay nhưng không khóa bất kỳ ô nào — thử thách thuần sức mạnh đội hình.',
     rewardTickets: 7,
     rewardXp: 12,
     accentHex: '#EF4444',
@@ -647,7 +653,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'lock_cells',
     modifierPower: 3,
     mechanicSummary:
-      'Khóa ngẫu nhiên 3 ô trên bảng 3×5 mỗi lượt quay (có thể phá bằng Vũ Khí Phá Boss / Thần Kraken)',
+      'Khóa ngẫu nhiên 3 ô trên bảng 3×5 mỗi lượt quay (có thể phá bằng Vũ Khí Phá Boss / Thần Kraken).',
     rewardTickets: 7,
     rewardXp: 12,
     accentHex: '#CBD5E1',
@@ -661,7 +667,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'crimson_bounty',
     modifierPower: 3,
     mechanicSummary:
-      'Trăng Máu rực cháy: +6.5% tỉ lệ Số 6, nhưng mỗi Số 6 lẻ hoặc bị chặn thưởng cực lớn +45% tổng tiền lượt quay',
+      'Trăng Máu rực cháy: +6.5% tỉ lệ Số 6, nhưng mỗi Số 6 lẻ hoặc bị chặn thưởng cực lớn +45% tổng tiền lượt quay.',
     rewardTickets: 7,
     rewardXp: 12,
     accentHex: '#E11D48',
@@ -675,7 +681,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'golden_gambit',
     modifierPower: 3,
     mechanicSummary:
-      'Thử thách Đại Hình: Mẫu 3 ô giảm 45% thưởng, nhưng mọi Mẫu ≥ 4 ô, Đại Hình & Jackpot tăng vọt +55% thưởng',
+      'Thử thách Đại Hình: Mẫu 3 ô giảm 45% thưởng, nhưng mọi Mẫu ≥ 4 ô, Đại Hình & Jackpot tăng vọt +55% thưởng.',
     rewardTickets: 8,
     rewardXp: 13,
     accentHex: '#A78BFA',
@@ -689,7 +695,7 @@ export const BOSS_LIST: BossDef[] = [
     modifierType: 'dice_chaos',
     modifierPower: 3,
     mechanicSummary:
-      'Xúc Xắc Vực Thẳm mỗi lượt: ra 1–2 giảm 22% thưởng, 3–4 tăng nhẹ ×1.05, ra 5–6 bùng nổ ×1.65 thưởng',
+      'Xúc Xắc Vực Thẳm mỗi lượt: ra 1–2 giảm 22% thưởng, 3–4 tăng nhẹ ×1.05, ra 5–6 bùng nổ ×1.65 thưởng.',
     rewardTickets: 8,
     rewardXp: 13,
     accentHex: '#F97316',
@@ -726,106 +732,145 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 }
 
 /**
- * Calibrated Debt Curve across Deadlines 1..32 (matched to unified 15-trait power curve
- * with Vault Carryover Cap and mandatory >= 1 round per Boss):
- * - Smooth tension from D1 setup through D32 Sovereign Boss
- * - Will be further micro-tuned via 100,000-game Monte Carlo simulation
+ * Hand-Calibrated Hardcore Debt Curve across all 52 Campaign Deadlines:
+ * - Every deadline has real weight; a single sloppy economic mistake cascades into HP loss.
+ * - Calibrated tightly against the unified 23-trait endgame ceiling (~6B–11B over 3 rounds at D52),
+ *   making Boss #50 (7.0B) clearable by every min-maxed build with just enough margin.
  */
 const DEBT_TABLE: number[] = [
-  150,            // D1  (Setup)
-  320,           // D2  (Setup -> Aug #1)
-  610,           // D3  (Boss 1)
-  1313,          // D4  (Boss 2)
-  2800,          // D5  (Boss 3 -> Aug #2)
-  7500,          // D6  (Boss 4)
-  18000,         // D7  (Boss 5)
-  45000,         // D8  (Boss 6 -> Aug #3) - Giảm nhiệt so với 125k cũ
-  110000,        // D9  
-  280000,        // D10 (666 Unlock)
-  700000,        // D11 
-  1800000,       // D12 (Aug #4)
-  4500000,       // D13 
-  11000000,      // D14 
-  26000000,      // D15 
-  65000000,      // D16 (Aug #5)
-  150000000,     // D17 
-  350000000,     // D18 
-  800000000,     // D19 
-  1800000000,    // D20 (Aug #6) - Chạm mốc Tỷ
-  4000000000,    // D21 
-  9000000000,    // D22 
-  20000000000,   // D23 
-  45000000000,   // D24 (Aug #7)
-  100000000000,  // D25 
-  220000000000,  // D26 
-  500000000000,  // D27 
-  1200000000000, // D28 (Aug #8) - Nghìn Tỷ
-  3000000000000, // D29 
-  7500000000000, // D30 
-  20000000000000, // D31 
-  55000000000000, // D32 (Boss 30)
+  115,            // D1  (Setup)
+  260,            // D2  (Setup -> Aug #1 Silver)
+  560,            // D3  (Boss 1)
+  1200,           // D4  (Boss 2)
+  2500,           // D5  (Boss 3 -> Aug #2 Silver)
+  5400,           // D6  (Boss 4)
+  11500,          // D7  (Boss 5)
+  24000,          // D8  (Boss 6 -> Aug #3 Silver)
+  48000,          // D9  (Boss 7)
+  95000,          // D10 (Boss 8 — 6-6-6 Unlock!)
+  175000,         // D11 (Boss 9)
+  320000,         // D12 (Boss 10 -> Aug #4 Gold)
+  600000,         // D13 (Boss 11)
+  1100000,        // D14 (Boss 12)
+  1950000,        // D15 (Boss 13)
+  3400000,        // D16 (Boss 14 -> Aug #5 Gold)
+  5800000,        // D17 (Boss 15)
+  9500000,        // D18 (Boss 16)
+  15500000,       // D19 (Boss 17)
+  25000000,       // D20 (Boss 18 -> Aug #6 Gold)
+  39000000,       // D21 (Boss 19)
+  60000000,       // D22 (Boss 20)
+  90000000,       // D23 (Boss 21)
+  135000000,      // D24 (Boss 22 -> Aug #7 Prismatic)
+  200000000,      // D25 (Boss 23 — Beast Lv.10 window opens)
+  290000000,      // D26 (Boss 24)
+  410000000,      // D27 (Boss 25)
+  560000000,      // D28 (Boss 26 -> Aug #8 Prismatic)
+  740000000,      // D29 (Boss 27)
+  960000000,      // D30 (Boss 28)
+  1220000000,     // D31 (Boss 29)
+  1550000000,     // D32 (Boss 30 -> Aug #9 Prismatic — Deity window opens)
+  1720000000,     // D33 (Boss 31)
+  1900000000,     // D34 (Boss 32)
+  2100000000,     // D35 (Boss 33)
+  2320000000,     // D36 (Boss 34 -> Aug #10 Prismatic)
+  2550000000,     // D37 (Boss 35)
+  2800000000,     // D38 (Boss 36)
+  3050000000,     // D39 (Boss 37)
+  3320000000,     // D40 (Boss 38 -> Aug #11 Prismatic)
+  3600000000,     // D41 (Boss 39)
+  3880000000,     // D42 (Boss 40)
+  4160000000,     // D43 (Boss 41)
+  4450000000,     // D44 (Boss 42 -> Aug #12 Prismatic)
+  4750000000,     // D45 (Boss 43)
+  5050000000,     // D46 (Boss 44)
+  5350000000,     // D47 (Boss 45)
+  5650000000,     // D48 (Boss 46 -> Aug #13 Prismatic)
+  5950000000,     // D49 (Boss 47)
+  6250000000,     // D50 (Boss 48)
+  6550000000,     // D51 (Boss 49)
+  7000000000,     // D52 (Boss 50 — Final Boss!)
 ];
 
 /**
- * Per-spin base unit cost for Deadlines 1..32:
- * cost3Spins = unit * 3, cost7Spins = unit * 7 (~8% of Debt for Pack [7]).
+ * Per-spin base unit cost across all 52 Deadlines:
+ * cost3Spins = unit * 3 (~3.7% of Debt), cost7Spins = unit * 7 (~8.7% of Debt).
  */
-// Phí quay vòng cũng tăng tương ứng để ngăn việc quay dư thừa (farm quá đà)
 const SPIN_UNIT_COST_TABLE: number[] = [
-  1.5,           // D1
-  2.5,           // D2
-  6.0,           // D3
-  15,            // D4
-  45,            // D5
-  125,           // D6
-  380,           // D7
-  1050,          // D8
-  4500,          // D9
-  14000,         // D10
-  35000,         // D11
-  85000,         // D12
-  210000,        // D13
-  480000,        // D14
-  1100000,       // D15
-  2800000,       // D16
-  6200000,       // D17
-  14500000,      // D18
-  35000000,      // D19
-  80000000,      // D20
-  180000000,     // D21
-  450000000,     // D22
-  1100000000,    // D23
-  2800000000,    // D24
-  7000000000,    // D25
-  17500000000,   // D26
-  43000000000,   // D27
-  108000000000,  // D28
-  270000000000,  // D29
-  680000000000,  // D30
-  1700000000000, // D31
-  4200000000000, // D32
+  1.5,            // D1  (5 / 11)
+  3.0,            // D2  (9 / 21)
+  6.5,            // D3  (20 / 46)
+  14,             // D4  (42 / 98)
+  30,             // D5  (90 / 210)
+  65,             // D6  (195 / 455)
+  140,            // D7  (420 / 980)
+  290,            // D8  (870 / 2,030)
+  580,            // D9
+  1150,           // D10
+  2100,           // D11
+  3900,           // D12
+  7200,           // D13
+  13500,          // D14
+  24000,          // D15
+  42000,          // D16
+  72000,          // D17
+  118000,         // D18
+  195000,         // D19
+  310000,         // D20
+  480000,         // D21
+  740000,         // D22
+  1100000,        // D23
+  1650000,        // D24
+  2450000,        // D25
+  3600000,        // D26
+  5100000,        // D27
+  7000000,        // D28
+  9200000,        // D29
+  12000000,       // D30
+  15200000,       // D31
+  19200000,       // D32
+  21500000,       // D33
+  23800000,       // D34
+  26200000,       // D35
+  29000000,       // D36
+  31800000,       // D37
+  35000000,       // D38
+  38000000,       // D39
+  41500000,       // D40
+  45000000,       // D41
+  48500000,       // D42
+  52000000,       // D43
+  55600000,       // D44
+  59400000,       // D45
+  63000000,       // D46
+  66800000,       // D47
+  70600000,       // D48
+  74400000,       // D49
+  78000000,       // D50
+  82000000,       // D51
+  88000000,       // D52
 ];
 
 export function getBaseSixChance(deadline: number): number {
   if (deadline < 10) return 0;
-  const raw = 2.0 + (deadline - 10) * 0.45; // Tăng rate số 6 nhanh hơn
-  return Math.round(Math.min(12.0, raw) * 100) / 100;
+  const raw = 2.0 + (deadline - 10) * 0.45;
+  return Math.round(Math.min(14.0, raw) * 100) / 100;
 }
 
 export function getDeadlineConfig(deadline: number): DeadlineConfig {
   let debt: number;
   let unitSpinCost: number;
   if (deadline <= DEBT_TABLE.length) {
-    debt = DEBT_TABLE[deadline - 1];
-    unitSpinCost = SPIN_UNIT_COST_TABLE[deadline - 1];
+    debt = DEBT_TABLE[Math.max(0, deadline - 1)];
+    unitSpinCost = SPIN_UNIT_COST_TABLE[Math.max(0, deadline - 1)];
   } else {
     const extra = deadline - DEBT_TABLE.length;
-    const baseD32 = DEBT_TABLE[DEBT_TABLE.length - 1];
-    const baseSpinD32 = SPIN_UNIT_COST_TABLE[SPIN_UNIT_COST_TABLE.length - 1];
-    debt = Math.round((baseD32 * Math.pow(1.38, extra)) / 100000) * 100000;
+    const baseD52 = DEBT_TABLE[DEBT_TABLE.length - 1];
+    const baseSpinD52 = SPIN_UNIT_COST_TABLE[SPIN_UNIT_COST_TABLE.length - 1];
+    debt = Math.round((baseD52 * Math.pow(1.15, extra)) / 100000) * 100000;
     unitSpinCost = Math.max(
-      baseSpinD32,
-      Math.round((baseSpinD32 * Math.pow(1.35, extra)) / 10000) * 10000
+      baseSpinD52,
+      Math.round((baseSpinD52 * Math.pow(1.15, extra)) / 10000) * 10000
     );
   }
 
@@ -853,9 +898,8 @@ export function getLevelConfig(level: number): LevelConfig {
 
 /**
  * Early payoff Ticket reward (requires >= 1 round played in the deadline):
- * 1 round played (2 remaining) => 7 Tickets (high-tempo Round-1 burst reward)
- * 2 rounds played (1 remaining) => 3 Tickets
- * 3 rounds played (0 remaining) => 0 Tickets
+ * High-risk high-reward: clearing debt in Round 1 skips 2 rounds of Beast/Deity/Tribute farming,
+ * so it grants +7T (+10% Vault Cap); Round 2 grants +3T (+5% Vault Cap); Round 3 grants 0T.
  */
 export function getEarlyPayoffTicketReward(
   roundsUsed: number,
@@ -864,7 +908,6 @@ export function getEarlyPayoffTicketReward(
   if (roundsUsed <= 0) return 0;
   const remainingRounds = Math.max(0, 3 - roundsUsed);
   if (remainingRounds <= 0) return 0;
-  // Buff cực mạnh Ticket: Trả sau Hiệp 1 lấy 8T, Hiệp 2 lấy 4T
-  const base = remainingRounds >= 2 ? 7 : 3; 
+  const base = remainingRounds >= 2 ? 7 : 3;
   return base + extraBonus;
 }
