@@ -280,7 +280,7 @@ export default function App() {
   const [blessedSymbol, setBlessedSymbol] = useState<CoreSymbolId>('clover');
   const [showSixUnlockNotice, setShowSixUnlockNotice] = useState(false);
 
-  // Deities (19 Representative Trait Gods) State
+  // Deities (23 Representative Trait Gods) State
   const [deityProgress, setDeityProgress] = useState<DeityProgress>(() =>
     createEmptyDeityProgress()
   );
@@ -1440,7 +1440,7 @@ export default function App() {
           const hasLuciferDeity = unlockedDeities.includes('archfiend');
           const hasFateReversal = augmentIds.includes('prismatic_fate_reversal');
           const bonusRate = hasLuciferDeity
-            ? 3.5
+            ? 2.4
             : hasFateReversal
               ? 2.0
               : hasArchfiend
@@ -1818,7 +1818,7 @@ export default function App() {
           }
           const beastToast = buildBeastSummaryToast();
           if (result.deityFreeSpinRefunded) {
-            showToast('Chronos-Prime: Tua Ngược hoàn +1 lượt quay & +0.5× Pattern Mult.');
+            showToast('Chronos-Prime: Tua Ngược hoàn +1 lượt quay & +0.3× Mẫu hình.');
           } else if (result.ambushFreeSpinRefunded) {
             showToast('Phụ trợ Phục Kích: Quay trượt nhưng được hoàn lại +1 lượt quay.');
           } else if (beastToast) {
@@ -2441,7 +2441,6 @@ export default function App() {
     const bossIndexDefeated = deadlineConfig.boss?.index ?? 0;
 
     // Vault Carryover Cap prevents infinite coin snowball across deadlines (expanded by Tycoon)
-    // Vault Carryover Cap prevents infinite coin snowball across deadlines (expanded by Tycoon)
     const nextDeadlineNum = deadline + 1;
     const nextCfg = getDeadlineConfig(nextDeadlineNum);
     const remainingAfterDebt = Math.max(0, coins - deadlineConfig.debt);
@@ -2707,6 +2706,7 @@ export default function App() {
       let instantShield = 0;
       let instantHeal = 0;
       let fullHeal = false;
+      let addedRedCharges = 0;
 
       if (aug.id === 'silver_extra_slot') {
         setTickets((t) => t + 1);
@@ -2742,7 +2742,7 @@ export default function App() {
         instantShield = 20;
         extraDeadlineShield = 8;
       } else if (aug.id === 'silver_blood_dividend') {
-        spendHpDirect(10, 'Cổ Tức Huyết Thệ (-10 Máu)');
+        spendHpDirect(10, 'Cổ Tức Huyết Mạch (-10 Máu)');
         setTickets((t) => t + 4);
       } else if (aug.id === 'silver_vital_spring') {
         instantHeal = 25;
@@ -2752,20 +2752,24 @@ export default function App() {
       } else if (aug.id === 'gold_blood_market_vip') {
         instantHeal = 20;
       } else if (aug.id === 'prismatic_immortal_citadel') {
-        extraMaxHpDelta = 50;
+        extraMaxHpDelta = 45;
         fullHeal = true;
         instantShield = 45;
-        extraDeadlineShield = 30;
+        extraDeadlineShield = 26;
       } else if (aug.id === 'prismatic_crimson_ascension') {
         const targetHp = Math.max(15, Math.round(maxHpRef.current * 0.35));
         if (hpRef.current > targetHp) {
-          spendHpDirect(hpRef.current - targetHp, 'Thăng Hoa Cuồng Huyết');
+          spendHpDirect(hpRef.current - targetHp, 'Thăng Hoa Huyết Thần');
         }
         instantShield = 35;
       } else if (aug.id === 'prismatic_soul_forged_vault') {
         extraMaxHpDelta = -20;
         extraDeadlineShield = 15;
         setTickets((t) => t + 5);
+      } else if (aug.id === 'silver_crimson_battery') {
+        addedRedCharges = 1;
+      } else if (aug.id === 'prismatic_red_overdrive') {
+        addedRedCharges = 4;
       }
 
       const nextMaxHpCap = Math.max(25, maxHpRef.current + extraMaxHpDelta);
@@ -2787,12 +2791,6 @@ export default function App() {
         gainShield(instantShield, nextMaxShieldCap);
       }
 
-      const addedRedCharges =
-        aug.id === 'silver_crimson_battery'
-          ? 1
-          : aug.id === 'prismatic_red_overdrive'
-            ? 5
-            : 0;
       let nextOwnedCharms = ownedCharms;
       if (addedRedCharges > 0) {
         nextOwnedCharms = ownedCharms.map((oc) => {
