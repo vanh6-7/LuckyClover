@@ -738,10 +738,10 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  *   making Boss #50 (7.0B) clearable by every min-maxed build with just enough margin.
  */
 const DEBT_TABLE: number[] = [
-  115,            // D1  (Setup)
-  260,            // D2  (Setup -> Aug #1 Silver)
-  560,            // D3  (Boss 1)
-  1200,           // D4  (Boss 2)
+  80,            // D1  (Setup)
+  230,            // D2  (Setup -> Aug #1 Silver)
+  500,            // D3  (Boss 1)
+  1100,           // D4  (Boss 2)
   2500,           // D5  (Boss 3 -> Aug #2 Silver)
   5400,           // D6  (Boss 4)
   11500,          // D7  (Boss 5)
