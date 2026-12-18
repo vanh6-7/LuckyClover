@@ -2,6 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Rarity, TraitId } from '../types/game';
 import deerEvoImg from '../assets/images/deer_sacred_evo_1797584509121.jpg';
 import catEvoImg from '../assets/images/cat_fortune_evo_1797584511201.jpg';
+import dragonBabyPixelImg from '../assets/images/pixel_dragon_baby_1797588534620.jpg';
+import dragonWaterPixelImg from '../assets/images/pixel_dragon_water_1797588536077.jpg';
+import dragonIcePixelImg from '../assets/images/pixel_dragon_ice_1797588537724.jpg';
+import dragonFirePixelImg from '../assets/images/pixel_dragon_fire_1797588539030.jpg';
 
 interface BeastPortraitSpec {
   src: string;
@@ -13,53 +17,6 @@ interface BeastPortraitSpec {
   sparkBottomClass: string;
   cropScaleClass?: string;
 }
-
-interface BeastPixelFrameSpec {
-  outerClass: string;
-  innerBg: string;
-  auraGradient: string;
-  sparkTopClass: string;
-  sparkBottomClass: string;
-}
-
-const BEAST_PIXEL_FRAME_STYLE: Record<string, BeastPixelFrameSpec> = {
-  beast_dragon: {
-    outerClass:
-      'border-2 border-amber-400/90 bg-[#180A05] shadow-[0_0_12px_rgba(251,146,60,0.48)]',
-    innerBg: 'bg-[#220E06]',
-    auraGradient:
-      'radial-gradient(circle at 55% 75%, rgba(251,146,60,0.34), transparent 70%)',
-    sparkTopClass: 'bg-amber-300',
-    sparkBottomClass: 'bg-emerald-400',
-  },
-  beast_dragon_water: {
-    outerClass:
-      'border-2 border-sky-400/95 bg-[#041424] shadow-[0_0_16px_rgba(56,189,248,0.62)]',
-    innerBg: 'bg-[#061D33]',
-    auraGradient:
-      'radial-gradient(circle at 50% 75%, rgba(34,211,238,0.38), transparent 70%)',
-    sparkTopClass: 'bg-cyan-300',
-    sparkBottomClass: 'bg-amber-300',
-  },
-  beast_dragon_ice: {
-    outerClass:
-      'border-2 border-cyan-200/95 bg-[#051828] shadow-[0_0_16px_rgba(103,232,249,0.65)]',
-    innerBg: 'bg-[#082238]',
-    auraGradient:
-      'radial-gradient(circle at 50% 60%, rgba(165,243,252,0.40), transparent 70%)',
-    sparkTopClass: 'bg-white',
-    sparkBottomClass: 'bg-cyan-300',
-  },
-  beast_dragon_fire: {
-    outerClass:
-      'border-2 border-orange-400/95 bg-[#210606] shadow-[0_0_16px_rgba(249,115,22,0.68)]',
-    innerBg: 'bg-[#2A0808]',
-    auraGradient:
-      'radial-gradient(circle at 50% 78%, rgba(249,115,22,0.46), transparent 70%)',
-    sparkTopClass: 'bg-amber-300',
-    sparkBottomClass: 'bg-rose-500',
-  },
-};
 
 const BEAST_PORTRAIT_MEDIA: Record<string, BeastPortraitSpec> = {
   beast_deer_evo: {
@@ -83,6 +40,54 @@ const BEAST_PORTRAIT_MEDIA: Record<string, BeastPortraitSpec> = {
     sheenColor: 'rgba(254,240,138,0.48)',
     sparkTopClass: 'bg-amber-200',
     sparkBottomClass: 'bg-emerald-300',
+  },
+  beast_dragon: {
+    src: dragonBabyPixelImg,
+    borderClass:
+      'border-2 border-amber-400/95 shadow-[0_0_14px_rgba(251,146,60,0.55)]',
+    bgClass: 'bg-[#160A05]',
+    auraGradient:
+      'radial-gradient(circle at 55% 78%, rgba(251,146,60,0.28), transparent 68%)',
+    sheenColor: 'rgba(253,186,116,0.34)',
+    sparkTopClass: 'bg-amber-300',
+    sparkBottomClass: 'bg-emerald-400',
+    cropScaleClass: 'scale-[1.08]',
+  },
+  beast_dragon_water: {
+    src: dragonWaterPixelImg,
+    borderClass:
+      'border-2 border-sky-400/95 shadow-[0_0_18px_rgba(56,189,248,0.65)]',
+    bgClass: 'bg-[#041322]',
+    auraGradient:
+      'radial-gradient(circle at 50% 75%, rgba(34,211,238,0.32), transparent 68%)',
+    sheenColor: 'rgba(125,211,252,0.4)',
+    sparkTopClass: 'bg-cyan-300',
+    sparkBottomClass: 'bg-amber-300',
+    cropScaleClass: 'scale-[1.04]',
+  },
+  beast_dragon_ice: {
+    src: dragonIcePixelImg,
+    borderClass:
+      'border-2 border-cyan-200/95 shadow-[0_0_18px_rgba(103,232,249,0.68)]',
+    bgClass: 'bg-[#051524]',
+    auraGradient:
+      'radial-gradient(circle at 50% 62%, rgba(165,243,252,0.32), transparent 68%)',
+    sheenColor: 'rgba(224,242,254,0.44)',
+    sparkTopClass: 'bg-white',
+    sparkBottomClass: 'bg-cyan-300',
+    cropScaleClass: 'scale-[1.03]',
+  },
+  beast_dragon_fire: {
+    src: dragonFirePixelImg,
+    borderClass:
+      'border-2 border-orange-400/95 shadow-[0_0_18px_rgba(249,115,22,0.72)]',
+    bgClass: 'bg-[#1A0505]',
+    auraGradient:
+      'radial-gradient(circle at 48% 76%, rgba(249,115,22,0.36), transparent 68%)',
+    sheenColor: 'rgba(253,186,116,0.42)',
+    sparkTopClass: 'bg-amber-300',
+    sparkBottomClass: 'bg-rose-500',
+    cropScaleClass: 'scale-[1.03]',
   },
 };
 
@@ -3392,11 +3397,11 @@ export const CharmPixelAvatar: React.FC<{
     chompAccentHex,
     chompXp,
   }) => {
-    const [portraitFailed, setPortraitFailed] = useState(false);
+    const [failedIconKey, setFailedIconKey] = useState<string | null>(null);
+    const portraitFailed = failedIconKey === iconKey;
     const spec = CHARM_SPRITES[iconKey] ?? CHARM_SPRITES.coin;
     const frameBSpec = BEAST_FRAME_B_SPRITES[iconKey];
     const portraitMedia = !portraitFailed ? BEAST_PORTRAIT_MEDIA[iconKey] : undefined;
-    const beastPixelFrame = BEAST_PIXEL_FRAME_STYLE[iconKey];
     const isAnimatedBeast = Boolean(frameBSpec || portraitMedia);
     const frame = RARITY_FRAME_STYLE[rarity];
     const isChomping = isAnimatedBeast && chompSeq > 0;
@@ -3407,11 +3412,9 @@ export const CharmPixelAvatar: React.FC<{
         className={`relative flex ${sizeClass} shrink-0 items-center justify-center rounded-lg ${
           portraitMedia
             ? `p-0.5 ${portraitMedia.borderClass} ${portraitMedia.bgClass}`
-            : beastPixelFrame
-              ? `p-0.5 ${beastPixelFrame.outerClass}`
-              : isAnimatedBeast
-                ? 'p-1 border-2 border-lime-400/80 bg-[#0B1B0F] shadow-[0_0_10px_rgba(163,230,53,0.32)]'
-                : `p-1 ${frame.outerClass}`
+            : isAnimatedBeast
+              ? 'p-1 border-2 border-lime-400/80 bg-[#0B1B0F] shadow-[0_0_10px_rgba(163,230,53,0.32)]'
+              : `p-1 ${frame.outerClass}`
         } ${isChomping ? 'animate-beast-chomp' : ''}`}
         style={
           isChomping && chompAccentHex
@@ -3450,21 +3453,13 @@ export const CharmPixelAvatar: React.FC<{
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute top-0.5 left-0.5 z-10 h-1 w-1 ${
-                portraitMedia
-                  ? portraitMedia.sparkTopClass
-                  : beastPixelFrame
-                    ? beastPixelFrame.sparkTopClass
-                    : 'bg-lime-300'
+                portraitMedia ? portraitMedia.sparkTopClass : 'bg-lime-300'
               }`}
             />
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute bottom-0.5 right-0.5 z-10 h-1 w-1 ${
-                portraitMedia
-                  ? portraitMedia.sparkBottomClass
-                  : beastPixelFrame
-                    ? beastPixelFrame.sparkBottomClass
-                    : 'bg-amber-300'
+                portraitMedia ? portraitMedia.sparkBottomClass : 'bg-amber-300'
               }`}
             />
           </>
@@ -3499,7 +3494,7 @@ export const CharmPixelAvatar: React.FC<{
               referrerPolicy="no-referrer"
               loading="eager"
               decoding="async"
-              onError={() => setPortraitFailed(true)}
+              onError={() => setFailedIconKey(iconKey)}
               className={`h-full w-full object-cover beast-portrait-breathe ${
                 portraitMedia.cropScaleClass ?? ''
               }`}
@@ -3522,20 +3517,9 @@ export const CharmPixelAvatar: React.FC<{
         ) : (
           <div
             className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded ${
-              beastPixelFrame
-                ? `${beastPixelFrame.innerBg} beast-idle-bob`
-                : isAnimatedBeast
-                  ? 'bg-[#0D1E13] beast-idle-bob'
-                  : frame.innerBg
+              isAnimatedBeast ? 'bg-[#0D1E13] beast-idle-bob' : frame.innerBg
             }`}
           >
-            {beastPixelFrame && (
-              <span
-                aria-hidden="true"
-                className="beast-portrait-aura pointer-events-none absolute inset-0"
-                style={{ background: beastPixelFrame.auraGradient }}
-              />
-            )}
             {isAnimatedBeast && frameBSpec ? (
               <>
                 <PixelMatrixSvg
