@@ -4377,8 +4377,8 @@ export default function App() {
                 </div>
                 <p className="text-[11px] text-slate-300">
                   Mỗi kỳ hạn cần quay ít nhất 1 hiệp. Trả sau Hiệp 1 nhận{' '}
-                  <strong className="text-emerald-300">+{4 + stats.extraEarlyPayoffTickets}T & +6% Trần Két cho kỳ hạn sau</strong>, Hiệp 2 nhận{' '}
-                  <strong className="text-emerald-300">+{2 + stats.extraEarlyPayoffTickets}T & +3% Trần Két cho kỳ hạn sau</strong>, Hiệp 3 nhận 0T.
+                  <strong className="text-emerald-300">+{7 + stats.extraEarlyPayoffTickets}T & +6% Trần Két cho kỳ hạn sau</strong>, Hiệp 2 nhận{' '}
+                  <strong className="text-emerald-300">+{4 + stats.extraEarlyPayoffTickets}T & +3% Trần Két cho kỳ hạn sau</strong>, Hiệp 3 nhận 0T.
                 </p>
               </div>
             }

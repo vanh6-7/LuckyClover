@@ -21,7 +21,7 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 12, slots: 13, xpToNext: 164, xpBuyCost: 3200000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
   { level: 13, slots: 14, xpToNext: 196, xpBuyCost: 7000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
   { level: 14, slots: 15, xpToNext: 236, xpBuyCost: 13500000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
-  { level: 15, slots: 16, xpToNext: 280, xpBuyCost: 24000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
+  { level: 15, slots: 16, xpToNext: 280, xpBuyCost: 26000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
   { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 2, uncommon: 8, rare: 34, epic: 36, legendary: 20 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
@@ -738,9 +738,9 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  */
 const DEBT_TABLE: number[] = [
   110,            // D1
-  240,            // D2
-  520,            // D3  (Boss 1)
-  1050,           // D4  (Boss 2)
+  250,            // D2
+  580,            // D3  (Boss 1)
+  1100,           // D4  (Boss 2)
   2150,           // D5  (Boss 3)
   4200,           // D6  (Boss 4)
   8000,           // D7  (Boss 5)
@@ -785,10 +785,10 @@ const DEBT_TABLE: number[] = [
   2060000000,     // D46 (Boss 44)
   2270000000,     // D47 (Boss 45)
   2500000000,     // D48 (Boss 46)
-  2750000000,     // D49 (Boss 47)
-  3020000000,     // D50 (Boss 48)
-  3450000000,     // D51 (Boss 49)
-  4200000000,     // D52 (Boss 50 — Final Boss!)
+  3000000000,     // D49 (Boss 47)
+  3450000000,     // D50 (Boss 48)
+  4000000000,     // D51 (Boss 49)
+  4450000000,     // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
@@ -893,7 +893,7 @@ export function getLevelConfig(level: number): LevelConfig {
 
 /**
  * Early payoff Ticket reward (requires >= 1 round played in the deadline):
- * Clearing debt in Round 1 grants +4T (+6% Vault Cap); Round 2 grants +2T (+3% Vault Cap); Round 3 grants 0T.
+ * Clearing debt in Round 1 grants +7T (+6% Vault Cap); Round 2 grants +4T (+3% Vault Cap); Round 3 grants 0T.
  */
 export function getEarlyPayoffTicketReward(
   roundsUsed: number,
@@ -902,6 +902,6 @@ export function getEarlyPayoffTicketReward(
   if (roundsUsed <= 0) return 0;
   const remainingRounds = Math.max(0, 3 - roundsUsed);
   if (remainingRounds <= 0) return 0;
-  const base = remainingRounds >= 2 ? 4 : 2;
+  const base = remainingRounds >= 2 ? 7 : 4;
   return base + extraBonus;
 }

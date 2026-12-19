@@ -1299,12 +1299,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 <div className="grid grid-cols-3 gap-2.5 pt-0.5 font-mono-num text-[11px] text-center">
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
                     <div className="text-slate-400">Sau Hiệp 1/3</div>
-                    <div className="font-bold text-[#4ADE80]">+4 Ticket</div>
+                    <div className="font-bold text-[#4ADE80]">+7 Ticket</div>
                     <div className="font-bold text-[#FBBF24]">+6% Két</div>
                   </div>
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
                     <div className="text-slate-400">Sau Hiệp 2/3</div>
-                    <div className="font-bold text-[#86EFAC]">+2 Ticket</div>
+                    <div className="font-bold text-[#86EFAC]">+4 Ticket</div>
                     <div className="font-bold text-[#FBBF24]">+3% Két</div>
                   </div>
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
