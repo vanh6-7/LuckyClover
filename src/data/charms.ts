@@ -576,7 +576,7 @@ export const CHARMS: CharmDef[] = [
     id: 'holy_water',
     name: 'Lọ Nước Thánh',
     rarity: 'rare',
-    cost: 14,
+    cost: 6,
     traits: [],
     consumable: true,
     description: 'Dùng ngay (không chiếm ô): Chặn 100% Số 6 trong suốt Hiệp hiện tại và nhận +16 May Mắn.',
