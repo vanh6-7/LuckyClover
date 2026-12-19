@@ -9,8 +9,8 @@ import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game
 export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 28, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
   { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 65, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 150, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
-  { level: 4, slots: 5, xpToNext: 22, xpBuyCost: 360, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 200, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 4, slots: 5, xpToNext: 22, xpBuyCost: 400, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
   { level: 5, slots: 6, xpToNext: 32, xpBuyCost: 1000, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
   { level: 6, slots: 7, xpToNext: 44, xpBuyCost: 3200, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
   { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 10500, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
@@ -737,20 +737,20 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  *   by every disciplined build with real tension.
  */
 const DEBT_TABLE: number[] = [
-  110,            // D1
-  250,            // D2
-  580,            // D3  (Boss 1)
-  1100,           // D4  (Boss 2)
-  2150,           // D5  (Boss 3)
-  4200,           // D6  (Boss 4)
-  8000,           // D7  (Boss 5)
-  15000,          // D8  (Boss 6)
-  29000,          // D9  (Boss 7)
-  55000,          // D10 (Boss 8 — Mở Số 6)
-  100000,         // D11 (Boss 9)
-  180000,         // D12 (Boss 10)
-  315000,         // D13 (Boss 11)
-  550000,         // D14 (Boss 12)
+  80,            // D1
+  170,            // D2
+  320,            // D3  (Boss 1)
+  560,           // D4  (Boss 2)
+  1200,           // D5  (Boss 3)
+  3600,           // D6  (Boss 4)
+  7000,           // D7  (Boss 5)
+  12500,          // D8  (Boss 6)
+  20000,          // D9  (Boss 7)
+  42000,          // D10 (Boss 8 — Mở Số 6)
+  99000,         // D11 (Boss 9)
+  175000,         // D12 (Boss 10)
+  330000,         // D13 (Boss 11)
+  600000,         // D14 (Boss 12)
   950000,         // D15 (Boss 13)
   1600000,        // D16 (Boss 14)
   2700000,        // D17 (Boss 15)
