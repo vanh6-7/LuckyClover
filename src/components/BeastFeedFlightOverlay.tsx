@@ -35,8 +35,8 @@ export function getBeastEatTimings(itemCount: number, fastMode: boolean) {
   const staggerMs = fastMode
     ? Math.min(36, Math.floor(140 / count))
     : Math.min(68, Math.floor(260 / count));
-  const biteDelayMs = Math.round(duration * 0.12);
-  const secondNibbleOffsetMs = Math.round(duration * 0.18);
+  const biteDelayMs = Math.round(duration * 0.16);
+  const secondNibbleOffsetMs = Math.round(duration * 0.22);
   const arrivalMs =
     Math.round(duration * 0.94) +
     Math.min(count - 1, 3) * Math.round(staggerMs * 0.55);
@@ -126,7 +126,8 @@ function measureFlightCoords(items: BeastFlightItem[]): FlightCoords[] {
 const UpperFangJawSvg: React.FC<{ accentHex: string }> = ({ accentHex }) => (
   <svg
     viewBox="0 0 124 64"
-    className="h-[54px] w-[108px] overflow-visible drop-shadow-[0_6px_12px_rgba(0,0,0,0.98)]"
+    style={{ width: 116, height: 60 }}
+    className="overflow-visible drop-shadow-[0_6px_12px_rgba(0,0,0,0.98)]"
     fill="none"
   >
     <path
@@ -155,7 +156,8 @@ const UpperFangJawSvg: React.FC<{ accentHex: string }> = ({ accentHex }) => (
 const LowerFangJawSvg: React.FC<{ accentHex: string }> = ({ accentHex }) => (
   <svg
     viewBox="0 0 124 64"
-    className="h-[54px] w-[108px] overflow-visible drop-shadow-[0_-6px_12px_rgba(0,0,0,0.98)]"
+    style={{ width: 116, height: 60 }}
+    className="overflow-visible drop-shadow-[0_-6px_12px_rgba(0,0,0,0.98)]"
     fill="none"
   >
     <path
@@ -269,32 +271,38 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
             return;
           }
 
-          // ── PHASE 1: HÀM RĂNG CẮN NHANH TRÊN Ô (p: 0.00 -> 0.30) ──
-          let jawY = 48;
+          // ── PHASE 1: HÀM RĂNG CẮN RÕ NÉT TRÊN Ô (p: 0.00 -> 0.40) ──
+          let jawY = 52;
           let jawScale = 1;
           let jawOpacity = 0;
           let vignetteOpacity = 0;
 
-          if (p < 0.09) {
-            const t = easeOutCubic(p / 0.09);
+          if (p < 0.11) {
+            const t = easeOutCubic(p / 0.11);
             jawOpacity = t;
-            jawY = lerp(50, 32, t);
-            jawScale = lerp(0.85, 1.1, t);
-            vignetteOpacity = t * 0.75;
-          } else if (p < 0.19) {
-            // Đớp gọn 1 nhát dứt khoát
-            const t = easeOutCubic((p - 0.09) / 0.10);
+            jawY = lerp(54, 34, t);
+            jawScale = lerp(0.86, 1.12, t);
+            vignetteOpacity = t * 0.78;
+          } else if (p < 0.24) {
+            // Đớp gọn dứt khoát
+            const t = easeOutCubic((p - 0.11) / 0.13);
             jawOpacity = 1;
-            jawY = lerp(32, 9, t);
-            jawScale = lerp(1.1, 1.16, t);
-            vignetteOpacity = 0.85;
+            jawY = lerp(34, 8, t);
+            jawScale = lerp(1.12, 1.18, t);
+            vignetteOpacity = 0.88;
           } else if (p < 0.30) {
-            // Nhanh chóng mở & tan hàm răng để lộ rõ ký hiệu đang thu nhỏ
-            const t = easeOutCubic((p - 0.19) / 0.11);
+            // Giữ nhịp cắn ngắn để thấy rõ hàm răng ngay cả ở chế độ Nhanh
+            jawOpacity = 1;
+            jawY = 8;
+            jawScale = 1.18;
+            vignetteOpacity = 0.88;
+          } else if (p < 0.40) {
+            // Mở & tan hàm răng để lộ rõ ký hiệu đang thu nhỏ và bay đi
+            const t = easeOutCubic((p - 0.30) / 0.10);
             jawOpacity = 1 - t;
-            jawY = lerp(9, 28, t);
-            jawScale = lerp(1.16, 0.86, t);
-            vignetteOpacity = (1 - t) * 0.85;
+            jawY = lerp(8, 30, t);
+            jawScale = lerp(1.18, 0.86, t);
+            vignetteOpacity = (1 - t) * 0.88;
           } else {
             jawOpacity = 0;
             vignetteOpacity = 0;
@@ -312,26 +320,26 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
 
           // Sóng xung kích ngay cú cắn
           if (flashEl) {
-            if (p >= 0.14 && p < 0.32) {
-              const t = (p - 0.14) / 0.18;
+            if (p >= 0.19 && p < 0.40) {
+              const t = (p - 0.19) / 0.21;
               flashEl.style.opacity = (1 - t).toFixed(3);
-              flashEl.style.transform = `scale(${lerp(0.55, 1.5, easeOutCubic(t)).toFixed(3)})`;
+              flashEl.style.transform = `scale(${lerp(0.55, 1.55, easeOutCubic(t)).toFixed(3)})`;
             } else {
               flashEl.style.opacity = '0';
             }
           }
 
           if (slashEl) {
-            if (p >= 0.13 && p < 0.28) {
-              const t = (p - 0.13) / 0.15;
-              slashEl.style.opacity = (Math.sin(t * Math.PI) * 0.9).toFixed(3);
-              slashEl.style.transform = `scale(${lerp(0.7, 1.2, t).toFixed(3)}) rotate(${(rotSign * 8).toFixed(1)}deg)`;
+            if (p >= 0.18 && p < 0.36) {
+              const t = (p - 0.18) / 0.18;
+              slashEl.style.opacity = (Math.sin(t * Math.PI) * 0.92).toFixed(3);
+              slashEl.style.transform = `scale(${lerp(0.72, 1.24, t).toFixed(3)}) rotate(${(rotSign * 8).toFixed(1)}deg)`;
             } else {
               slashEl.style.opacity = '0';
             }
           }
 
-          // ── PHASE 2: KÝ HIỆU THU NHỎ DẦN & BAY VÒNG CUNG TỚI THẦN THÚ (p: 0.26 -> 1.00) ──
+          // ── PHASE 2: KÝ HIỆU THU NHỎ DẦN & BAY VÒNG CUNG TỚI THẦN THÚ (p: 0.34 -> 1.00) ──
           let curX = pt.srcX;
           let curY = pt.srcY;
           let symScaleX = 1;
@@ -339,18 +347,18 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
           let symRot = 0;
           let flyerOpacity = 1;
 
-          if (p < 0.15) {
+          if (p < 0.19) {
             symScaleX = 1;
             symScaleY = 1;
-          } else if (p < 0.26) {
+          } else if (p < 0.34) {
             // Bị bóp nhẹ khi hàm răng đớp xuống rồi bật nảy lên
-            const t = easeOutCubic((p - 0.15) / 0.11);
+            const t = easeOutCubic((p - 0.19) / 0.15);
             symScaleX = lerp(1, 0.86, t);
             symScaleY = lerp(1, 0.72, t);
             symRot = lerp(0, -10 * rotSign, t);
           } else {
             // Thu nhỏ mượt mà từ 0.88 -> 0.32 suốt hành trình bay sang Thần Thú!
-            const u = clamp01((p - 0.26) / 0.74);
+            const u = clamp01((p - 0.34) / 0.66);
             const t = easeInOutCubic(u);
             curX = quadBezier(pt.srcX, pt.ctrlX, pt.dstX, t);
             curY = quadBezier(pt.srcY, pt.ctrlY, pt.dstY, t);
@@ -389,7 +397,7 @@ export const BeastFeedFlightOverlay: React.FC<BeastFeedFlightOverlayProps> = Rea
             }
           }
 
-          if (p < 0.26) {
+          if (p < 0.34) {
             for (let k = 0; k < trails.length; k++) {
               const tr = trails[k];
               if (tr) tr.style.opacity = '0';

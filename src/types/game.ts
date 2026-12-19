@@ -92,6 +92,7 @@ export interface BeastSpinEvent {
   catBlackCoinsGained: number;
   /** Thủy Long Vương effects */
   waterMorphCells: PatternCoord[];
+  waterMorphSymbols?: SymbolId[];
   tidalStacksGained: number;
   tidalPoolAdded: number;
   tidalPoolReleased: number;
@@ -556,16 +557,23 @@ export interface ComputedStats {
   ambushLuckPerDry: number;
   ambushBurstPerDry: number;
   ambushSuppressHorS: boolean;
+  ambushCanSuppressDiag: boolean;
+  ambushSuppressDiag: boolean;
   ambushDryFreeSpinChance: number;
   ambushKeepStreakRatio: number;
   drySpinStreak: number;
+  // Clockwork (Cơ Giới — Red Button Round Synergy)
+  clockworkRedButtonBonus: number;
+  clockworkActiveRedButtonMult: number;
   // Tribute (Hòm Phúc Lộc — Streak Cashout + Hoard Aura)
   tributeTier: number;
   tributePointMultiplier: number;
   tributeFlatPerSpin: number;
   tributeStreakBonusRate: number;
+  tributeHoardMax: number;
   tributeHoardSymBonus: number;
   tributeHoardPatBonus: number;
+  tributeHoardLuckBonus: number;
   // Contraband (Ngoại Binh — Tactical Black Market Arms Dealer)
   contrabandTier: number;
   contrabandDiscount: number;
@@ -617,6 +625,7 @@ export interface ComputedStats {
   beastDeityUncapped: boolean;
   beastOvercapLevels: number;
   beastOvercapFinalMult: number;
+  beastMaxEatStacks: number;
   beastBonusSymMult: number;
   beastBonusPatMult: number;
   beastBonusLuck: number;

@@ -34,7 +34,7 @@ export interface TributeCashoutPreview {
   extraNote: string;
 }
 
-const TRIBUTE_COIN_PCTS = [0.06, 0.09, 0.12, 0.15, 0.2, 0.24, 0.28, 0.35];
+const TRIBUTE_COIN_PCTS = [0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.2];
 const TRIBUTE_BASE_TICKETS = [1, 2, 2, 3, 3, 4, 5, 7];
 const TRIBUTE_XP_REWARDS = [2, 3, 5, 8, 11, 15, 20, 26];
 const TRIBUTE_PERM_SYM = [0, 0, 0.05, 0.08, 0.12, 0.18, 0.24, 0.32];
@@ -102,6 +102,8 @@ interface TributeModalProps {
   tributeStreakBonusRate: number;
   tributeHoardSymBonus: number;
   tributeHoardPatBonus: number;
+  tributeHoardMax: number;
+  tributeHoardLuckBonus: number;
   deadlineDebt: number;
   usedSlots: number;
   maxSlots: number;
@@ -118,6 +120,8 @@ export const TributeModal: React.FC<TributeModalProps> = ({
   tributeStreakBonusRate,
   tributeHoardSymBonus,
   tributeHoardPatBonus,
+  tributeHoardMax,
+  tributeHoardLuckBonus,
   deadlineDebt,
   usedSlots,
   maxSlots,
@@ -133,7 +137,10 @@ export const TributeModal: React.FC<TributeModalProps> = ({
     !tierLocked && !claimedThisDeadline && !disabled && allInPreview !== null;
   const cappedStreak = Math.min(5, tributeStreak);
   const streakPct = Math.round(cappedStreak * tributeStreakBonusRate * 100);
-  const hoardStacks = Math.min(6, Math.floor(Math.max(0, tributePoints) / 100));
+  const hoardStacks = Math.min(
+    tributeHoardMax,
+    Math.floor(Math.max(0, tributePoints) / 100)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
@@ -172,7 +179,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
                 {tributePoints} điểm
               </span>
               <span className="font-mono-num text-[11px] text-amber-300/80">
-                Hào Quang: {hoardStacks}/6 tầng
+                Hào Quang: {hoardStacks}/{tributeHoardMax} tầng
               </span>
             </div>
           </div>
@@ -197,7 +204,7 @@ export const TributeModal: React.FC<TributeModalProps> = ({
               Hào Quang Tích Trữ (Đang Bật)
             </div>
             <div className="mt-0.5 font-mono-num text-[11px] font-bold text-cyan-200">
-              +{tributeHoardSymBonus.toFixed(2)}× Ký hiệu · +{tributeHoardPatBonus.toFixed(2)}× Mẫu hình · +{hoardStacks} May Mắn
+              +{tributeHoardSymBonus.toFixed(2)}× Ký hiệu · +{tributeHoardPatBonus.toFixed(2)}× Mẫu hình · +{tributeHoardLuckBonus} May Mắn
             </div>
             <div className="text-[10px] text-slate-400">
               Ô Bùa: {usedSlots}/{maxSlots} · Mất Hào Quang khi Đập Hòm
@@ -606,7 +613,9 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
             {buffs.taxPenalty > 0 && (
               <>
                 <span>·</span>
-                <span className="text-rose-400">+{Math.round(buffs.taxPenalty * 100)}% Thuế</span>
+                <span className="text-rose-400">
+                  +{(buffs.taxPenalty * 100).toFixed(1).replace(/\.0$/, '')}% Thuế
+                </span>
               </>
             )}
             {buffs.sixRiskPenalty > 0 && (
@@ -682,7 +691,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
         'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính tiền.',
         'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
         'Lượt thường giải phóng 70% tiền thưởng, 30% còn lại cất vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế!).',
-        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.80 · 1 tầng ×1.15 · 2 tầng ×1.55 · 3 tầng ×2.00 · +0.45× mỗi tầng thêm).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.10 · 2 tầng ×1.40 · 3 tầng ×1.70 · +0.28× mỗi tầng thêm).',
       ],
     },
     {
@@ -696,7 +705,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'BĂNG HỆ · KHÓA KÝ HIỆU',
       icon: <Snowflake className="h-4 w-4 text-cyan-200" />,
       bullets: [
-        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long thổi hơi lạnh đóng băng toàn bộ ô ký hiệu có trọng số cao nhất hiện tại trên bảng.',
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 4 ô mới của ký hiệu có trọng số cao nhất trên bảng (trần tối đa 5 ô đóng băng cùng lúc).',
         'Các ô bị đóng băng sẽ đứng yên nguyên vị trí sang lượt quay kế tiếp, giúp dễ dàng ghép Mẫu Hình Đại Hình & JACKPOT.',
         'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để đẩy trọng số ký hiệu chủ lực lên đỉnh.',
       ],
@@ -712,9 +721,9 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'HỎA HỆ · SỐ 7 ĐỎ',
       icon: <Flame className="h-4 w-4 text-orange-300" />,
       bullets: [
-        'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 2 Máu người chơi.',
+        'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 3 Máu người chơi.',
         'Ăn Số 7: thiêu cháy 2 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
-        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +55% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
+        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
       ],
     },
   ];

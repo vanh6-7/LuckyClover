@@ -10,7 +10,7 @@ interface SymbolIconProps {
  * Crisp 16x16 pixel-art SVG sprites inspired by CloverPit + subtle cyberpunk neon rim highlights.
  * Uses shapeRendering="crispEdges" so every pixel stays razor sharp at any scale.
  */
-export const SymbolSvg: React.FC<SymbolIconProps> = ({
+export const SymbolSvg: React.FC<SymbolIconProps> = React.memo(({
   symbolId,
   className = 'w-10 h-10',
 }) => {
@@ -306,7 +306,8 @@ export const SymbolSvg: React.FC<SymbolIconProps> = ({
         </svg>
       );
   }
-};
+});
+SymbolSvg.displayName = 'SymbolSvg';
 
 /** Pixel-art Phi Coin icon (Φ) matching CloverPit reference boards */
 export const CoinPhiIcon: React.FC<{ className?: string }> = ({
@@ -346,6 +347,92 @@ export const PixelDiceIcon: React.FC<{ className?: string }> = ({
     <rect x="7" y="7" width="1" height="1" fill="#1C0A00" />
   </svg>
 );
+
+const DIE_PIPS: Record<number, ReadonlyArray<readonly [number, number]>> = {
+  1: [[7, 7]],
+  2: [
+    [4, 4],
+    [10, 10],
+  ],
+  3: [
+    [4, 4],
+    [7, 7],
+    [10, 10],
+  ],
+  4: [
+    [4, 4],
+    [10, 4],
+    [4, 10],
+    [10, 10],
+  ],
+  5: [
+    [4, 4],
+    [10, 4],
+    [7, 7],
+    [4, 10],
+    [10, 10],
+  ],
+  6: [
+    [4, 3],
+    [10, 3],
+    [4, 7],
+    [10, 7],
+    [4, 11],
+    [10, 11],
+  ],
+};
+
+/** Large, crisp 16x16 pixel-art D6 cube face with selectable 1-6 pips for Doomsday Dice */
+export const PixelDieFaceSvg: React.FC<{
+  face: number;
+  className?: string;
+  isMaxSix?: boolean;
+  isRolling?: boolean;
+}> = React.memo(({ face, className = 'h-12 w-12', isMaxSix = false, isRolling = false }) => {
+  const clamped = Math.max(1, Math.min(6, Math.round(face)));
+  const pips = DIE_PIPS[clamped] ?? DIE_PIPS[1];
+
+  const outerBorder = isRolling ? '#1E1B4B' : isMaxSix ? '#451A03' : '#1E1B4B';
+  const topBevel = isRolling ? '#A5B4FC' : isMaxSix ? '#FEF08A' : '#C7D2FE';
+  const bodyFill = isRolling ? '#4338CA' : isMaxSix ? '#F59E0B' : '#4F46E5';
+  const bottomShade = isRolling ? '#312E81' : isMaxSix ? '#B45309' : '#312E81';
+  const innerFace = isRolling ? '#EEF2FF' : isMaxSix ? '#FFFBEB' : '#F8FAFC';
+  const pipColor = isRolling ? '#312E81' : isMaxSix ? '#B91C1C' : '#0F172A';
+  const pipGlow = isRolling ? '#6366F1' : isMaxSix ? '#F59E0B' : '#4338CA';
+
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={className}
+      shapeRendering="crispEdges"
+      aria-label={`Xúc xắc mặt ${clamped}`}
+    >
+      {/* Crisp pixel outer outline */}
+      <rect x="2" y="1" width="12" height="1" fill={outerBorder} />
+      <rect x="1" y="2" width="1" height="12" fill={outerBorder} />
+      <rect x="14" y="2" width="1" height="12" fill={outerBorder} />
+      <rect x="2" y="14" width="12" height="1" fill={outerBorder} />
+      {/* 3D beveled frame */}
+      <rect x="2" y="2" width="12" height="12" fill={bodyFill} />
+      <rect x="2" y="2" width="12" height="1" fill={topBevel} />
+      <rect x="2" y="2" width="1" height="12" fill={topBevel} />
+      <rect x="2" y="13" width="12" height="1" fill={bottomShade} />
+      <rect x="13" y="2" width="1" height="12" fill={bottomShade} />
+      {/* High-contrast cream/ivory die face */}
+      <rect x="3" y="3" width="10" height="10" fill={innerFace} />
+      <rect x="3" y="3" width="10" height="1" fill="#FFFFFF" />
+      <rect x="3" y="12" width="10" height="1" fill="#CBD5E1" />
+      {/* 2x2 crisp pips */}
+      {pips.map(([px, py], idx) => (
+        <g key={idx}>
+          <rect x={px} y={py} width="2" height="2" fill={pipColor} />
+          <rect x={px} y={py} width="1" height="1" fill={pipGlow} />
+        </g>
+      ))}
+    </svg>
+  );
+});
+PixelDieFaceSvg.displayName = 'PixelDieFaceSvg';
 
 export const TraitIcon: React.FC<{ traitId: TraitId; className?: string }> = ({
   traitId,

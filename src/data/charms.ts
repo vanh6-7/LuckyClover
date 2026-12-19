@@ -46,49 +46,49 @@ export const TRIBUTE_TIERS: TributeRewardTier[] = [
   {
     points: 100,
     label: 'Hòm Đồng',
-    summary: 'Xu thưởng (6% Mục tiêu nợ) · +1 Ticket · +2 XP',
+    summary: 'Xu thưởng (5% Mục tiêu nợ) · +1 Ticket · +2 XP',
     accentHex: '#D97706',
   },
   {
     points: 220,
     label: 'Hòm Sắt',
-    summary: 'Xu thưởng (9% Mục tiêu nợ) · +2 Ticket · +3 XP',
+    summary: 'Xu thưởng (7% Mục tiêu nợ) · +2 Ticket · +3 XP',
     accentHex: '#94A3B8',
   },
   {
     points: 380,
     label: 'Hòm Bạc',
-    summary: 'Xu thưởng (12% Mục tiêu nợ) · +2 Ticket · +5 XP · +0.05× Ký hiệu vĩnh viễn',
+    summary: 'Xu thưởng (9% Mục tiêu nợ) · +2 Ticket · +5 XP · +0.05× Ký hiệu vĩnh viễn',
     accentHex: '#CBD5E1',
   },
   {
     points: 600,
     label: 'Hòm Ngọc',
-    summary: 'Xu thưởng (15% Mục tiêu nợ) · +3 Ticket · +8 XP · +0.08× Ký hiệu và +0.06× Mẫu hình vĩnh viễn',
+    summary: 'Xu thưởng (11% Mục tiêu nợ) · +3 Ticket · +8 XP · +0.08× Ký hiệu và +0.06× Mẫu hình vĩnh viễn',
     accentHex: '#34D399',
   },
   {
     points: 880,
     label: 'Hòm Vàng',
-    summary: 'Xu thưởng (20% Mục tiêu nợ) · +3 Ticket · +11 XP · +0.12× Ký hiệu và +0.10× Mẫu hình vĩnh viễn',
+    summary: 'Xu thưởng (13% Mục tiêu nợ) · +3 Ticket · +11 XP · +0.12× Ký hiệu và +0.10× Mẫu hình vĩnh viễn',
     accentHex: '#FACC15',
   },
   {
     points: 1220,
     label: 'Hòm Bạch Kim',
-    summary: 'Xu thưởng (24% Mục tiêu nợ) · +4 Ticket · +15 XP · +0.18× Ký hiệu và +0.14× Mẫu hình · Tặng 1 Bùa Sử Thi',
+    summary: 'Xu thưởng (15% Mục tiêu nợ) · +4 Ticket · +15 XP · +0.18× Ký hiệu và +0.14× Mẫu hình · Tặng 1 Bùa Sử Thi',
     accentHex: '#60A5FA',
   },
   {
     points: 1650,
     label: 'Hòm Kim Cương',
-    summary: 'Xu thưởng (28% Mục tiêu nợ) · +5 Ticket · +20 XP · +0.24× Ký hiệu và +0.18× Mẫu hình vĩnh viễn',
+    summary: 'Xu thưởng (17% Mục tiêu nợ) · +5 Ticket · +20 XP · +0.24× Ký hiệu và +0.18× Mẫu hình vĩnh viễn',
     accentHex: '#38BDF8',
   },
   {
     points: 2200,
     label: 'Hòm Thần Tài',
-    summary: 'Xu đại phát (35% Mục tiêu nợ) · +7 Ticket · +26 XP · +1 Ô Bùa (tối đa +1), +0.32× Ký hiệu, +0.26× Mẫu hình và tặng 1 Bùa Huyền Thoại',
+    summary: 'Xu đại phát (20% Mục tiêu nợ) · +7 Ticket · +26 XP · +1 Ô Bùa (tối đa +1), +0.32× Ký hiệu, +0.26× Mẫu hình và tặng 1 Bùa Huyền Thoại',
     accentHex: '#F472B6',
   },
 ];
@@ -199,7 +199,7 @@ export const CHARMS: CharmDef[] = [
     cost: 3,
     traits: [],
     consumable: true,
-    description: 'Dùng ngay (không chiếm ô): Nạp đầy 100% năng lượng Nút Đỏ cho mọi Bùa đang đeo.',
+    description: 'Dùng ngay (không chiếm ô): Nạp đầy 100% năng lượng & mở khóa lại Nút Đỏ trong hiệp này.',
     iconKey: 'battery',
   },
   {
@@ -1026,7 +1026,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['archfiend', 'hex666'],
-    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành thưởng +180% tiền hiệp và +1 Ticket. Cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10, +2.5× Ký hiệu và +1.5× Mẫu hình.',
+    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành thưởng +80% tiền hiệp (tối đa 35% Mục tiêu nợ) và +1 Ticket. Cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10, +2.5× Ký hiệu và +1.5× Mẫu hình.',
     iconKey: 'lucifer',
   },
   {
@@ -1035,7 +1035,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['sovereign', 'harmony'],
-    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ 3 Bùa trở lên), +1.2× Ký hiệu, +1.0× Mẫu hình và nhân 1.25× tổng thưởng cuối.',
+    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ 3 Bùa trở lên, tối đa +1 từ Bùa/Lõi), +1.2× Ký hiệu, +1.0× Mẫu hình và nhân 1.14× tổng thưởng cuối.',
     iconKey: 'sovereign',
   },
 
@@ -1105,7 +1105,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 9,
     traits: ['aegis', 'blessed'],
-    description: '+15 Máu tối đa, +12 Khiên mỗi Kỳ hạn và +4 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.16× Ký hiệu. Tăng +3 trọng số Ký hiệu Ban Phước.',
+    description: '+15 Máu tối đa, +6 Khiên mỗi Kỳ hạn và +2 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.16× Ký hiệu. Tăng +3 trọng số Ký hiệu Ban Phước.',
     iconKey: 'sanctuarybell',
   },
   {
@@ -1114,8 +1114,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'rare',
     cost: 10,
     traits: ['aegis', 'alchemist'],
-    description: '+10 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.16× Mẫu hình và +0.28× Ký hiệu mỗi Lõi Công Nghệ. Nút Đỏ: Hồi +8 Máu và +16 Khiên.',
-    redButton: { maxEnergy: 2, effectText: 'Hồi ngay +8 Máu & tạo +16 Khiên bảo vệ' },
+    description: '+6 Khiên mỗi Kỳ hạn. Mỗi 10 Máu hiện tại cộng +0.16× Mẫu hình và +0.28× Ký hiệu mỗi Lõi Công Nghệ. Nút Đỏ: Hồi +8 Máu và +10 Khiên.',
+    redButton: { maxEnergy: 2, effectText: 'Hồi ngay +8 Máu & tạo +10 Khiên bảo vệ' },
     iconKey: 'aegisprism',
   },
   {
@@ -1124,7 +1124,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'epic',
     cost: 12,
     traits: ['aegis', 'gilded'],
-    description: '+25 Máu tối đa, +18 Khiên mỗi Kỳ hạn và +6 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.26× Ký hiệu, +0.20× Mẫu hình và +5 giá trị Kim Cương, Số 7.',
+    description: '+25 Máu tối đa, +9 Khiên mỗi Kỳ hạn và +3 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.26× Ký hiệu, +0.20× Mẫu hình và +5 giá trị Kim Cương, Số 7.',
     iconKey: 'fortressheart',
   },
   {
@@ -1134,7 +1134,7 @@ export const CHARMS: CharmDef[] = [
     cost: 8,
     hpCost: 10,
     traits: ['aegis', 'harmony'],
-    description: 'Mua bằng Ticket và Máu. +20 Máu tối đa và +18 Khiên mỗi Kỳ hạn (+2 Khiên/Tộc kích hoạt). Mỗi Tộc kích hoạt cộng +0.16× Ký hiệu; mỗi 10 Máu hiện tại cộng +0.22× Mẫu hình.',
+    description: 'Mua bằng Ticket và Máu. +20 Máu tối đa và +9 Khiên mỗi Kỳ hạn (+1 Khiên/Tộc kích hoạt). Mỗi Tộc kích hoạt cộng +0.16× Ký hiệu; mỗi 10 Máu hiện tại cộng +0.22× Mẫu hình.',
     iconKey: 'citadelsigil',
   },
   {
@@ -1143,8 +1143,8 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 18,
     traits: ['aegis', 'tribute'],
-    description: '+35 Máu tối đa, +26 Khiên mỗi Kỳ hạn và +8 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.42× Ký hiệu và +0.34× Mẫu hình; mỗi điểm Khiên (tối đa 200) cộng +0.06× Ký hiệu. Nút Đỏ: +35 Khiên và hồi +15 Máu.',
-    redButton: { maxEnergy: 1, effectText: 'Tạo ngay +35 Khiên & hồi +15 Máu tức thì' },
+    description: '+35 Máu tối đa, +12 Khiên mỗi Kỳ hạn và +3 Khiên mỗi Hiệp. Mỗi 10 Máu hiện tại cộng +0.42× Ký hiệu và +0.34× Mẫu hình; mỗi điểm Khiên hiện có cộng +0.06× Ký hiệu. Nút Đỏ: +16 Khiên và hồi +15 Máu.',
+    redButton: { maxEnergy: 1, effectText: 'Tạo ngay +16 Khiên & hồi +15 Máu tức thì' },
     iconKey: 'celestialbulwark',
   },
 
@@ -1227,8 +1227,8 @@ export const CHARMS: CharmDef[] = [
     cost: 0,
     hpCost: 22,
     traits: ['bloodfury', 'aegis'],
-    description: 'Mua bằng Máu. +18 Khiên mỗi Kỳ hạn. Mỗi 10 Máu đã mất cộng +0.38× Ký hiệu và mỗi 10 Máu hiện tại cộng +0.22× Mẫu hình. Nút Đỏ: Hiến 10 Máu tạo ngay +32 Khiên và +2.8× Ký hiệu cả Hiệp.',
-    redButton: { maxEnergy: 1, effectText: 'Hiến 10 Máu tạo +32 Khiên & +2.8× Ký hiệu cả Hiệp' },
+    description: 'Mua bằng Máu. +8 Khiên mỗi Kỳ hạn. Mỗi 10 Máu đã mất (tối đa 9 tầng) cộng +0.38× Ký hiệu và mỗi 10 Máu hiện tại cộng +0.22× Mẫu hình. Nút Đỏ: Hiến 10 Máu tạo ngay +14 Khiên và +2.8× Ký hiệu cả Hiệp.',
+    redButton: { maxEnergy: 1, effectText: 'Hiến 10 Máu tạo +14 Khiên & +2.8× Ký hiệu cả Hiệp' },
     iconKey: 'bloodchalice',
   },
   {
@@ -1238,7 +1238,7 @@ export const CHARMS: CharmDef[] = [
     cost: 10,
     hpCost: 20,
     traits: ['bloodfury', 'cursed'],
-    description: 'Mua bằng Ticket và Máu. +2.60× Ký hiệu và +2.10× Mẫu hình. Mỗi 10 Máu đã mất cộng +0.72× Ký hiệu và +0.58× Mẫu hình; khi Máu từ 50% trở xuống nhân ×1.22 tổng thưởng cuối. Nút Đỏ: Hiến 12 Máu nhận +3 lượt quay và +45 May Mắn cả Hiệp.',
+    description: 'Mua bằng Ticket và Máu. +2.60× Ký hiệu và +2.10× Mẫu hình. Mỗi 10 Máu đã mất (tối đa 9 tầng) cộng +0.72× Ký hiệu và +0.58× Mẫu hình; khi Máu từ 50% trở xuống nhân ×1.14 tổng thưởng cuối. Nút Đỏ: Hiến 12 Máu nhận +3 lượt quay và +45 May Mắn cả Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Hiến 12 Máu nhận ngay +3 lượt quay & +45 May Mắn cả Hiệp' },
     iconKey: 'crimsonheart',
   },
@@ -1286,7 +1286,7 @@ export const CHARMS: CharmDef[] = [
     traits: ['beast_tamer'],
     isBeast: true,
     description:
-      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +2 XP mỗi ô. Đạt Cấp 10 (2.500 XP) sẽ tự tiến hóa.',
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +2 XP mỗi ô. Đạt Cấp 10 (2.250 XP) sẽ tự tiến hóa.',
     iconKey: 'beast_deer',
   },
   {
@@ -1297,7 +1297,7 @@ export const CHARMS: CharmDef[] = [
     traits: ['beast_tamer'],
     isBeast: true,
     description:
-      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương Báu và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +3 XP mỗi ô. Đạt Cấp 10 (2.500 XP) sẽ tự tiến hóa.',
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương Báu và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu, tăng sức mạnh và nhận +3 XP mỗi ô. Đạt Cấp 10 (2.250 XP) sẽ tự tiến hóa.',
     iconKey: 'beast_cat',
   },
   {
@@ -1308,7 +1308,7 @@ export const CHARMS: CharmDef[] = [
     traits: ['beast_tamer'],
     isBeast: true,
     description:
-      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu, tăng sức mạnh và nhận +7 XP mỗi ô. Đạt Cấp 10 (2.500 XP) chọn 1 trong 3 dạng rồng để tiến hóa.',
+      'Thần Thú (chỉ mang tối đa 1 con). Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu, tăng sức mạnh và nhận +7 XP mỗi ô. Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng rồng để tiến hóa.',
     iconKey: 'beast_dragon',
   },
 ];

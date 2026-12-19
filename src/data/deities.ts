@@ -91,9 +91,9 @@ export const DEITIES: Record<TraitId, DeityDef> = {
       'Kích hoạt Mệnh Số mốc (4) trở lên và kích hoạt Bạo kích Mệnh Số thành công 210 lần trong ván.',
     questTarget: 210,
     questUnit: 'lần Bạo kích',
-    powerName: 'Đồng Xu Định Mệnh 62%',
+    powerName: 'Đồng Xu Định Mệnh 56%',
     powerSummary:
-      '+2 mốc Mệnh Số. Nâng tỉ lệ Bạo kích Mệnh Số từ 50% lên 62%, cộng thêm +0.35× hệ số Bạo kích và mỗi lần Bạo kích có 20% rơi ngay +1 Ticket.',
+      '+2 mốc Mệnh Số. Nâng tỉ lệ Bạo kích Mệnh Số từ 50% lên 56%, cộng thêm +0.35× hệ số Bạo kích và mỗi lần Bạo kích có 20% rơi ngay +1 Ticket.',
     animationStyle: 'tyche_lightning',
   },
   clockwork: {
@@ -127,7 +127,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'kỳ trả sớm',
     powerName: 'Cổ Tức Thần Tài',
     powerSummary:
-      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +8% cổ tức theo số Xu đang có (tối đa 15% Mục tiêu nợ), nới trần két giữ Xu thêm +20% và giảm thêm 15% phí Đổi Cửa Hàng.',
+      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +8% cổ tức theo số Xu đang có (tối đa 15% Mục tiêu nợ), nới trần két giữ Xu thêm +10% và giảm thêm 15% phí Đổi Cửa Hàng.',
     animationStyle: 'plutus_dividend',
   },
   cursed: {
@@ -161,7 +161,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'ô Số 6',
     powerName: 'Lục Ấn Chuyển Hóa',
     powerSummary:
-      '+2 mốc Huyết Ấn 666. Tự động đảo ngược 100% cú 6-6-6 thành tiền thưởng, cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10 và mỗi ô Số 6 trên bảng nhân thẳng ×1.12 tổng thưởng lượt đó.',
+      '+2 mốc Huyết Ấn 666. Tự động đảo ngược 100% cú 6-6-6 thành tiền thưởng, cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10 và mỗi ô Số 6 trên bảng nhân thẳng ×1.07 tổng thưởng lượt đó.',
     animationStyle: 'abaddon_hex',
   },
   scholar: {
@@ -212,7 +212,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt trượt nổ',
     powerName: 'Trảm Ảnh Xuyên Màn Đêm',
     powerSummary:
-      '+2 mốc Phục Kích. Nhân ×1.35 toàn bộ sức nổ Phục Kích, giữ lại tối thiểu 65% chuỗi sau khi nổ, và khi chuỗi từ 4 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Ký hiệu Quý giống nhau.',
+      '+2 mốc Phục Kích. Nhân ×1.35 toàn bộ sức nổ Phục Kích, giữ lại tối thiểu 65% chuỗi sau khi nổ, và khi chuỗi từ 3 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Ký hiệu Quý giống nhau.',
     animationStyle: 'nyx_slash',
   },
   harmony: {
@@ -229,7 +229,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt thắng đa tộc',
     powerName: 'Vang Âm Giao Hưởng',
     powerSummary:
-      '+2 mốc Hợp Lưu. Mỗi Tộc/Hệ đang kích hoạt (tối đa 12) cộng thêm +2.5% hệ số nhân tổng thưởng cuối, và mọi lượt trúng từ 2 mẫu hình trở lên sẽ nhân ×1.18 toàn bộ các mẫu hình phụ.',
+      '+2 mốc Hợp Lưu. Mỗi Tộc/Hệ đang kích hoạt (tối đa 9) cộng thêm +2.5% hệ số nhân tổng thưởng cuối, và mọi lượt trúng từ 2 mẫu hình trở lên sẽ nhân ×1.18 toàn bộ các mẫu hình phụ.',
     animationStyle: 'orpheus_encore',
   },
   tribute: {
@@ -246,7 +246,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'điểm tích lũy',
     powerName: 'Mưa Kim Nguyên Bảo',
     powerSummary:
-      '+2 mốc Hòm Phúc Lộc. Nhân ×1.4 tốc độ tích điểm Phúc Lộc, tăng +20% trọng số Rương Báu và nới Hào Quang tới 25 tầng (+0.35× Ký hiệu và +0.28× Mẫu hình mỗi 100 điểm giữ).',
+      '+2 mốc Hòm Phúc Lộc. Nhân ×1.4 tốc độ tích điểm Phúc Lộc, tăng +20% trọng số Rương Báu và nới Hào Quang tới 14 tầng (+0.35× Ký hiệu và +0.28× Mẫu hình mỗi 100 điểm giữ).',
     animationStyle: 'caishen_shower',
   },
   contraband: {
@@ -297,7 +297,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'ô chuyển hóa',
     powerName: 'Xúc Xắc Hỗn Mang Tối Thượng',
     powerSummary:
-      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc, mặt tung tối thiểu từ 3 trở lên và mọi cú JACKPOT được nhân ×1.25 thưởng kèm +1 Ticket.',
+      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc, mặt tung tối thiểu từ 3 trở lên và mọi cú JACKPOT được nhân ×1.15 thưởng kèm +1 Ticket.',
     animationStyle: 'azathoth_dice',
   },
   aegis: {
@@ -309,12 +309,12 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'grip',
     questTitle: 'Pháo Đài Thánh Giáp',
     questDescription:
-      'Kích hoạt Thánh Giáp mốc (4) trở lên và tích lũy tổng cộng 1.200 điểm Khiên trong ván.',
-    questTarget: 1200,
+      'Kích hoạt Thánh Giáp mốc (4) trở lên và tích lũy tổng cộng 650 điểm Khiên trong ván.',
+    questTarget: 650,
     questUnit: 'Khiên tích lũy',
     powerName: 'Thành Lũy Quang Thuẫn',
     powerSummary:
-      '+2 mốc Thánh Giáp. Tăng +20 Máu tối đa, mỗi lượt quay tạo +2 Khiên, chuyển 25% Khiên hiện có (tối đa 200) thành điểm cộng Ký hiệu; khi Khiên từ 40 trở lên hóa 1 ô yếu nhất thành Kim Cương hoặc Số 7.',
+      '+2 mốc Thánh Giáp. Tăng +20 Máu tối đa, mỗi lượt quay tạo +2 Khiên, chuyển 25% Khiên hiện có thành điểm cộng Ký hiệu; khi Khiên từ 25 trở lên hóa 1 ô yếu nhất thành Kim Cương hoặc Số 7.',
     animationStyle: 'aegis_bulwark',
   },
   bloodfury: {
@@ -331,7 +331,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Máu đã mất',
     powerName: 'Huyết Tế Tối Thượng',
     powerSummary:
-      '+2 mốc Cuồng Huyết. Nhân ×1.25 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 30 trở xuống, biến 1 ô thành Số 7 khi Máu từ 55% trở xuống và nhân ×1.18 tổng thưởng cuối.',
+      '+2 mốc Cuồng Huyết. Nhân ×1.15 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 30 trở xuống, biến 1 ô thành Số 7 khi Máu từ 55% trở xuống và nhân ×1.10 tổng thưởng cuối.',
     animationStyle: 'vaelor_bloodrage',
   },
   exorcist: {
@@ -348,7 +348,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Số 6 bị chặn',
     powerName: 'Thánh Hỏa Hóa Thất',
     powerSummary:
-      '+2 mốc Thánh Tẩy. Chặn 100% mọi ô Số 6, biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.25× Ký hiệu mỗi ô (tối đa 120) và nhân ×1.24 tổng thưởng cuối.',
+      '+2 mốc Thánh Tẩy. Chặn 100% mọi ô Số 6, biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.25× Ký hiệu mỗi ô (tối đa 120) và nhân ×1.20 tổng thưởng cuối.',
     animationStyle: 'michaelis_purge',
   },
   archfiend: {
@@ -365,7 +365,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lần đảo 6-6-6',
     powerName: 'Ngai Vàng Lửa Ngục',
     powerSummary:
-      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +240% tiền hiệp kèm +2 Ticket, và nhân ×1.26 thưởng mọi lượt có xuất hiện Số 6.',
+      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +115% tiền hiệp (trần 45% Mục tiêu nợ) kèm +1 Ticket, và nhân ×1.16 thưởng mọi lượt có xuất hiện Số 6.',
     animationStyle: 'lucifer_inferno',
   },
   sovereign: {
@@ -382,7 +382,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Kỳ hạn vượt',
     powerName: 'Chiếu Chỉ Tối Thượng',
     powerSummary:
-      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có, biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất mỗi lượt và nhân ×1.25 tổng thưởng cuối.',
+      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có, biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất mỗi lượt và nhân ×1.14 tổng thưởng cuối.',
     animationStyle: 'imperator_crown',
   },
   four_horsemen: {
@@ -418,7 +418,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'XP Thần Thú',
     powerName: 'Phá Giới Hạn Thần Thú',
     powerSummary:
-      'Không cộng mốc tộc. Cộng thẳng +16.0× Ký hiệu, +13.0× Mẫu hình, +25 May Mắn, nhân ×1.35 hệ số nhả Xu của Thần Thú và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +10% tổng thưởng cuối.',
+      'Không cộng mốc tộc. Cộng thẳng +10.0× Ký hiệu, +8.0× Mẫu hình, +25 May Mắn, nhân ×1.35 hệ số nhả Xu của Thần Thú và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +6% tổng thưởng cuối (tối đa ×1.60).',
     animationStyle: 'beast_roar',
   },
 };

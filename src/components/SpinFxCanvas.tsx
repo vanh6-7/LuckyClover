@@ -644,7 +644,7 @@ function pickDeityParticleVisual(
   }
 }
 
-export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
+export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = React.memo(({ burst }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particle[]>([]);
   const textsRef = useRef<FloatingTextParticle[]>([]);
@@ -721,8 +721,8 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
         const progress = p.life / p.maxLife;
         const alpha = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
 
-        if (p.luminous) {
-          ctx.globalAlpha = alpha * 0.26;
+        if (p.luminous && alpha >= 0.14) {
+          ctx.globalAlpha = alpha * 0.24;
           ctx.fillStyle = '#FFFFFF';
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size * 1.15, 0, Math.PI * 2);
@@ -983,8 +983,8 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
       }
     }
 
-    if (list.length > 300) {
-      list.splice(0, list.length - 300);
+    if (list.length > 200) {
+      list.splice(0, list.length - 200);
     }
 
     if (burst.floatingTexts && burst.floatingTexts.length > 0) {
@@ -1050,4 +1050,5 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = ({ burst }) => {
       className="pointer-events-none absolute -inset-4 z-30 h-[calc(100%+2rem)] w-[calc(100%+2rem)]"
     />
   );
-};
+});
+SpinFxCanvas.displayName = 'SpinFxCanvas';

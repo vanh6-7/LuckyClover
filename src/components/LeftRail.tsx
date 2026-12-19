@@ -6,6 +6,7 @@ import { DEITIES, evaluateDeityQuestStatus, maskDeityNamesInText } from '../data
 import { SYMBOL_LIST, SYMBOLS } from '../data/symbols';
 import { TRAITS } from '../data/traits';
 import {
+  BEAST_DEITY_MAX_LEVEL,
   BEAST_MAX_BASE_LEVEL,
   BEAST_XP_PER_LEVEL,
   formatMoney,
@@ -53,6 +54,8 @@ interface LeftRailProps {
   onTogglePinDeity?: (traitId: TraitId) => void;
   pulsingTraits?: Partial<Record<TraitId, number>>;
   beastState?: BeastState;
+  ambushSuppressDiagToggle?: boolean;
+  onToggleAmbushDiag?: () => void;
   disabled: boolean;
 }
 
@@ -92,6 +95,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   onTogglePinDeity,
   pulsingTraits = {},
   beastState,
+  ambushSuppressDiagToggle = false,
+  onToggleAmbushDiag,
   disabled,
 }) => {
   const awakenedDeitySet = useMemo(
@@ -110,23 +115,30 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     ? 100
     : Math.min(100, Math.round((xp / levelCfg.xpToNext) * 100));
 
-  const visibleTraits: ActiveTraitState[] = [...stats.activeTraits]
-    .filter((t) => t.count > 0)
-    .sort((a, b) => {
-      const aUniqueActive = a.trait.unique && a.activeTierIndex >= 0 ? 1 : 0;
-      const bUniqueActive = b.trait.unique && b.activeTierIndex >= 0 ? 1 : 0;
-      if (bUniqueActive !== aUniqueActive) return bUniqueActive - aUniqueActive;
-      const aActive = a.activeTierIndex >= 0 ? 1 : 0;
-      const bActive = b.activeTierIndex >= 0 ? 1 : 0;
-      if (bActive !== aActive) return bActive - aActive;
-      if (b.activeTierIndex !== a.activeTierIndex) {
-        return b.activeTierIndex - a.activeTierIndex;
-      }
-      if (b.count !== a.count) return b.count - a.count;
-      return 0;
-    });
+  const visibleTraits: ActiveTraitState[] = useMemo(
+    () =>
+      [...stats.activeTraits]
+        .filter((t) => t.count > 0)
+        .sort((a, b) => {
+          const aUniqueActive = a.trait.unique && a.activeTierIndex >= 0 ? 1 : 0;
+          const bUniqueActive = b.trait.unique && b.activeTierIndex >= 0 ? 1 : 0;
+          if (bUniqueActive !== aUniqueActive) return bUniqueActive - aUniqueActive;
+          const aActive = a.activeTierIndex >= 0 ? 1 : 0;
+          const bActive = b.activeTierIndex >= 0 ? 1 : 0;
+          if (bActive !== aActive) return bActive - aActive;
+          if (b.activeTierIndex !== a.activeTierIndex) {
+            return b.activeTierIndex - a.activeTierIndex;
+          }
+          if (b.count !== a.count) return b.count - a.count;
+          return 0;
+        }),
+    [stats.activeTraits],
+  );
 
-  const activeTraitCount = visibleTraits.filter((t) => t.activeTierIndex >= 0).length;
+  const activeTraitCount = useMemo(
+    () => visibleTraits.filter((t) => t.activeTierIndex >= 0).length,
+    [visibleTraits],
+  );
 
   const showTributeCard = stats.tributeTier > 0 || tributePoints > 0;
   const showContrabandCard = stats.contrabandTier > 0 || blackCoins > 0;
@@ -137,9 +149,13 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   const tributeTierReady = stats.tributeTier >= 1;
   const contrabandTierReady = stats.contrabandTier >= 1;
   const canClaimTribute = tributeTierReady && tributePoints >= TRIBUTE_TIERS[0].points;
-  const totalSymWeight = SYMBOL_LIST.reduce(
-    (sum, s) => sum + Math.max(1, stats.symbolWeights[s.id]),
-    0,
+  const totalSymWeight = useMemo(
+    () =>
+      SYMBOL_LIST.reduce(
+        (sum, s) => sum + Math.max(1, stats.symbolWeights[s.id]),
+        0,
+      ),
+    [stats.symbolWeights],
   );
   const blessedPct = (
     (Math.max(1, stats.symbolWeights[blessedSymbol]) / totalSymWeight) *
@@ -325,8 +341,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
         </section>
       </HologramAnchor>
 
-      {/* ── Active Special Trait Vaults (Ban Phước, Hòm Phúc Lộc & Kho Ngoại Binh) ── */}
-      {(showBlessedCard || showTributeCard || showContrabandCard) && (
+      {/* ── Active Special Trait Vaults (Ban Phước, Hòm Phúc Lộc, Kho Ngoại Binh & Phục Kích) ── */}
+      {(showBlessedCard || showTributeCard || showContrabandCard || stats.ambushCanSuppressDiag) && (
         <section className="space-y-2">
           {showBlessedCard && (
             <HologramAnchor
@@ -558,6 +574,51 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               </div>
             </HologramAnchor>
           )}
+
+          {stats.ambushCanSuppressDiag && onToggleAmbushDiag && (
+            <HologramAnchor
+              placement="right"
+              tone="cyan"
+              widthClass="w-72"
+              content={
+                <div className="space-y-1.5 text-xs">
+                  <div className="font-display font-bold text-blue-200 uppercase">
+                    Phục Kích (6)+ · Tắt Chéo-3
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Khi <strong>BẬT</strong>, hệ thống bỏ qua thêm mẫu <strong>Chéo-3</strong> (bên cạnh Ngang-3 / Dọc-3) để dễ dàng tích chuỗi lượt trượt cao hơn cho cú nổ Phục Kích &amp; Nyx-Shadow.
+                  </p>
+                </div>
+              }
+            >
+              <div className="rounded-xl border border-blue-400/45 bg-[#0D1728]/95 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-blue-100">
+                      Phục Kích · Tắt Chéo-3
+                    </div>
+                    <div className="font-mono-num text-[10px] text-blue-300/85">
+                      {ambushSuppressDiagToggle
+                        ? 'Đang bỏ qua Chéo-3 để gom chuỗi'
+                        : 'Đang giữ Chéo-3 bình thường'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={onToggleAmbushDiag}
+                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      ambushSuppressDiagToggle
+                        ? 'bg-blue-500 text-white hover:bg-blue-400'
+                        : 'border border-blue-400/40 bg-[#0B1220] text-blue-200 hover:bg-blue-950/60'
+                    }`}
+                  >
+                    {ambushSuppressDiagToggle ? 'BẬT' : 'TẮT'}
+                  </button>
+                </div>
+              </div>
+            </HologramAnchor>
+          )}
         </section>
       )}
 
@@ -752,6 +813,22 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     </div>
                   )}
 
+                  {item.trait.id === 'clockwork' && stats.clockworkRedButtonBonus > 0 && (
+                    <div className="rounded border border-amber-400/40 bg-amber-950/40 px-2 py-1.5 font-mono-num text-[10px] text-amber-100 space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span>Nút Đỏ Cơ Giới:</span>
+                        <span className="font-bold text-amber-300">
+                          +{Math.round(stats.clockworkRedButtonBonus * 100)}%/lần bấm
+                        </span>
+                      </div>
+                      {stats.clockworkActiveRedButtonMult > 1.001 && (
+                        <div className="text-emerald-300 font-bold">
+                          Đang kích hoạt Hiệp này: ×{stats.clockworkActiveRedButtonMult.toFixed(2)} thưởng cuối
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {item.trait.id === 'beast_tamer' && beastState?.beastId && (
                     <div className="rounded border border-lime-400/45 bg-lime-950/40 px-2 py-1.5 font-mono-num text-[10px] text-lime-100 space-y-0.5">
                       <div className="flex items-center justify-between">
@@ -759,18 +836,22 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                           {getBeastDisplayName(beastState)}
                         </span>
                         <span className="text-amber-300">
-                          Lv.{beastState.level}
-                          {stats.beastDeityUncapped ? ' ∞' : `/${BEAST_MAX_BASE_LEVEL}`}
+                          Lv.{beastState.level}/
+                          {stats.beastDeityUncapped
+                            ? BEAST_DEITY_MAX_LEVEL
+                            : BEAST_MAX_BASE_LEVEL}
                         </span>
                       </div>
                       <div className="text-slate-200">
                         XP:{' '}
-                        {beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
-                          ? 'MAX (Triệu hồi Thần để phá trần)'
-                          : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
+                        {beastState.level >= BEAST_DEITY_MAX_LEVEL
+                          ? `MAX (Đỉnh Lv.${BEAST_DEITY_MAX_LEVEL})`
+                          : beastState.level >= BEAST_MAX_BASE_LEVEL && !stats.beastDeityUncapped
+                            ? 'MAX (Triệu hồi Thần để phá trần)'
+                            : `${beastState.xp}/${BEAST_XP_PER_LEVEL}`}{' '}
                         · Đã ăn: {beastState.totalEaten} ô{' '}
                         <span className="text-slate-400">
-                          (tích lũy {Math.min(800, beastState.eatStatStacks)}/800)
+                          (tích lũy {Math.min(stats.beastMaxEatStacks, beastState.eatStatStacks)}/{stats.beastMaxEatStacks})
                         </span>
                       </div>
                       <div className="text-emerald-200">

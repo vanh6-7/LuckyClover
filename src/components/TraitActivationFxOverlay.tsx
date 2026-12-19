@@ -1081,7 +1081,7 @@ export const TraitActivationFxOverlay: React.FC<TraitActivationFxOverlayProps> =
       {banner && (
         <div
           key={banner.uid}
-          className="animate-trait-banner fixed top-14 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-xl border bg-[#070E18]/95 px-4 py-2 backdrop-blur-md"
+          className="animate-trait-banner fixed top-14 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-xl border bg-[#070E18]/98 px-4 py-2"
           style={{
             borderColor: banner.accentHex,
             boxShadow: `0 0 24px ${banner.accentHex}66, 0 12px 30px rgba(0,0,0,0.75)`,

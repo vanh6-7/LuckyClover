@@ -3,6 +3,7 @@ import { CHARM_MAP, RARITY_META } from '../data/charms';
 import { maskDeityNamesInText } from '../data/deities';
 import { TRAITS } from '../data/traits';
 import {
+  BEAST_DEITY_MAX_LEVEL,
   BEAST_MAX_BASE_LEVEL,
   BEAST_XP_PER_LEVEL,
   formatMoney,
@@ -64,15 +65,14 @@ export function getSellRefund(
   const def = CHARM_MAP[charmId];
   if (!def) return { tickets: 0, coins: 0 };
   if (def.cost <= 0) {
-    // Pure-HP charm: 0 Ticket refund (prevents heal-and-sell infinite Ticket loop), fair Coin payout
+    // Bùa mua 100% bằng Máu: hoàn 0 Ticket để tránh lỗi đổi Máu lấy Ticket vô hạn (hoàn 60% Xu)
     const hpBase = Math.max(4, Math.round((def.hpCost ?? 6) * 0.65));
-    const coins = Math.round(hpBase * (3 + deadline * deadline * 2));
+    const coins = Math.round(hpBase * (3 + deadline * deadline * 2) * (1 + sellRefundBonus) * 0.6);
     return { tickets: 0, coins };
   }
-  const ticketRate = Math.min(1, 0.72 + sellRefundBonus * 0.28);
-  const tickets = Math.max(1, Math.round(def.cost * ticketRate));
+  const tickets = Math.max(0, def.cost - 1);
   const coinBase = def.cost + Math.round((def.hpCost ?? 0) * 0.4);
-  const coins = Math.round(coinBase * (3 + deadline * deadline * 2));
+  const coins = Math.round(coinBase * (3 + deadline * deadline * 2) * (1 + sellRefundBonus) * 0.6);
   return { tickets, coins };
 }
 
@@ -276,10 +276,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
               const effectiveName = isActiveBeast
                 ? getBeastDisplayName(beastState, owned.charmId as BeastId)
                 : def.name;
+              const beastCapLevel = stats.beastDeityUncapped
+                ? BEAST_DEITY_MAX_LEVEL
+                : BEAST_MAX_BASE_LEVEL;
               const beastMaxed =
-                isActiveBeast &&
-                beastState!.level >= BEAST_MAX_BASE_LEVEL &&
-                !stats.beastDeityUncapped;
+                isActiveBeast && beastState!.level >= beastCapLevel;
               const beastXpPct = isActiveBeast
                 ? beastMaxed
                   ? 100
@@ -317,8 +318,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     </div>
                     {isActiveBeast && beastState ? (
                       <span className="rounded bg-lime-500/20 border border-lime-400/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-lime-200 shrink-0">
-                        Lv.{beastState.level}
-                        {stats.beastDeityUncapped ? ' ∞' : '/10'}
+                        Lv.{beastState.level}/{beastCapLevel}
                       </span>
                     ) : owned.stacks > 0 ? (
                       <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300 shrink-0">
@@ -335,7 +335,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         </span>
                         <span className="text-amber-300">
                           {beastMaxed
-                            ? 'MAX Lv.10'
+                            ? `MAX Lv.${beastCapLevel}`
                             : `${beastState.xp}/${BEAST_XP_PER_LEVEL} XP`}
                         </span>
                       </div>
@@ -377,7 +377,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                       <div className="text-slate-200">
                         Đã ăn: <strong className="text-lime-300">{beastState.totalEaten}</strong> ô{' '}
                         <span className="text-slate-400">
-                          (tích lũy {Math.min(800, beastState.eatStatStacks)}/800)
+                          (tích lũy {Math.min(stats.beastMaxEatStacks, beastState.eatStatStacks)}/{stats.beastMaxEatStacks})
                         </span>
                         {beastState.permanentCloverBonus > 0 && (
                           <span> · Cỏ 4 Lá +{beastState.permanentCloverBonus} giá trị</span>
@@ -408,8 +408,8 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                         {!beastState.evolved && (
                           <span className="text-lime-300">
                             {owned.charmId === 'beast_dragon'
-                              ? ' Đạt Cấp 10 (2.500 XP) chọn 1 trong 3 dạng rồng để tiến hóa.'
-                              : ' Đạt Cấp 10 (2.500 XP) sẽ tự tiến hóa.'}
+                              ? ' Đạt Cấp 10 (2.250 XP) chọn 1 trong 3 dạng rồng để tiến hóa.'
+                              : ' Đạt Cấp 10 (2.250 XP) sẽ tự tiến hóa.'}
                           </span>
                         )}
                       </p>
@@ -420,7 +420,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           </div>
                           {owned.charmId === 'beast_deer' && (
                             <span>
-                              Cứ mỗi 3 ô Trái Cây ăn được sẽ hồi +1 Máu. Nếu Máu đã đầy, tự chuyển thành +2 Khiên hoặc +1 giá trị gốc vĩnh viễn cho Cỏ 4 Lá trong ván này.
+                              Cứ mỗi 3 ô Trái Cây ăn được sẽ hồi +1 Máu. Nếu Máu đã đầy, tự chuyển thành +1 Khiên hoặc +1 giá trị gốc vĩnh viễn cho Cỏ 4 Lá trong ván này.
                             </span>
                           )}
                           {owned.charmId === 'beast_cat' && (
@@ -430,17 +430,17 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'water' && (
                             <span>
-                              Khi ăn Số 6 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi ăn Số 7 sẽ tích thêm 1 tầng Thủy Triều. Mỗi lượt thường cất 30% tiền thưởng vào Bể Thủy Triều (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Hiệp.
+                              Khi ăn Số 6 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi ăn Số 7 sẽ tích thêm 1 tầng Thủy Triều. Mỗi lượt thường cất 30% tiền thưởng vào Bể Thủy Triều (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Hiệp (0/1/2/3 tầng: ×0.75/×1.10/×1.40/×1.70, +0.28×/tầng thêm).
                             </span>
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (
                             <span>
-                              Sau khi ăn Số 7 hoặc Số 6, thổi hơi lạnh đóng băng toàn bộ ô ký hiệu có tỉ lệ xuất hiện cao nhất trên bảng để chúng đứng yên sang lượt quay kế tiếp.
+                              Sau khi ăn Số 7 hoặc Số 6, thổi hơi lạnh đóng băng tối đa 4 ô mới ký hiệu có trọng số cao nhất trên bảng (trần tối đa 5 ô đóng băng cùng lúc) để chúng đứng yên sang lượt quay kế tiếp.
                             </span>
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
                             <span>
-                              Khi ăn Số 6 sẽ đốt 2 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 2 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và tăng thêm thưởng cho mẫu đó.
+                              Khi ăn Số 6 sẽ đốt 3 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 2 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và cộng +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ.
                             </span>
                           )}
                         </div>
@@ -700,12 +700,12 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
         </div>
       </section>
 
-      {/* ── 5-Slot Cyber Vending Charm Shop (Hologram + Synergy Preview on hover!) ── */}
+      {/* ── 7-Slot Cyber Vending Charm Shop (Hologram + Synergy Preview on hover!) ── */}
       <section className="flex min-h-0 flex-[1.25] flex-col rounded-xl border border-amber-400/30 bg-[#0B121D]/95 p-3 shadow-[0_6px_18px_rgba(0,0,0,0.4)]">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-bold text-amber-100 tracking-wide">
-              Cửa Hàng Bùa (5 Ô)
+              Cửa Hàng Bùa (7 Ô)
             </h2>
             <div className="text-[10px] text-slate-400">
               Mua bằng Ticket / Máu · Đổi bằng Xu (D)
@@ -722,7 +722,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   <div className="font-display font-bold text-amber-200 mb-0.5">
                     {shopLocked ? 'Cửa Hàng Đang Khóa' : 'Khóa Cửa Hàng'}
                   </div>
-                  Giữ nguyên 5 Bùa hiện tại sang Kỳ hạn kế tiếp (không tự động đổi mới).
+                  Giữ nguyên 7 Bùa hiện tại sang Kỳ hạn kế tiếp (không tự động đổi mới).
                 </div>
               }
             >
@@ -749,7 +749,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   <div className="font-display font-bold text-cyan-200 mb-0.5">
                     Làm Mới Cửa Hàng (Phím D)
                   </div>
-                  Chi <strong className="font-mono-num text-amber-300">{formatMoney(rerollCost)} Φ</strong> để quay ra 5 Bùa mới theo tỉ lệ Cấp hiện tại.
+                  Chi <strong className="font-mono-num text-amber-300">{formatMoney(rerollCost)} Φ</strong> để quay ra 7 Bùa mới theo tỉ lệ Cấp hiện tại.
                 </div>
               }
             >

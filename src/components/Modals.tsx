@@ -41,7 +41,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
-      <div className="w-full max-w-4xl rounded-2xl border border-cyan-400/45 bg-[#0B121D] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.88)]">
+      <div className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto vault-scroll rounded-2xl border border-cyan-400/45 bg-[#0B121D] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.88)]">
         <div className="flex flex-col items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-[#070C14]">
             <AugmentCoreIcon
@@ -143,7 +143,7 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
 }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070D]/90 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-rose-500/60 bg-[#140B12] p-6 sm:p-7 shadow-[0_24px_60px_rgba(244,63,94,0.22)]">
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto vault-scroll rounded-2xl border border-rose-500/60 bg-[#140B12] p-6 sm:p-7 shadow-[0_24px_60px_rgba(244,63,94,0.22)]">
         <div className="flex flex-col items-center text-center">
           <BossPixelAvatar
             bossId={boss.id}
@@ -483,7 +483,7 @@ interface SixUnlockNoticeModalProps {
 export const SixUnlockNoticeModal: React.FC<SixUnlockNoticeModalProps> = ({ onClose }) => {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#04070D]/92 p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl border-2 border-rose-500/80 bg-[#12070D] p-6 sm:p-7 shadow-[0_0_60px_rgba(244,63,94,0.35)] overflow-hidden">
+      <div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto vault-scroll rounded-2xl border-2 border-rose-500/80 bg-[#12070D] p-6 sm:p-7 shadow-[0_0_60px_rgba(244,63,94,0.35)]">
         {/* Glow ambient background */}
         <div className="pointer-events-none absolute -top-24 -left-24 h-56 w-56 rounded-full bg-rose-600/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-56 w-56 rounded-full bg-purple-600/25 blur-3xl" />
@@ -577,7 +577,7 @@ export const ResetProgressModal: React.FC<ResetProgressModalProps> = ({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-2xl border-2 border-rose-500/75 bg-[#12080E] p-6 text-slate-100 shadow-[0_24px_70px_rgba(244,63,94,0.3)]"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto vault-scroll rounded-2xl border-2 border-rose-500/75 bg-[#12080E] p-6 text-slate-100 shadow-[0_24px_70px_rgba(244,63,94,0.3)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

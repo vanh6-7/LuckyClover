@@ -222,7 +222,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       bullets: [
         'Mỗi 3 quả lẻ ăn được (Chanh / Anh Đào / Cỏ 4 Lá) sẽ lập tức kích hoạt Thánh Lộc Ban Phước.',
         'Nếu chưa đầy Máu: hồi +1 Máu trực tiếp ngay trong lượt quay.',
-        'Nếu đã đầy Máu: ngẫu nhiên tặng +2 Khiên bảo vệ HOẶC tăng +1 Giá Trị Gốc vĩnh viễn cho Cỏ 4 Lá suốt ván chơi.',
+        'Nếu đã đầy Máu: ngẫu nhiên tặng +1 Khiên bảo vệ HOẶC tăng +1 Giá Trị Gốc vĩnh viễn cho Cỏ 4 Lá suốt ván chơi.',
         'Nhân thêm hệ số nhả Xu theo cấp độ tiến hóa khi ăn ký hiệu lẻ.',
       ],
     },
@@ -258,7 +258,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
         'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính điểm.',
         'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
         'Lượt thường giải phóng 70% tiền thưởng, cất 30% vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế).',
-        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.80 · 1 tầng ×1.15 · 2 tầng ×1.55 · 3 tầng ×2.00 · +0.45× mỗi tầng thêm).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.10 · 2 tầng ×1.40 · 3 tầng ×1.70 · +0.28× mỗi tầng thêm).',
       ],
     },
     {
@@ -266,12 +266,12 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_ice',
       name: 'Hàn Băng Long',
       badge: 'BĂNG HỆ · PHONG ẤN TRỌNG SỐ',
-      subtitle: 'Đóng Băng Ký Hiệu Chủ Lực Sang Lượt Sau',
+      subtitle: 'Đóng Băng Ký Hiệu Chủ Lực Sang Lượt Sau (Tối đa 4 ô mới / Trần 5 ô)',
       accentHex: '#67E8F9',
       borderClass: 'border-cyan-300/70',
       bgClass: 'from-cyan-950/80 via-[#071D26] to-[#06131A]',
       bullets: [
-        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng toàn bộ ô ký hiệu có trọng số cao nhất hiện tại trên bảng.',
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 4 ô mới của ký hiệu có trọng số cao nhất hiện tại trên bảng (trần tối đa 5 ô đóng băng cùng lúc).',
         'Các ô bị đóng băng giữ nguyên vị trí sang lượt quay kế tiếp, không bị cuộn quay hay 6-6-6 ghi đè.',
         'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để dễ ghép Đại Hình & JACKPOT.',
       ],
@@ -281,14 +281,14 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_fire',
       name: 'Viêm Ngục Long',
       badge: 'HỎA HỆ · SỐ 7 RỰC LỬA',
-      subtitle: 'Thiêu Cháy Ô Hóa Số 7 Đỏ (+55% Giá Trị/Ô)',
+      subtitle: 'Thiêu Cháy Ô Hóa Số 7 Đỏ (+35% Giá Trị/Ô)',
       accentHex: '#FB7185',
       borderClass: 'border-rose-400/75',
       bgClass: 'from-rose-950/80 via-[#250A0E] to-[#130709]',
       bullets: [
-        'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 2 Máu.',
+        'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 3 Máu.',
         'Ăn Số 7: thiêu cháy 2 ô giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
-        'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +55% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
+        'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
       ],
     },
   ],
@@ -1287,11 +1287,11 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <strong className="font-mono-num text-slate-100">1.000 Φ</strong> với Trần Két{' '}
                     <strong className="font-mono-num text-amber-200">15%</strong>, bạn giữ được tối
                     đa <strong className="font-mono-num text-emerald-300">150 Φ</strong>; nếu trả
-                    nợ sớm sau Hiệp 1 (<strong className="font-mono-num text-amber-300">+12% Két</strong>{' '}
-                    → tổng <strong className="font-mono-num">27%</strong>), bạn mang sang được tới{' '}
-                    <strong className="font-mono-num text-emerald-300">270 Φ</strong>.{' '}
+                    nợ sớm sau Hiệp 1 (<strong className="font-mono-num text-amber-300">+6% Két</strong>{' '}
+                    → tổng <strong className="font-mono-num">21%</strong>), bạn mang sang được tới{' '}
+                    <strong className="font-mono-num text-emerald-300">210 Φ</strong>.{' '}
                     <span className="text-cyan-300 font-semibold">
-                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 22% / 34% / 52% / 72% / 95% / 125%!)
+                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 18% / 26% / 36% / 46% / 56% / 65%!)
                     </span>
                   </p>
                 </div>
@@ -1299,13 +1299,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                 <div className="grid grid-cols-3 gap-2.5 pt-0.5 font-mono-num text-[11px] text-center">
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
                     <div className="text-slate-400">Sau Hiệp 1/3</div>
-                    <div className="font-bold text-[#4ADE80]">+7 Ticket</div>
-                    <div className="font-bold text-[#FBBF24]">+12% Két</div>
+                    <div className="font-bold text-[#4ADE80]">+4 Ticket</div>
+                    <div className="font-bold text-[#FBBF24]">+6% Két</div>
                   </div>
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
                     <div className="text-slate-400">Sau Hiệp 2/3</div>
-                    <div className="font-bold text-[#86EFAC]">+3 Ticket</div>
-                    <div className="font-bold text-[#FBBF24]">+8% Két</div>
+                    <div className="font-bold text-[#86EFAC]">+2 Ticket</div>
+                    <div className="font-bold text-[#FBBF24]">+3% Két</div>
                   </div>
                   <div className="rounded-lg bg-[#080F18] border border-white/8 p-2.5">
                     <div className="text-slate-400">Hết Hiệp 3/3</div>
@@ -1359,10 +1359,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                   <div className="rounded-lg border border-white/10 bg-[#0B0F17] p-3.5 space-y-1">
                     <div className="font-bold text-cyan-300">3. Khiên &amp; Chi Phí Máu</div>
                     <p className="text-[11px] text-slate-300">
-                      <strong className="text-cyan-200">Khiên</strong> hấp thụ sát thương từ{' '}
-                      <strong>6-6-6</strong> và <strong>Phạt Thiếu Nợ</strong> trước khi trừ vào
-                      Máu. Một số Bùa mua bằng <strong>Máu</strong> (bỏ qua Khiên và luôn giữ lại
-                      tối thiểu <strong className="font-mono-num">1 HP</strong>).
+                      <strong className="text-cyan-200">Khiên</strong> (trần{' '}
+                      <strong className="font-mono-num text-cyan-200">40% Máu tối đa</strong>,
+                      giảm <strong className="font-mono-num text-amber-200">50%</strong> khi sang
+                      Kỳ hạn mới) hấp thụ sát thương từ <strong>6-6-6</strong> và{' '}
+                      <strong>Phạt Thiếu Nợ</strong> trước khi trừ vào Máu. Bùa mua bằng{' '}
+                      <strong>Máu</strong> bỏ qua Khiên và luôn giữ tối thiểu{' '}
+                      <strong className="font-mono-num">1 HP</strong>.
                     </p>
                   </div>
                 </div>
@@ -1913,8 +1916,12 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     <strong className="text-slate-100">
                       {maskDeityNamesInText('Thanatos-IV', awakenedDeitySet)}
                     </strong>{' '}
-                    cộng <strong className="text-amber-300">+1 mốc</strong>) và kích hoạt quyền
-                    năng riêng trên máy quay.
+                    cộng <strong className="text-amber-300">+1 mốc</strong>; Thần Ngự Thú{' '}
+                    <strong className="text-lime-200">
+                      {maskDeityNamesInText('Feralis-Ω', awakenedDeitySet)}
+                    </strong>{' '}
+                    phá trần Thần Thú lên <strong className="text-lime-300">Lv.20</strong>) và kích
+                    hoạt quyền năng riêng trên máy quay.
                   </p>
                 </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { SYMBOLS, SYMBOL_LIST } from '../data/symbols';
 import { isLShapePattern, PATTERN_DISPLAY_LIST } from '../data/patterns';
 import {
@@ -28,7 +28,7 @@ import {
   SymbolId,
   TraitId,
 } from '../types/game';
-import { SymbolSvg, CoinPhiIcon, PixelDiceIcon } from './SymbolIcons';
+import { SymbolSvg, CoinPhiIcon, PixelDiceIcon, PixelDieFaceSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { DeityHandsOverlay } from './DeityHands';
 import { HologramAnchor } from './HologramPopover';
@@ -112,6 +112,7 @@ interface SlotMachineProps {
   sixShieldActive?: boolean;
   onOpenPatterns: () => void;
   recentToast: string | null;
+  recentToastSeq?: number;
   emergencyCreditUses?: number;
   featuredDeity?: TraitId | null;
   unlockedDeities?: TraitId[];
@@ -217,36 +218,48 @@ const AnimatedDebtBar: React.FC<{
   const barFillRef = useRef<HTMLDivElement>(null);
   const glintRef = useRef<HTMLSpanElement>(null);
 
-  const initialPct = debt > 0 ? Math.min(100, Math.max(0, (targetCoins / debt) * 100)) : 0;
-  const curCoinsRef = useRef(targetCoins);
+  const safeDebt = Number.isFinite(debt) && debt > 0 ? debt : 0;
+  const safeTargetCoins = Number.isFinite(targetCoins) ? Math.max(0, targetCoins) : 0;
+  const computePct = (coinsVal: number): number => {
+    if (safeDebt <= 0) return coinsVal > 0 ? 100 : 0;
+    if (coinsVal >= safeDebt) return 100;
+    return Math.min(99.99, Math.max(0, (coinsVal / safeDebt) * 100));
+  };
+
+  const initialPct = computePct(safeTargetCoins);
+  const curCoinsRef = useRef(safeTargetCoins);
   const curPctRef = useRef(initialPct);
   const prevDeadlineRef = useRef(deadline);
   const lastPulseSeqRef = useRef(pulseSeq);
 
   const paint = (cVal: number, pctVal: number, penalty: boolean) => {
-    const clampedPct = Math.min(100, Math.max(0, pctVal));
-    const roundedPct = Math.min(100, Math.round(clampedPct));
+    const isComplete = safeDebt > 0 && cVal >= safeDebt;
+    const clampedPct = isComplete
+      ? 100
+      : Math.min(99.99, Math.max(0, Number.isFinite(pctVal) ? pctVal : 0));
+    const displayPct = isComplete ? 100 : Math.min(99, Math.round(clampedPct));
 
     if (coinsTextRef.current) {
-      coinsTextRef.current.textContent = formatMoney(Math.round(cVal));
+      coinsTextRef.current.textContent = formatMoney(Math.round(Math.max(0, cVal)));
     }
     if (pctTextRef.current) {
-      pctTextRef.current.textContent = `(${roundedPct}%)`;
+      pctTextRef.current.textContent = `(${displayPct}%)`;
     }
     if (readoutWrapRef.current) {
       readoutWrapRef.current.style.color = penalty
         ? '#FB7185'
-        : clampedPct >= 100
+        : isComplete
           ? '#6EE7B7'
           : '#67E8F9';
     }
     if (barFillRef.current) {
       barFillRef.current.style.width = `${clampedPct.toFixed(2)}%`;
+      barFillRef.current.style.minWidth = clampedPct > 0 ? '4px' : '0px';
       if (penalty) {
         barFillRef.current.style.background =
           'linear-gradient(90deg, #9F1239, #F43F5E, #FDA4AF)';
         barFillRef.current.style.boxShadow = '0 0 16px rgba(244,63,94,0.8)';
-      } else if (clampedPct >= 100) {
+      } else if (isComplete) {
         barFillRef.current.style.background =
           'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)';
         barFillRef.current.style.boxShadow = '0 0 16px rgba(52,211,153,0.75)';
@@ -257,19 +270,19 @@ const AnimatedDebtBar: React.FC<{
       }
     }
     if (glintRef.current) {
-      glintRef.current.style.opacity = clampedPct > 0.8 && clampedPct < 100 ? '1' : '0';
+      glintRef.current.style.opacity = clampedPct > 0.8 && !isComplete ? '1' : '0';
     }
   };
 
-  useEffect(() => {
-    const targetPct = debt > 0 ? Math.min(100, Math.max(0, (targetCoins / debt) * 100)) : 0;
+  useLayoutEffect(() => {
+    const targetPct = computePct(safeTargetCoins);
 
-    // Snap immediately when entering a new deadline so bar doesn't awkwardly tween across debt scales
+    // Snap immediately before paint when entering a new deadline so bar never flashes across debt scales
     if (prevDeadlineRef.current !== deadline) {
       prevDeadlineRef.current = deadline;
-      curCoinsRef.current = targetCoins;
+      curCoinsRef.current = safeTargetCoins;
       curPctRef.current = targetPct;
-      paint(targetCoins, targetPct, isPenalty);
+      paint(safeTargetCoins, targetPct, isPenalty);
       return;
     }
 
@@ -299,12 +312,12 @@ const AnimatedDebtBar: React.FC<{
     const startPct = curPctRef.current;
 
     if (
-      Math.abs(startCoins - targetCoins) < 0.01 &&
+      Math.abs(startCoins - safeTargetCoins) < 0.01 &&
       Math.abs(startPct - targetPct) < 0.005
     ) {
-      curCoinsRef.current = targetCoins;
+      curCoinsRef.current = safeTargetCoins;
       curPctRef.current = targetPct;
-      paint(targetCoins, targetPct, isPenalty);
+      paint(safeTargetCoins, targetPct, isPenalty);
       return;
     }
 
@@ -316,7 +329,7 @@ const AnimatedDebtBar: React.FC<{
     const step = (now: number) => {
       const t = Math.min(1, (now - startTs) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      const nextCoins = startCoins + (targetCoins - startCoins) * eased;
+      const nextCoins = startCoins + (safeTargetCoins - startCoins) * eased;
       const nextPct = startPct + (targetPct - startPct) * eased;
       curCoinsRef.current = nextCoins;
       curPctRef.current = nextPct;
@@ -325,15 +338,21 @@ const AnimatedDebtBar: React.FC<{
       if (t < 1) {
         rafId = window.requestAnimationFrame(step);
       } else {
-        curCoinsRef.current = targetCoins;
+        curCoinsRef.current = safeTargetCoins;
         curPctRef.current = targetPct;
-        paint(targetCoins, targetPct, isPenalty);
+        paint(safeTargetCoins, targetPct, isPenalty);
       }
     };
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [targetCoins, debt, deadline, fastMode, isPenalty, pulseSeq]);
+  }, [safeTargetCoins, safeDebt, deadline, fastMode, isPenalty, pulseSeq]);
+
+  const renderComplete = safeDebt > 0 && curCoinsRef.current >= safeDebt;
+  const renderClampedPct = renderComplete
+    ? 100
+    : Math.min(99.99, Math.max(0, Number.isFinite(curPctRef.current) ? curPctRef.current : 0));
+  const renderDisplayPct = renderComplete ? 100 : Math.min(99, Math.round(renderClampedPct));
 
   return (
     <div className="flex-1">
@@ -341,7 +360,7 @@ const AnimatedDebtBar: React.FC<{
         <span className="text-slate-300 font-medium flex items-center gap-2">
           <span>Mục tiêu trả nợ:</span>
           <strong className="font-mono-num text-sm sm:text-base font-bold text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">
-            {formatMoney(debt)} Φ
+            {formatMoney(safeDebt)} Φ
           </strong>
           {emergencyCreditUses > 0 && (
             <span
@@ -358,15 +377,15 @@ const AnimatedDebtBar: React.FC<{
           style={{
             color: isPenalty
               ? '#FB7185'
-              : curPctRef.current >= 100
+              : renderComplete
                 ? '#6EE7B7'
                 : '#67E8F9',
           }}
         >
-          <span ref={coinsTextRef}>{formatMoney(Math.round(curCoinsRef.current))}</span>
+          <span ref={coinsTextRef}>{formatMoney(Math.round(Math.max(0, curCoinsRef.current)))}</span>
           {' / '}
-          {formatMoney(debt)} Φ{' '}
-          <span ref={pctTextRef}>({Math.min(100, Math.round(curPctRef.current))}%)</span>
+          {formatMoney(safeDebt)} Φ{' '}
+          <span ref={pctTextRef}>({renderDisplayPct}%)</span>
         </span>
       </div>
       <div className="h-3 sm:h-3.5 w-full overflow-hidden rounded-full bg-[#05080E] border border-cyan-500/35 p-0.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
@@ -374,15 +393,16 @@ const AnimatedDebtBar: React.FC<{
           ref={barFillRef}
           className="relative h-full rounded-full will-change-[width]"
           style={{
-            width: `${curPctRef.current.toFixed(2)}%`,
+            width: `${renderClampedPct.toFixed(2)}%`,
+            minWidth: renderClampedPct > 0 ? '4px' : '0px',
             background: isPenalty
               ? 'linear-gradient(90deg, #9F1239, #F43F5E, #FDA4AF)'
-              : curPctRef.current >= 100
+              : renderComplete
                 ? 'linear-gradient(90deg, #10B981, #34D399, #A7F3D0)'
                 : 'linear-gradient(90deg, #0891B2, #22D3EE, #FBBF24)',
             boxShadow: isPenalty
               ? '0 0 16px rgba(244,63,94,0.8)'
-              : curPctRef.current >= 100
+              : renderComplete
                 ? '0 0 16px rgba(52,211,153,0.75)'
                 : '0 0 12px rgba(34,211,238,0.5)',
           }}
@@ -392,7 +412,7 @@ const AnimatedDebtBar: React.FC<{
             aria-hidden="true"
             className="pointer-events-none absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/90 blur-[1px] transition-opacity duration-150"
             style={{
-              opacity: curPctRef.current > 0.8 && curPctRef.current < 100 ? 1 : 0,
+              opacity: renderClampedPct > 0.8 && !renderComplete ? 1 : 0,
             }}
           />
         </div>
@@ -683,7 +703,762 @@ const MiniPatternMatrix: React.FC<{
   );
 };
 
-export const SlotMachine: React.FC<SlotMachineProps> = ({
+interface DoomsdayDiceStageProps {
+  rolls: number[];
+  targetSymbol?: SymbolId;
+  convertedCount: number;
+  stage: 'pre_glow' | 'morphed';
+  isAzathoth?: boolean;
+}
+
+const DoomsdayDiceStageOverlay: React.FC<DoomsdayDiceStageProps> = React.memo(({
+  rolls,
+  targetSymbol,
+  convertedCount,
+  stage,
+  isAzathoth = false,
+}) => {
+  const isRolling = stage === 'pre_glow';
+  const [tumbleFaces, setTumbleFaces] = useState<number[]>(() =>
+    rolls.map((_, idx) => ((idx * 2 + 1) % 6) + 1),
+  );
+
+  useEffect(() => {
+    if (!isRolling) return;
+    const id = window.setInterval(() => {
+      setTumbleFaces(
+        rolls.map(() => Math.floor(Math.random() * 6) + 1),
+      );
+    }, 68);
+    return () => window.clearInterval(id);
+  }, [isRolling, rolls]);
+
+  const shownFaces = isRolling ? tumbleFaces : rolls;
+  const totalRolls = rolls.reduce((sum, n) => sum + n, 0);
+  const hasBigRoll = !isRolling && totalRolls >= rolls.length * 4;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-2"
+    >
+      <div
+        className={`animate-dice-tray-pop flex flex-col items-center gap-2 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-3.5 ${
+          isRolling
+            ? 'border-indigo-300/85 bg-[#0A0821]/95 shadow-[0_14px_40px_rgba(0,0,0,0.88),0_0_32px_rgba(99,102,241,0.55)]'
+            : hasBigRoll
+              ? 'border-amber-300/90 bg-[#140B24]/95 shadow-[0_16px_44px_rgba(0,0,0,0.9),0_0_40px_rgba(251,191,36,0.55)]'
+              : 'border-indigo-300/90 bg-[#09091F]/95 shadow-[0_16px_44px_rgba(0,0,0,0.9),0_0_38px_rgba(129,140,248,0.65)]'
+        }`}
+      >
+        <div className="flex items-center gap-2 text-center">
+          <span
+            className={`font-pixel text-[10px] sm:text-[11px] uppercase tracking-wider ${
+              isRolling
+                ? 'text-indigo-200'
+                : hasBigRoll
+                  ? 'text-amber-300'
+                  : 'text-cyan-200'
+            }`}
+          >
+            {isRolling
+              ? isAzathoth
+                ? 'AZATHOTH · ĐANG TUNG XÚC XẮC...'
+                : 'ĐANG TUNG XÚC XẮC TẬN THẾ...'
+              : isAzathoth
+                ? 'AZATHOTH · XÚC XẮC HƯ KHÔNG!'
+                : 'XÚC XẮC TẬN THẾ!'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          {shownFaces.map((faceVal, idx) => (
+            <React.Fragment key={idx}>
+              {idx > 0 && (
+                <span className="font-mono-num text-base sm:text-lg font-extrabold text-indigo-300/75">
+                  +
+                </span>
+              )}
+              <div className="relative flex flex-col items-center">
+                <div
+                  key={isRolling ? `roll-${idx}` : `land-${idx}-${faceVal}`}
+                  className={
+                    isRolling
+                      ? 'animate-doomsday-die-tumble'
+                      : 'animate-doomsday-die-land'
+                  }
+                  style={
+                    isRolling
+                      ? { animationDelay: `${(idx % 4) * 55}ms` }
+                      : { animationDelay: `${idx * 45}ms` }
+                  }
+                >
+                  <PixelDieFaceSvg
+                    face={faceVal}
+                    isRolling={isRolling}
+                    isMaxSix={!isRolling && faceVal === 6}
+                    className="h-11 w-11 sm:h-14 sm:w-14"
+                  />
+                </div>
+                {!isRolling && (
+                  <span
+                    className={`-mt-2 rounded-md border px-1.5 py-px font-mono-num text-[11px] font-black leading-none shadow-md ${
+                      faceVal === 6
+                        ? 'border-amber-200 bg-amber-500 text-[#1F0B00]'
+                        : 'border-indigo-300/80 bg-[#1B1848] text-white'
+                    }`}
+                  >
+                    {faceVal}
+                  </span>
+                )}
+              </div>
+            </React.Fragment>
+          ))}
+
+          {!isRolling && targetSymbol && (
+            <>
+              <span className="font-mono-num text-lg sm:text-xl font-black text-amber-300 ml-0.5">
+                = {totalRolls}
+              </span>
+              <span className="font-pixel text-sm sm:text-base text-cyan-300">
+                →
+              </span>
+              <div className="flex items-center gap-2 rounded-xl border border-cyan-300/60 bg-[#0D1A2B] px-2.5 py-1.5 shadow-[0_0_16px_rgba(34,211,238,0.28)]">
+                <SymbolSvg
+                  symbolId={targetSymbol}
+                  className="h-9 w-9 sm:h-11 sm:w-11 shrink-0"
+                />
+                <div className="leading-tight">
+                  <div className="font-display text-xs sm:text-sm font-extrabold text-white whitespace-nowrap">
+                    {SYMBOLS[targetSymbol].shortName}
+                  </div>
+                  <div className="font-mono-num text-[10px] sm:text-[11px] font-bold text-indigo-200">
+                    Đổi {convertedCount} ô
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+DoomsdayDiceStageOverlay.displayName = 'DoomsdayDiceStageOverlay';
+
+interface SlotReelCellsProps {
+  grid: SymbolId[][];
+  isSpinning: boolean;
+  settledCols: number;
+  spinFxStage: SpinFxStage;
+  activePreEffectIndex: number;
+  deitySurgeSeq: number;
+  isTransforming: boolean;
+  isBeastSkill: boolean;
+  is666Strike: boolean;
+  isDoomsdayActiveNow: boolean;
+  isDoomsdayBadgeRevealed: boolean;
+  beastSkillFx: ActiveBeastSkillFx | null;
+  lockedSet: Set<string>;
+  highlightedCells: Set<string>;
+  doomsdayConvertedSet: Set<string>;
+  beastSkillTargetSet: Set<string>;
+  blazingSevenSet: Set<string>;
+  frozenCellSet: Set<string>;
+  beastEatenSet: Set<string>;
+  deityCellFxMap: Map<string, { accentHex: string; deityName: string; animationStyle: string }>;
+  persistentDeityBadgeMap: Map<string, string>;
+  deadline: number;
+  canChooseBlessedSymbol: boolean;
+  blessedSymbol: SymbolId;
+  symbolValues: ComputedStats['symbolValues'];
+}
+
+const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
+  grid,
+  isSpinning,
+  settledCols,
+  spinFxStage,
+  activePreEffectIndex,
+  deitySurgeSeq,
+  isTransforming,
+  isBeastSkill,
+  is666Strike,
+  isDoomsdayActiveNow,
+  isDoomsdayBadgeRevealed,
+  beastSkillFx,
+  lockedSet,
+  highlightedCells,
+  doomsdayConvertedSet,
+  beastSkillTargetSet,
+  blazingSevenSet,
+  frozenCellSet,
+  beastEatenSet,
+  deityCellFxMap,
+  persistentDeityBadgeMap,
+  deadline,
+  canChooseBlessedSymbol,
+  blessedSymbol,
+  symbolValues,
+}) => {
+  // Localized fast symbol-blur ticker: ONLY these 15 cells re-render while reels spin (zero parent re-renders!)
+  const [shuffleTick, setShuffleTick] = useState(0);
+  const shouldTickShuffle = isSpinning && settledCols < 5;
+
+  useEffect(() => {
+    if (!shouldTickShuffle) return;
+    const id = window.setInterval(() => {
+      setShuffleTick((t) => (t + 1) % 1024);
+    }, 64);
+    return () => window.clearInterval(id);
+  }, [shouldTickShuffle]);
+
+  return (
+    <>
+      {grid.map((rowArr, r) =>
+        rowArr.map((gridSymId, col) => {
+          const key = coordKey(r, col);
+          const isLocked = lockedSet.has(key);
+          const isFrozenCell = frozenCellSet.has(key) && !isLocked;
+          const isColSpinning = isSpinning && col >= settledCols;
+          const isJustSettled = isSpinning && col === settledCols - 1;
+          const symId =
+            isColSpinning && !isFrozenCell
+              ? SYMBOL_LIST[(shuffleTick * (col + 2) + r * 3 + col * 5) % SYMBOL_LIST.length].id
+              : gridSymId;
+          const isHighlighted = highlightedCells.has(key);
+          const isDoomsdayConverted =
+            doomsdayConvertedSet.has(key) && !isLocked && !isColSpinning;
+          const deityCellFx =
+            !isLocked && !isColSpinning ? deityCellFxMap.get(key) : undefined;
+          const deityBadgeAccent =
+            !isLocked && !isColSpinning
+              ? (deityCellFx?.accentHex ?? persistentDeityBadgeMap.get(key))
+              : undefined;
+          const isTransformCellActive =
+            isTransforming && Boolean(deityCellFx || (isDoomsdayActiveNow && isDoomsdayConverted));
+          const isCenterSixZone = r === 1 && col >= 1 && col <= 3;
+          const isSix = symId === 'six';
+          const isBlazingSeven =
+            blazingSevenSet.has(key) && !isLocked && !isColSpinning && symId === 'seven';
+          const isBeastEaten =
+            beastEatenSet.has(key) && !isLocked && !isColSpinning;
+          const isBeastSkillCell =
+            isBeastSkill &&
+            Boolean(beastSkillFx) &&
+            beastSkillTargetSet.has(key) &&
+            !isLocked &&
+            !isColSpinning;
+          const isFireScorchCharge =
+            isBeastSkillCell &&
+            beastSkillFx?.kind === 'fire_scorch' &&
+            beastSkillFx.phase === 'charge';
+          const isBeastMorphResolving =
+            spinFxStage === 'beast_skill_resolve' &&
+            isBeastSkillCell &&
+            (beastSkillFx?.kind === 'fire_scorch' || beastSkillFx?.kind === 'water_morph');
+          const isMorphingCellNow =
+            isBeastMorphResolving ||
+            (spinFxStage === 'morphed' &&
+              Boolean(
+                deityCellFx || (isDoomsdayActiveNow && isDoomsdayConverted),
+              ));
+          const activeTransformAccent =
+            deityCellFx?.accentHex ??
+            (isDoomsdayActiveNow && isDoomsdayConverted ? '#818CF8' : undefined);
+
+          return (
+            <div
+              key={`${r}-${col}`}
+              data-grid-cell={`${r}-${col}`}
+              className={`relative flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
+                isLocked
+                  ? 'border-rose-800/80 bg-[#1B0E13]'
+                  : isFireScorchCharge
+                    ? 'beast-skill-fire-charge border-orange-400 bg-gradient-to-t from-[#4D1008] via-[#2F0B0B] to-[#1A0708] ring-2 ring-amber-300/90 shadow-[0_0_28px_rgba(249,115,22,0.9),inset_0_0_24px_rgba(239,68,68,0.65)] z-20'
+                    : isBeastSkillCell
+                      ? 'ring-2 ring-white/75 z-20'
+                      : isSix && !isBeastEaten && !isColSpinning
+                        ? is666Strike
+                          ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
+                          : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
+                              isTransformCellActive ? 'ring-2 z-10' : ''
+                            }`
+                        : isBlazingSeven
+                          ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
+                              isHighlighted
+                                ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
+                                : 'ring-1 ring-orange-400/70 z-[5]'
+                            }`
+                          : isHighlighted
+                            ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
+                            : isTransformCellActive
+                              ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
+                              : isFrozenCell
+                                ? 'beast-cell-frozen border-cyan-300/80 bg-[#0A2233]'
+                                : isBeastEaten
+                                  ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
+                                  : isCenterSixZone && deadline >= 10
+                                    ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+                                    : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
+              }`}
+              style={
+                isBeastSkillCell && beastSkillFx && !isFireScorchCharge
+                  ? {
+                      borderColor: beastSkillFx.accentHex,
+                      boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
+                    }
+                  : isTransformCellActive && activeTransformAccent && !isHighlighted
+                    ? {
+                        borderColor: activeTransformAccent,
+                        boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                      }
+                    : undefined
+              }
+              title={
+                isBeastEaten
+                  ? 'Ô đã bị Thần Thú ăn để tích lũy XP.'
+                  : symId === 'six'
+                    ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6.'
+                    : `${SYMBOLS[symId].name} · Giá trị: ${symbolValues[symId]} Φ${
+                        deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động)` : ''
+                      }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
+              }
+            >
+              {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
+              {isTransformCellActive && activeTransformAccent && (
+                <>
+                  <span
+                    key={`pre-glow-${deitySurgeSeq}-${activePreEffectIndex}-${spinFxStage}-${key}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-md animate-deity-cell-glow"
+                    style={{
+                      background: `radial-gradient(circle, rgba(255,255,255,0.42) 0%, ${activeTransformAccent}88 38%, ${activeTransformAccent}2A 76%, transparent 100%)`,
+                    }}
+                  />
+
+                  {spinFxStage === 'morphed' && (
+                    <span
+                      key={`deity-burst-${deitySurgeSeq}-${activePreEffectIndex}-${key}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-1 rounded-md border-2 animate-deity-cell-burst"
+                      style={{
+                        borderColor: '#FFFFFF',
+                        boxShadow: `0 0 18px ${activeTransformAccent}`,
+                      }}
+                    />
+                  )}
+
+                  {spinFxStage === 'morphed' &&
+                    deityCellFx?.animationStyle === 'seraphiel_beam' && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                      >
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="h-9 w-9 animate-deity-heart-pop"
+                        >
+                          <path
+                            d="M16 28C16 28 4 20.5 4 11.5C4 7.4 7.2 4.5 11 4.5C13.3 4.5 15.1 5.7 16 7.4C16.9 5.7 18.7 4.5 21 4.5C24.8 4.5 28 7.4 28 11.5C28 20.5 16 28 16 28Z"
+                            fill="#F472B6"
+                            stroke="#FEF08A"
+                            strokeWidth="2"
+                          />
+                          <circle cx="11.5" cy="10.5" r="2" fill="#FFF1F2" />
+                        </svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="absolute h-4 w-4 animate-deity-heart-l"
+                        >
+                          <path
+                            d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
+                            fill="#FEF08A"
+                            stroke="#DB2777"
+                            strokeWidth="1.5"
+                          />
+                        </svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="absolute h-4 w-4 animate-deity-heart-r"
+                        >
+                          <path
+                            d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
+                            fill="#FDA4AF"
+                            stroke="#9D174D"
+                            strokeWidth="1.5"
+                          />
+                        </svg>
+                      </div>
+                    )}
+
+                  {spinFxStage === 'morphed' &&
+                    deityCellFx?.animationStyle === 'vine_sprout' && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                      >
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="h-8 w-8 animate-deity-petal-pop"
+                        >
+                          <circle cx="12" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
+                          <circle cx="20" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
+                          <circle cx="12" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
+                          <circle cx="20" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
+                          <circle cx="16" cy="16" r="3" fill="#F472B6" />
+                        </svg>
+                      </div>
+                    )}
+
+                  {spinFxStage === 'morphed' &&
+                    deityCellFx?.animationStyle === 'michaelis_purge' && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                      >
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="h-10 w-10 animate-deity-cross-flash"
+                        >
+                          <path
+                            d="M14 2h4v12h12v4H18v12h-4V18H2v-4h12z"
+                            fill="#FEF08A"
+                            stroke="#38BDF8"
+                            strokeWidth="1.5"
+                          />
+                        </svg>
+                      </div>
+                    )}
+
+                  {spinFxStage === 'morphed' &&
+                    deityCellFx?.animationStyle === 'imperator_crown' && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                      >
+                        <svg
+                          viewBox="0 0 32 24"
+                          className="h-8 w-9 animate-deity-crown-drop"
+                        >
+                          <path
+                            d="M3 20L2 6l7 6 7-9 7 9 7-6-1 14z"
+                            fill="#FBBF24"
+                            stroke="#78350F"
+                            strokeWidth="1.8"
+                          />
+                          <circle cx="16" cy="14" r="2.2" fill="#22D3EE" />
+                        </svg>
+                      </div>
+                    )}
+                </>
+              )}
+
+              {deityBadgeAccent && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0.5 left-1 rounded px-1 py-px font-pixel text-[7px] leading-none text-[#06090F] shadow-sm z-10"
+                  style={{ backgroundColor: deityBadgeAccent }}
+                >
+                  ✦
+                </span>
+              )}
+
+              {isHighlighted && !isColSpinning && (
+                <>
+                  <span className="pointer-events-none absolute top-0.5 left-0.5 h-2 w-2 border-t-2 border-l-2 border-cyan-200" />
+                  <span className="pointer-events-none absolute top-0.5 right-0.5 h-2 w-2 border-t-2 border-r-2 border-cyan-200" />
+                  <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-2 w-2 border-b-2 border-l-2 border-cyan-200" />
+                  <span className="pointer-events-none absolute bottom-0.5 right-0.5 h-2 w-2 border-b-2 border-r-2 border-cyan-200" />
+                </>
+              )}
+
+              <div
+                className={`flex h-full w-full min-h-0 items-center justify-center ${
+                  isBeastEaten && !isBlazingSeven
+                    ? 'opacity-0'
+                    : isColSpinning
+                      ? 'animate-reel-spin opacity-85'
+                      : `transition-[transform,opacity] duration-200 ${
+                          isJustSettled
+                            ? 'animate-reel-drop'
+                            : isMorphingCellNow
+                              ? 'animate-cell-morph'
+                              : ''
+                        }`
+                }`}
+              >
+                <SymbolSvg
+                  symbolId={symId}
+                  className={`h-[74%] w-auto aspect-square max-h-[76px] max-w-[76px] ${
+                    isColSpinning ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
+                  } ${isLocked ? 'opacity-25 grayscale' : ''}`}
+                />
+              </div>
+
+              {/* Divine Beast Active Skill Per-Cell Animations */}
+              {isBeastSkillCell && beastSkillFx && (
+                <div
+                  key={`beast-skill-cell-${beastSkillFx.seq}-${beastSkillFx.phase}-${key}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-xl"
+                >
+                  {beastSkillFx.kind === 'fire_scorch' &&
+                    beastSkillFx.phase === 'charge' && (
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              'radial-gradient(circle at 50% 80%, rgba(254,240,138,0.58) 0%, rgba(249,115,22,0.72) 42%, rgba(185,28,28,0.55) 80%, transparent 100%)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 64 64"
+                          className="beast-skill-fire-flame absolute inset-x-0 bottom-0 h-full w-full"
+                          fill="none"
+                        >
+                          <path
+                            d="M10 64 C6 46, 16 32, 22 18 C24 28, 28 24, 33 8 C40 22, 42 29, 46 20 C54 34, 58 48, 54 64 Z"
+                            fill="rgba(239,68,68,0.86)"
+                          />
+                          <path
+                            d="M17 64 C15 50, 23 38, 30 22 C35 34, 41 30, 44 40 C48 48, 49 56, 46 64 Z"
+                            fill="rgba(251,146,60,0.92)"
+                          />
+                          <path
+                            d="M24 64 C24 54, 29 44, 33 34 C37 44, 41 52, 40 64 Z"
+                            fill="rgba(254,240,138,0.96)"
+                          />
+                          <circle cx="16" cy="18" r="2.2" fill="#FEF08A" />
+                          <circle cx="49" cy="14" r="2" fill="#FDBA74" />
+                          <circle cx="31" cy="6" r="1.8" fill="#FFFFFF" />
+                        </svg>
+                      </>
+                    )}
+                  {beastSkillFx.kind === 'fire_scorch' &&
+                    beastSkillFx.phase === 'resolve' && (
+                      <span
+                        className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-amber-200"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(254,240,138,0.75) 0%, rgba(244,63,94,0.45) 55%, transparent 100%)',
+                          boxShadow: '0 0 26px rgba(249,115,22,0.95)',
+                        }}
+                      />
+                    )}
+
+                  {beastSkillFx.kind === 'ice_freeze' && (
+                    <>
+                      <span
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            beastSkillFx.phase === 'charge'
+                              ? 'radial-gradient(circle, rgba(224,242,254,0.46) 0%, rgba(56,189,248,0.48) 65%, transparent 100%)'
+                              : 'radial-gradient(circle, rgba(255,255,255,0.52) 0%, rgba(103,232,249,0.55) 60%, transparent 100%)',
+                        }}
+                      />
+                      <svg
+                        viewBox="0 0 64 64"
+                        className="beast-skill-ice-snap h-12 w-12"
+                        fill="none"
+                      >
+                        <path
+                          d="M32 4 L37 22 L56 16 L42 32 L56 48 L37 42 L32 60 L27 42 L8 48 L22 32 L8 16 L27 22 Z"
+                          fill="rgba(224,242,254,0.88)"
+                          stroke="#0284C7"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
+                      </svg>
+                    </>
+                  )}
+
+                  {beastSkillFx.kind === 'water_morph' &&
+                    beastSkillFx.phase === 'charge' && (
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(186,230,253,0.48) 0%, rgba(14,165,233,0.55) 65%, transparent 100%)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 64 64"
+                          className="beast-skill-water-vortex h-14 w-14"
+                          fill="none"
+                        >
+                          <path
+                            d="M32 8 A24 24 0 0 1 56 32"
+                            stroke="#E0F2FE"
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M56 32 A24 24 0 0 1 32 56"
+                            stroke="#38BDF8"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M32 56 A24 24 0 0 1 8 32"
+                            stroke="#0284C7"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M16 32 A16 16 0 0 1 44 22"
+                            stroke="#BAE6FD"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </>
+                    )}
+                  {beastSkillFx.kind === 'water_morph' &&
+                    beastSkillFx.phase === 'resolve' && (
+                      <span
+                        className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-cyan-200"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(224,242,254,0.72) 0%, rgba(56,189,248,0.42) 60%, transparent 100%)',
+                          boxShadow: '0 0 22px rgba(56,189,248,0.9)',
+                        }}
+                      />
+                    )}
+
+                  {beastSkillFx.kind === 'deer_blessing' && (
+                    <>
+                      <span
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(167,243,208,0.5) 0%, rgba(16,185,129,0.42) 65%, transparent 100%)',
+                        }}
+                      />
+                      <svg
+                        viewBox="0 0 48 48"
+                        className="beast-skill-clover-float h-11 w-11"
+                        fill="none"
+                      >
+                        <circle cx="18" cy="17" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
+                        <circle cx="30" cy="17" r="7" fill="#34D399" stroke="#052E16" strokeWidth="2" />
+                        <circle cx="18" cy="29" r="7" fill="#22C55E" stroke="#052E16" strokeWidth="2" />
+                        <circle cx="30" cy="29" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
+                        <circle cx="24" cy="23" r="3.5" fill="#FEF08A" />
+                      </svg>
+                    </>
+                  )}
+
+                  {beastSkillFx.kind === 'cat_fortune' && (
+                    <>
+                      <span
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(254,240,138,0.55) 0%, rgba(250,204,21,0.42) 65%, transparent 100%)',
+                        }}
+                      />
+                      <svg
+                        viewBox="0 0 48 48"
+                        className="beast-skill-coin-pop h-11 w-11"
+                        fill="none"
+                      >
+                        <circle cx="24" cy="24" r="15" fill="#FACC15" stroke="#78350F" strokeWidth="2.6" />
+                        <circle cx="24" cy="24" r="11" stroke="#FEF08A" strokeWidth="1.8" />
+                        <rect x="20" y="20" width="8" height="8" rx="1" fill="#78350F" />
+                      </svg>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {isCenterSixZone &&
+                deadline >= 10 &&
+                !isLocked &&
+                !isSix &&
+                !isColSpinning && (
+                  <span className="pointer-events-none absolute top-1 left-1.5 font-pixel text-[8px] text-rose-400/55">
+                    6
+                  </span>
+                )}
+
+              {canChooseBlessedSymbol &&
+                symId === blessedSymbol &&
+                !isLocked &&
+                !isBeastEaten &&
+                !isColSpinning && (
+                  <span
+                    className="pointer-events-none absolute top-0.5 right-1.5 text-[11px] font-bold text-fuchsia-400"
+                    aria-hidden="true"
+                  >
+                    ✦
+                  </span>
+                )}
+
+              {isDoomsdayConverted && isDoomsdayBadgeRevealed && (
+                <span
+                  className="pointer-events-none absolute bottom-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-indigo-500/30 border border-indigo-300/50 px-1 py-px text-[8px] font-pixel text-indigo-100"
+                  aria-hidden="true"
+                >
+                  D6
+                </span>
+              )}
+
+              {isBlazingSeven && (
+                <span
+                  className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-rose-600/85 border border-amber-300/80 px-1 py-px text-[8px] font-pixel text-amber-100 shadow-[0_0_8px_rgba(244,63,94,0.85)] z-10"
+                  aria-hidden="true"
+                >
+                  7ĐỎ
+                </span>
+              )}
+
+              {isFrozenCell && !isBlazingSeven && (
+                <span
+                  className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center rounded bg-cyan-500/35 border border-cyan-200/75 px-1 py-px text-[8px] font-bold text-cyan-100 shadow-[0_0_8px_rgba(34,211,238,0.6)] z-10"
+                  aria-hidden="true"
+                >
+                  ❄
+                </span>
+              )}
+
+              {isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted && (
+                <span
+                  className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-lime-500/30 border border-lime-300/60 px-1 py-px text-[7px] font-pixel text-lime-200 z-10"
+                  aria-hidden="true"
+                >
+                  ĂN
+                </span>
+              )}
+
+              {!isLocked && !isSix && !isBeastEaten && !isColSpinning && (
+                <span className="pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold text-amber-200/80">
+                  {symbolValues[symId]}
+                </span>
+              )}
+
+              {isLocked && (
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/60">
+                  <Lock className="h-5 w-5 text-rose-400" />
+                  <span className="mt-0.5 text-[10px] font-bold text-rose-300">
+                    Khóa
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        }),
+      )}
+    </>
+  );
+});
+SlotReelCells.displayName = 'SlotReelCells';
+
+export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   grid,
   lockedCells,
   isSpinning,
@@ -722,6 +1497,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
   sixShieldActive = false,
   onOpenPatterns,
   recentToast,
+  recentToastSeq = 0,
   emergencyCreditUses = 0,
   featuredDeity = null,
   unlockedDeities = [],
@@ -737,7 +1513,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 }) => {
   const featuredDeityDef = featuredDeity ? DEITIES[featuredDeity] : null;
   const nextBoss = BOSS_BY_DEADLINE[deadlineConfig.deadline + 1] ?? null;
-  const lockedSet = new Set(lockedCells.map((c) => coordKey(c.row, c.col)));
+  const lockedSet = useMemo(
+    () => new Set(lockedCells.map((c) => coordKey(c.row, c.col))),
+    [lockedCells],
+  );
 
   const isBeastEating = !isSpinning && spinFxStage === 'beast_eating';
   const isBeastSkill =
@@ -826,8 +1605,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     currentSettledFlashSeq > clearedFlashSeq;
 
   const allDeityEffects = useMemo(
-    () => (!isSpinning && lastResult?.deityEffects ? lastResult.deityEffects : []),
-    [isSpinning, lastResult],
+    () =>
+      !isSpinning && !isBeastEating && !isBeastSkill && lastResult?.deityEffects
+        ? lastResult.deityEffects
+        : [],
+    [isSpinning, isBeastEating, isBeastSkill, lastResult],
   );
 
   // During rhythmic 1s pre-scoring beats, isolate the currently spotlighted effect step
@@ -838,52 +1620,121 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         ? [allDeityEffects[activePreEffectIndex]]
         : [];
     }
-    return allDeityEffects;
-  }, [allDeityEffects, isTransforming, activePreEffectIndex]);
+    return isScoringOrSettled ? allDeityEffects : [];
+  }, [allDeityEffects, isTransforming, isScoringOrSettled, activePreEffectIndex]);
+
+  const azathothDeityIdx = useMemo(
+    () => allDeityEffects.findIndex((e) => e.traitId === 'doomsday_dice'),
+    [allDeityEffects],
+  );
+  const doomsdayStepIdx = azathothDeityIdx >= 0 ? azathothIdxOrLen(azathothDeityIdx, allDeityEffects.length) : allDeityEffects.length;
+  function azathothIdxOrLen(idx: number, len: number) {
+    return idx >= 0 ? idx : len;
+  }
 
   const isDoomsdayActiveNow = useMemo(() => {
-    if (isSpinning || isBeastEating || !lastResult?.doomsdayConvertedCells?.length) return false;
-    if (!isTransforming || activePreEffectIndex < 0) return true;
-    if (activePreEffectIndex < allDeityEffects.length) {
-      return allDeityEffects[activePreEffectIndex]?.traitId === 'doomsday_dice';
+    if (
+      isSpinning ||
+      isBeastEating ||
+      isBeastSkill ||
+      !lastResult?.doomsdayConvertedCells?.length
+    ) {
+      return false;
     }
-    return activePreEffectIndex === allDeityEffects.length;
-  }, [isSpinning, isBeastEating, lastResult, isTransforming, activePreEffectIndex, allDeityEffects]);
+    if (isTransforming) {
+      if (activePreEffectIndex < 0) return false;
+      return activePreEffectIndex === doomsdayStepIdx;
+    }
+    return isScoringOrSettled;
+  }, [
+    isSpinning,
+    isBeastEating,
+    isBeastSkill,
+    lastResult,
+    isTransforming,
+    isScoringOrSettled,
+    activePreEffectIndex,
+    doomsdayStepIdx,
+  ]);
 
-  const doomsdayConvertedSet = new Set(
-    isDoomsdayActiveNow && lastResult?.doomsdayConvertedCells
-      ? lastResult.doomsdayConvertedCells.map((c) => coordKey(c.row, c.col))
-      : [],
+  const isDoomsdayBadgeRevealed = useMemo(() => {
+    if (
+      isSpinning ||
+      isBeastEating ||
+      isBeastSkill ||
+      !lastResult?.doomsdayConvertedCells?.length
+    ) {
+      return false;
+    }
+    if (isTransforming) {
+      return (
+        activePreEffectIndex > doomsdayStepIdx ||
+        (activePreEffectIndex === doomsdayStepIdx && spinFxStage === 'morphed')
+      );
+    }
+    return isScoringOrSettled;
+  }, [
+    isSpinning,
+    isBeastEating,
+    isBeastSkill,
+    lastResult,
+    isTransforming,
+    isScoringOrSettled,
+    activePreEffectIndex,
+    doomsdayStepIdx,
+    spinFxStage,
+  ]);
+
+  const doomsdayConvertedSet = useMemo(
+    () =>
+      new Set(
+        (isDoomsdayActiveNow || isDoomsdayBadgeRevealed) && lastResult?.doomsdayConvertedCells
+          ? lastResult.doomsdayConvertedCells.map((c) => coordKey(c.row, c.col))
+          : [],
+      ),
+    [isDoomsdayActiveNow, isDoomsdayBadgeRevealed, lastResult],
   );
 
-  const beastSkillTargetSet = new Set(
-    isBeastSkill && beastSkillFx?.targetCells
-      ? beastSkillFx.targetCells.map((c) => coordKey(c.row, c.col))
-      : [],
+  const beastSkillTargetSet = useMemo(
+    () =>
+      new Set(
+        isBeastSkill && beastSkillFx?.targetCells
+          ? beastSkillFx.targetCells.map((c) => coordKey(c.row, c.col))
+          : [],
+      ),
+    [isBeastSkill, beastSkillFx],
   );
 
-  const blazingSevenSet = new Set(
-    !isSpinning &&
-      !isBeastEating &&
-      spinFxStage !== 'beast_skill_charge' &&
-      (!isTransforming || spinFxStage === 'morphed') &&
-      lastResult?.blazingSevenCells
-      ? lastResult.blazingSevenCells.map((c) => coordKey(c.row, c.col))
-      : [],
+  const blazingSevenSet = useMemo(
+    () =>
+      new Set(
+        !isSpinning &&
+          !isBeastEating &&
+          !(beastSkillFx?.kind === 'fire_scorch' && beastSkillFx.phase === 'charge') &&
+          lastResult?.blazingSevenCells
+          ? lastResult.blazingSevenCells.map((c) => coordKey(c.row, c.col))
+          : [],
+      ),
+    [isSpinning, isBeastEating, beastSkillFx, lastResult],
   );
 
-  const frozenCellSet = new Set(
-    frozenCells.map((c) => coordKey(c.row, c.col)),
+  const frozenCellSet = useMemo(
+    () => new Set(frozenCells.map((c) => coordKey(c.row, c.col))),
+    [frozenCells],
   );
 
-  const activeEatenCells =
-    !isSpinning && lastResult?.beastEvent?.eatenCells
-      ? lastResult.beastEvent.eatenCells
-      : !isSpinning && !lastResult
-        ? eatenCells
-        : [];
-  const beastEatenSet = new Set(
-    activeEatenCells.map((c) => coordKey(c.row, c.col)),
+  const activeEatenCells = useMemo(
+    () =>
+      !isSpinning && lastResult?.beastEvent?.eatenCells
+        ? lastResult.beastEvent.eatenCells
+        : !isSpinning && !lastResult
+          ? eatenCells
+          : [],
+    [isSpinning, lastResult, eatenCells],
+  );
+  const beastEatenSet = useMemo(
+    () => new Set(activeEatenCells.map((c) => coordKey(c.row, c.col))),
+    [activeEatenCells],
   );
 
   const deityCellFxMap = useMemo(() => {
@@ -904,30 +1755,67 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
   const persistentDeityBadgeMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const eff of allDeityEffects) {
+    if (!isTransforming && !isScoringOrSettled) return map;
+    for (let idx = 0; idx < allDeityEffects.length; idx++) {
+      if (isTransforming) {
+        if (idx > activePreEffectIndex) continue;
+        if (idx === activePreEffectIndex && spinFxStage !== 'morphed') continue;
+      }
+      const eff = allDeityEffects[idx];
       for (const c of eff.affectedCells ?? []) {
         map.set(coordKey(c.row, c.col), eff.accentHex);
       }
     }
     return map;
-  }, [allDeityEffects]);
+  }, [allDeityEffects, isTransforming, isScoringOrSettled, activePreEffectIndex, spinFxStage]);
 
-  const highlightedCells = new Set<string>();
-  let activeMatch: MatchedPattern | null = null;
-
-  if (isScoringOrSettled && lastResult && lastResult.matches.length > 0) {
-    if (
-      highlightedMatchIndex >= 0 &&
-      highlightedMatchIndex < lastResult.matches.length
-    ) {
-      activeMatch = lastResult.matches[highlightedMatchIndex];
-      activeMatch.cells.forEach((c) => highlightedCells.add(coordKey(c.row, c.col)));
-    } else if (spinFxStage === 'settled') {
-      lastResult.matches.forEach((m) =>
-        m.cells.forEach((c) => highlightedCells.add(coordKey(c.row, c.col))),
-      );
+  const { highlightedCells, activeMatch } = useMemo(() => {
+    const cells = new Set<string>();
+    let currentMatch: MatchedPattern | null = null;
+    if (isScoringOrSettled && lastResult && lastResult.matches.length > 0) {
+      if (
+        highlightedMatchIndex >= 0 &&
+        highlightedMatchIndex < lastResult.matches.length
+      ) {
+        currentMatch = lastResult.matches[highlightedMatchIndex];
+        currentMatch.cells.forEach((c) => cells.add(coordKey(c.row, c.col)));
+      } else if (spinFxStage === 'settled') {
+        lastResult.matches.forEach((m) =>
+          m.cells.forEach((c) => cells.add(coordKey(c.row, c.col))),
+        );
+      }
     }
+    return { highlightedCells: cells, activeMatch: currentMatch };
+  }, [isScoringOrSettled, lastResult, highlightedMatchIndex, spinFxStage]);
+
+  // Keep post-spin notifications (e.g. Beast Skills / Evolution) visible for 4.2s even on winning spins!
+  const toastSeqAtSpinStartRef = useRef(recentToastSeq);
+  if (isSpinning) {
+    toastSeqAtSpinStartRef.current = recentToastSeq;
   }
+  const [activeSpinNotice, setActiveSpinNotice] = useState<{
+    seq: number;
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isSpinning) {
+      setActiveSpinNotice(null);
+      return;
+    }
+    if (
+      spinFxStage === 'settled' &&
+      recentToast &&
+      recentToastSeq > toastSeqAtSpinStartRef.current
+    ) {
+      const capturedSeq = recentToastSeq;
+      setActiveSpinNotice({ seq: capturedSeq, text: recentToast });
+      const tid = window.setTimeout(() => {
+        setActiveSpinNotice((cur) => (cur?.seq === capturedSeq ? null : cur));
+      }, 4200);
+      return () => window.clearTimeout(tid);
+    }
+  }, [isSpinning, spinFxStage, recentToast, recentToastSeq]);
 
   const hasEnoughToPay = coins >= deadlineConfig.debt;
   const canPayDebt = hasEnoughToPay && roundsUsed >= 1 && !isSpinBusy;
@@ -962,13 +1850,13 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
         activeMatch?.patternId === 'jackpot',
     );
 
-  // Synced Vault Carryover preview (matches App.tsx early payoff +12% / +8% bonus)
-  const earlyVaultBonus = roundsUsed === 1 ? 0.12 : roundsUsed === 2 ? 0.08 : 0;
+  // Synced Vault Carryover preview (matches App.tsx early payoff +6% / +3% bonus)
+  const earlyVaultBonus = roundsUsed === 1 ? 0.06 : roundsUsed === 2 ? 0.03 : 0;
   const effectiveVaultRatio = stats.vaultCarryoverRatio + earlyVaultBonus;
 
   // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
   const visualTotalCoins = useMemo(() => {
-    if (isSpinning || isBeastEating || isTransforming) {
+    if (isSpinning || isBeastEating || isBeastSkill || isTransforming) {
       return startingCoinsRef.current;
     }
 
@@ -999,7 +1887,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
     // Settled, 6-6-6 strike, or idle/shop/payoff -> show exact truth coins
     return coins;
-  }, [isSpinning, isBeastEating, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
+  }, [isSpinning, isBeastEating, isBeastSkill, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
 
   // ── 3D Mechanical Lever State (click OR drag down) ──
   const [leverPull, setLeverPull] = useState(0); // 0 = upright, 1 = fully pulled down
@@ -1091,6 +1979,22 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       };
     }
 
+    if (isBeastEating) {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'THẦN THÚ ĂN',
+        displaySubtext: `Hiệp: +${formatMoney(startingRoundCoinsRef.current)} Φ`,
+      };
+    }
+
+    if (isBeastSkill) {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'CHIÊU THẦN THÚ',
+        displaySubtext: beastSkillFx?.headline ?? 'Đang kích hoạt kỹ năng...',
+      };
+    }
+
     if (isTransforming && lastResult) {
       return {
         targetLedger: startingRoundCoinsRef.current,
@@ -1130,6 +2034,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     };
   }, [
     isSpinning,
+    isBeastEating,
+    isBeastSkill,
+    beastSkillFx,
     isTransforming,
     spinFxStage,
     activeMatch,
@@ -1238,6 +2145,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     // Stage 2A: 6-6-6 strike burst (fire once per result after transformation beat)
     if (lastResult.triggered666 && lastFiredResultRef.current !== lastResult) {
       lastFiredResultRef.current = lastResult;
+      lastSettledFxResultRef.current = lastResult;
       burstSeqRef.current += 1;
       const floatingTexts: FxFloatingText[] = [];
       if (lastResult.reversed666) {
@@ -1442,248 +2350,289 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
     return [] as PatternCoord[];
   }, [isSpinning, lastResult, activeMatch]);
 
-  // ── Reusable Hologram Contents ──
-  const crtPatternsBoardHolo = (
-    <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
-      <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
-        <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
-        <span className="text-cyan-200 tracking-wider">
-          {stats.fourHorsemenActive ? '- CHỮ L TỨ MÃ -' : '- PATTERNS -'}
-        </span>
-        <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
-      </div>
-      {stats.fourHorsemenActive && (
-        <div className="mb-1.5 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-[10px] font-semibold text-rose-200">
-          Tứ Mã đang kích hoạt: Chỉ tính 3 mẫu Chữ L · 14 mẫu thường bị vô hiệu hóa.
+  // ── Reusable Hologram Contents (memoized so hover portals don't reallocate trees every frame) ──
+  const crtPatternsBoardHolo = useMemo(
+    () => (
+      <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
+        <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
+          <span className="text-cyan-200 tracking-wider">
+            {stats.fourHorsemenActive ? '- CHỮ L TỨ MÃ -' : '- PATTERNS -'}
+          </span>
+          <span>{stats.fourHorsemenActive ? 'L-ONLY' : '666'}</span>
         </div>
-      )}
-      <div className="space-y-1 max-h-[300px] overflow-hidden">
-        {(stats.fourHorsemenActive
-          ? PATTERN_DISPLAY_LIST.filter((p) => isLShapePattern(p.id))
-          : PATTERN_DISPLAY_LIST.filter((p) => !isLShapePattern(p.id)).slice(0, 11)
-        ).map((p) => (
-          <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-2 min-w-0">
-              <MiniPatternMatrix cells={p.previewCells} />
-              <span className="font-mono-num font-bold text-slate-200 truncate">
-                {p.code}
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1 font-mono-num font-bold text-amber-300 shrink-0">
-              <CoinPhiIcon className="h-3 w-3" />
-              <span>×{(stats.patternValues[p.id] ?? p.baseValue).toFixed(1)}</span>
-            </span>
+        {stats.fourHorsemenActive && (
+          <div className="mb-1.5 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-[10px] font-semibold text-rose-200">
+            Tứ Mã đang kích hoạt: Chỉ tính 3 mẫu Chữ L · 14 mẫu thường bị vô hiệu hóa.
           </div>
-        ))}
-      </div>
-      <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
-        <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
-          Hệ Số Mẫu Hình
-        </span>
-        <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
-          <CoinPhiIcon className="h-3.5 w-3.5" />
-          <span>×{stats.patternMult.toFixed(2)}</span>
-        </span>
-      </div>
-    </div>
-  );
-
-  const crtSymbolsBoardHolo = (
-    <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
-      <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
-        <span>666</span>
-        <span className="text-cyan-200 tracking-wider">- SYMBOLS -</span>
-        <span>666</span>
-      </div>
-      <div className="space-y-1.5">
-        {symbolOddsList.map(({ def, value, pct, isBlessed }) => (
-          <div key={def.id} className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <SymbolSvg symbolId={def.id} className="h-5 w-5 shrink-0" />
-              <span className={`font-medium truncate ${isBlessed ? 'text-fuchsia-300 font-bold' : 'text-slate-200'}`}>
-                {def.shortName}
-                {isBlessed ? ' ✦' : ''}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 font-mono-num shrink-0">
-              <span className="inline-flex items-center gap-1 text-amber-300 font-bold">
-                <CoinPhiIcon className="h-3 w-3" />
-                {value}
-              </span>
-              <span className="inline-flex items-center gap-1 text-orange-300 w-[56px] justify-end">
-                <PixelDiceIcon className="h-3.5 w-3.5" />
-                {pct.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
-        <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
-          Hệ Số Ký Hiệu
-        </span>
-        <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
-          <CoinPhiIcon className="h-3.5 w-3.5" />
-          <span>×{stats.symbolMult.toFixed(2)}</span>
-        </span>
-      </div>
-    </div>
-  );
-
-  const pack3Hologram = (
-    <div className="space-y-2 text-xs">
-      <div className="flex items-center justify-between border-b border-cyan-400/25 pb-1.5">
-        <span className="font-display font-bold text-cyan-200 uppercase tracking-wide">
-          Gói Quay Nhanh [3]
-        </span>
-        <span className="font-pixel text-[11px] text-emerald-300">+2T</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2 font-mono-num">
-        <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
-          <div className="text-[10px] text-slate-400">Số lượt</div>
-          <div className="text-sm font-bold text-white">
-            {3 + stats.bonusSpinsPerRound} lượt
-          </div>
-          {stats.bonusSpinsPerRound > 0 && (
-            <div className="text-[10px] text-cyan-300">(3 + {stats.bonusSpinsPerRound} thưởng)</div>
-          )}
-        </div>
-        <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
-          <div className="text-[10px] text-slate-400">Phí khởi động</div>
-          <div className={`text-sm font-bold ${canAfford3 ? 'text-amber-300' : 'text-rose-400'}`}>
-            {formatMoney(deadlineConfig.cost3Spins)} Φ
-          </div>
-        </div>
-      </div>
-      <p className="text-[11px] leading-relaxed text-slate-300">
-        Nhận ngay <strong className="text-emerald-300">+2 Ticket</strong> khi bắt đầu hiệp.
-      </p>
-      <div className="flex items-center justify-between text-[10px] text-cyan-300/90 border-t border-cyan-400/15 pt-1.5">
-        <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
-        <span>
-          {roundInProgress
-            ? 'Đang trong hiệp quay'
-            : canAfford3
-              ? 'Nhấn phím [3] để mua'
-              : 'Không đủ Xu'}
-        </span>
-      </div>
-    </div>
-  );
-
-  const pack7Hologram = (
-    <div className="space-y-2 text-xs">
-      <div className="flex items-center justify-between border-b border-amber-400/25 pb-1.5">
-        <span className="font-display font-bold text-amber-200 uppercase tracking-wide">
-          Gói Quay Sâu [7]
-        </span>
-        <span className="font-pixel text-[11px] text-emerald-300">+1T</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2 font-mono-num">
-        <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
-          <div className="text-[10px] text-slate-400">Số lượt</div>
-          <div className="text-sm font-bold text-amber-100">
-            {7 + stats.bonusSpinsPerRound} lượt
-          </div>
-          {stats.bonusSpinsPerRound > 0 && (
-            <div className="text-[10px] text-amber-300">(7 + {stats.bonusSpinsPerRound} thưởng)</div>
-          )}
-        </div>
-        <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
-          <div className="text-[10px] text-slate-400">Phí khởi động</div>
-          <div className={`text-sm font-bold ${canAfford7 ? 'text-amber-300' : 'text-rose-400'}`}>
-            {formatMoney(deadlineConfig.cost7Spins)} Φ
-          </div>
-        </div>
-      </div>
-      <p className="text-[11px] leading-relaxed text-slate-300">
-        Nhận ngay <strong className="text-emerald-300">+1 Ticket</strong> với nhiều lượt quay hơn trong hiệp.
-      </p>
-      <div className="flex items-center justify-between text-[10px] text-amber-300/90 border-t border-amber-400/15 pt-1.5">
-        <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
-        <span>
-          {roundInProgress
-            ? 'Đang trong hiệp quay'
-            : canAfford7
-              ? 'Nhấn phím [7] để mua'
-              : 'Không đủ Xu'}
-        </span>
-      </div>
-    </div>
-  );
-
-  const redButtonHologram = (
-    <div className="space-y-2 text-xs">
-      <div className="flex items-center justify-between border-b border-rose-400/25 pb-1.5">
-        <span className="font-display font-bold text-rose-200 uppercase tracking-wide">
-          Công Tắc Nút Đỏ (R)
-        </span>
-        <span className="font-mono-num text-[11px] font-bold text-rose-300">
-          {redButtonReadyCount}/{redButtonTotalCount} sẵn sàng
-        </span>
-      </div>
-      {stats.redButtonSealed ? (
-        <p className="text-[11px] text-rose-300 font-semibold">
-          Boss đang phong ấn Nút Đỏ trong toàn bộ Kỳ Hạn này.
-        </p>
-      ) : redButtonDetails.length === 0 ? (
-        <p className="text-[11px] text-slate-300">
-          Chưa trang bị Bùa có kỹ năng Nút Đỏ.
-        </p>
-      ) : (
-        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
-          {redButtonDetails.map((item) => {
-            const ready = item.energy > 0;
-            return (
-              <div
-                key={item.uid}
-                className="rounded bg-black/40 px-2 py-1.5 border border-rose-400/20"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-rose-100 truncate">
-                    {item.name}
-                  </span>
-                  <span
-                    className={`font-mono-num text-[10px] font-bold shrink-0 ${
-                      ready ? 'text-emerald-300' : 'text-slate-400'
-                    }`}
-                  >
-                    {item.energy}/{item.maxEnergy}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[10px] leading-snug text-slate-300">
-                  {item.effectText}
-                </p>
+        )}
+        <div className="space-y-1 max-h-[300px] overflow-hidden">
+          {(stats.fourHorsemenActive
+            ? PATTERN_DISPLAY_LIST.filter((p) => isLShapePattern(p.id))
+            : PATTERN_DISPLAY_LIST.filter((p) => !isLShapePattern(p.id)).slice(0, 11)
+          ).map((p) => (
+            <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2 min-w-0">
+                <MiniPatternMatrix cells={p.previewCells} />
+                <span className="font-mono-num font-bold text-slate-200 truncate">
+                  {p.code}
+                </span>
               </div>
-            );
-          })}
+              <span className="inline-flex items-center gap-1 font-mono-num font-bold text-amber-300 shrink-0">
+                <CoinPhiIcon className="h-3 w-3" />
+                <span>×{(stats.patternValues[p.id] ?? p.baseValue).toFixed(1)}</span>
+              </span>
+            </div>
+          ))}
         </div>
-      )}
-      <div className="text-[10px] text-rose-300/85 border-t border-rose-400/15 pt-1">
-        {redButtonUsedThisRound
-          ? 'Đã kích hoạt trong hiệp này — hồi lại ở hiệp kế tiếp.'
-          : !roundInProgress
-            ? 'Chọn gói [3] hoặc [7] trước khi kích hoạt.'
-            : 'Kích hoạt cùng lúc mọi Bùa Nút Đỏ còn năng lượng (1 lần/hiệp).'}
+        <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
+          <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
+            Hệ Số Mẫu Hình
+          </span>
+          <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
+            <CoinPhiIcon className="h-3.5 w-3.5" />
+            <span>×{stats.patternMult.toFixed(2)}</span>
+          </span>
+        </div>
       </div>
-    </div>
+    ),
+    [stats.fourHorsemenActive, stats.patternValues, stats.patternMult],
   );
 
-  const leverHologram = (
-    <div className="space-y-1.5 text-xs">
-      <div className="font-display font-bold text-cyan-200 uppercase">
-        Cần Gạt Cơ Khí 3D
+  const crtSymbolsBoardHolo = useMemo(
+    () => (
+      <div className="crt-dither-board rounded-lg p-2.5 border border-cyan-400/35">
+        <div className="flex items-center justify-between text-[10px] font-pixel text-rose-400/90 border-b border-cyan-400/20 pb-1 mb-1.5">
+          <span>666</span>
+          <span className="text-cyan-200 tracking-wider">- SYMBOLS -</span>
+          <span>666</span>
+        </div>
+        <div className="space-y-1.5">
+          {symbolOddsList.map(({ def, value, pct, isBlessed }) => (
+            <div key={def.id} className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <SymbolSvg symbolId={def.id} className="h-5 w-5 shrink-0" />
+                <span className={`font-medium truncate ${isBlessed ? 'text-fuchsia-300 font-bold' : 'text-slate-200'}`}>
+                  {def.shortName}
+                  {isBlessed ? ' ✦' : ''}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 font-mono-num shrink-0">
+                <span className="inline-flex items-center gap-1 text-amber-300 font-bold">
+                  <CoinPhiIcon className="h-3 w-3" />
+                  {value}
+                </span>
+                <span className="inline-flex items-center gap-1 text-orange-300 w-[56px] justify-end">
+                  <PixelDiceIcon className="h-3.5 w-3.5" />
+                  {pct.toFixed(1)}%
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 pt-1.5 border-t border-cyan-400/20 flex items-center justify-between text-[11px]">
+          <span className="font-display font-bold text-cyan-300 uppercase tracking-wider">
+            Hệ Số Ký Hiệu
+          </span>
+          <span className="inline-flex items-center gap-1 font-pixel text-xs text-amber-300">
+            <CoinPhiIcon className="h-3.5 w-3.5" />
+            <span>×{stats.symbolMult.toFixed(2)}</span>
+          </span>
+        </div>
       </div>
-      <p className="text-[11px] text-slate-300 leading-relaxed">
-        {canSpinNow
-          ? `Kéo cần xuống hoặc bấm trực tiếp để quay trục 3×5 (còn ${spinsLeft} lượt). Hỗ trợ phím Space.`
-          : isSpinning
-            ? 'Trục quay đang vận hành...'
-            : isWaitingScore
-              ? 'Đang chờ tính điểm...'
-              : 'Chọn nút [3] hoặc [7] bên dưới để nạp lượt, sau đó gạt cần để quay.'}
-      </p>
-    </div>
+    ),
+    [symbolOddsList, stats.symbolMult],
+  );
+
+  const pack3Hologram = useMemo(
+    () => (
+      <div className="space-y-2 text-xs">
+        <div className="flex items-center justify-between border-b border-cyan-400/25 pb-1.5">
+          <span className="font-display font-bold text-cyan-200 uppercase tracking-wide">
+            Gói Quay Nhanh [3]
+          </span>
+          <span className="font-pixel text-[11px] text-emerald-300">+2T</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 font-mono-num">
+          <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
+            <div className="text-[10px] text-slate-400">Số lượt</div>
+            <div className="text-sm font-bold text-white">
+              {3 + stats.bonusSpinsPerRound} lượt
+            </div>
+            {stats.bonusSpinsPerRound > 0 && (
+              <div className="text-[10px] text-cyan-300">(3 + {stats.bonusSpinsPerRound} thưởng)</div>
+            )}
+          </div>
+          <div className="rounded bg-black/35 px-2 py-1.5 border border-cyan-400/20">
+            <div className="text-[10px] text-slate-400">Phí khởi động</div>
+            <div className={`text-sm font-bold ${canAfford3 ? 'text-amber-300' : 'text-rose-400'}`}>
+              {formatMoney(deadlineConfig.cost3Spins)} Φ
+            </div>
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-300">
+          Nhận ngay <strong className="text-emerald-300">+2 Ticket</strong> khi bắt đầu hiệp.
+        </p>
+        <div className="flex items-center justify-between text-[10px] text-cyan-300/90 border-t border-cyan-400/15 pt-1.5">
+          <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
+          <span>
+            {roundInProgress
+              ? 'Đang trong hiệp quay'
+              : canAfford3
+                ? 'Nhấn phím [3] để mua'
+                : 'Không đủ Xu'}
+          </span>
+        </div>
+      </div>
+    ),
+    [stats.bonusSpinsPerRound, canAfford3, deadlineConfig.cost3Spins, roundsUsed, roundInProgress],
+  );
+
+  const pack7Hologram = useMemo(
+    () => (
+      <div className="space-y-2 text-xs">
+        <div className="flex items-center justify-between border-b border-amber-400/25 pb-1.5">
+          <span className="font-display font-bold text-amber-200 uppercase tracking-wide">
+            Gói Quay Sâu [7]
+          </span>
+          <span className="font-pixel text-[11px] text-emerald-300">+1T</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 font-mono-num">
+          <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
+            <div className="text-[10px] text-slate-400">Số lượt</div>
+            <div className="text-sm font-bold text-amber-100">
+              {7 + stats.bonusSpinsPerRound} lượt
+            </div>
+            {stats.bonusSpinsPerRound > 0 && (
+              <div className="text-[10px] text-amber-300">(7 + {stats.bonusSpinsPerRound} thưởng)</div>
+            )}
+          </div>
+          <div className="rounded bg-black/35 px-2 py-1.5 border border-amber-400/20">
+            <div className="text-[10px] text-slate-400">Phí khởi động</div>
+            <div className={`text-sm font-bold ${canAfford7 ? 'text-amber-300' : 'text-rose-400'}`}>
+              {formatMoney(deadlineConfig.cost7Spins)} Φ
+            </div>
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-300">
+          Nhận ngay <strong className="text-emerald-300">+1 Ticket</strong> với nhiều lượt quay hơn trong hiệp.
+        </p>
+        <div className="flex items-center justify-between text-[10px] text-amber-300/90 border-t border-amber-400/15 pt-1.5">
+          <span>Hiệp còn lại: {Math.max(0, 3 - roundsUsed)}/3</span>
+          <span>
+            {roundInProgress
+              ? 'Đang trong hiệp quay'
+              : canAfford7
+                ? 'Nhấn phím [7] để mua'
+                : 'Không đủ Xu'}
+          </span>
+        </div>
+      </div>
+    ),
+    [stats.bonusSpinsPerRound, canAfford7, deadlineConfig.cost7Spins, roundsUsed, roundInProgress],
+  );
+
+  const redButtonHologram = useMemo(
+    () => (
+      <div className="space-y-2 text-xs">
+        <div className="flex items-center justify-between border-b border-rose-400/25 pb-1.5">
+          <span className="font-display font-bold text-rose-200 uppercase tracking-wide">
+            Công Tắc Nút Đỏ (R)
+          </span>
+          <span className="font-mono-num text-[11px] font-bold text-rose-300">
+            {redButtonReadyCount}/{redButtonTotalCount} sẵn sàng
+          </span>
+        </div>
+        {stats.redButtonSealed ? (
+          <p className="text-[11px] text-rose-300 font-semibold">
+            Boss đang phong ấn Nút Đỏ trong toàn bộ Kỳ Hạn này.
+          </p>
+        ) : redButtonDetails.length === 0 ? (
+          <p className="text-[11px] text-slate-300">
+            Chưa trang bị Bùa có kỹ năng Nút Đỏ.
+          </p>
+        ) : (
+          <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+            {redButtonDetails.map((item) => {
+              const ready = item.energy > 0;
+              return (
+                <div
+                  key={item.uid}
+                  className="rounded bg-black/40 px-2 py-1.5 border border-rose-400/20"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-rose-100 truncate">
+                      {item.name}
+                    </span>
+                    <span
+                      className={`font-mono-num text-[10px] font-bold shrink-0 ${
+                        ready ? 'text-emerald-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.energy}/{item.maxEnergy}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] leading-snug text-slate-300">
+                    {item.effectText}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {stats.clockworkRedButtonBonus > 0 && (
+          <div className="rounded bg-amber-950/55 border border-amber-400/40 px-2 py-1 text-[10px] font-mono-num text-amber-200">
+            Cơ Giới: Mỗi lần bấm Nút Đỏ cộng{' '}
+            <strong className="text-amber-300">
+              +{Math.round(stats.clockworkRedButtonBonus * 100)}%
+            </strong>{' '}
+            thưởng cuối phần còn lại của Hiệp
+            {stats.clockworkActiveRedButtonMult > 1 && (
+              <span className="text-emerald-300 font-bold">
+                {' '}· Đang kích ×{stats.clockworkActiveRedButtonMult.toFixed(2)}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="text-[10px] text-rose-300/85 border-t border-rose-400/15 pt-1">
+          {redButtonUsedThisRound
+            ? 'Đã kích hoạt trong hiệp này — hồi lại ở hiệp kế tiếp.'
+            : !roundInProgress
+              ? 'Chọn gói [3] hoặc [7] trước khi kích hoạt.'
+              : 'Kích hoạt cùng lúc mọi Bùa Nút Đỏ còn năng lượng (1 lần/hiệp).'}
+        </div>
+      </div>
+    ),
+    [
+      redButtonReadyCount,
+      redButtonTotalCount,
+      stats.redButtonSealed,
+      stats.clockworkRedButtonBonus,
+      stats.clockworkActiveRedButtonMult,
+      redButtonDetails,
+      redButtonUsedThisRound,
+      roundInProgress,
+    ],
+  );
+
+  const leverHologram = useMemo(
+    () => (
+      <div className="space-y-1.5 text-xs">
+        <div className="font-display font-bold text-cyan-200 uppercase">
+          Cần Gạt Cơ Khí 3D
+        </div>
+        <p className="text-[11px] text-slate-300 leading-relaxed">
+          {canSpinNow
+            ? `Kéo cần xuống hoặc bấm trực tiếp để quay trục 3×5 (còn ${spinsLeft} lượt). Hỗ trợ phím Space.`
+            : isSpinning
+              ? 'Trục quay đang vận hành...'
+              : isWaitingScore
+                ? 'Đang chờ tính điểm...'
+                : 'Chọn nút [3] hoặc [7] bên dưới để nạp lượt, sau đó gạt cần để quay.'}
+        </p>
+      </div>
+    ),
+    [canSpinNow, spinsLeft, isSpinning, isWaitingScore],
   );
 
   // Lever swing geometry: swings cleanly from -32deg (upright) to +48deg (pulled down)
@@ -2164,7 +3113,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         {featuredDeityDef.name}
                       </span>
                       <span className="font-mono-num text-[10px] font-bold text-emerald-300">
-                        +{featuredDeityDef.traitBonus ?? 2} mốc Tộc
+                        {(featuredDeityDef.traitBonus ?? 2) > 0
+                          ? `+${featuredDeityDef.traitBonus ?? 2} mốc Tộc`
+                          : 'Phá trần Lv.20'}
                       </span>
                     </div>
                     <div className="text-[11px] italic text-slate-300">
@@ -2175,7 +3126,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                       {featuredDeityDef.powerSummary}
                     </p>
                     <p className="text-[10px] text-cyan-300 border-t border-white/10 pt-1">
-                      Thần hộ mệnh duy nhất của ván này — cộng +{featuredDeityDef.traitBonus ?? 2} mốc Tộc và kích hoạt quyền năng mỗi lượt quay.
+                      {(featuredDeityDef.traitBonus ?? 2) > 0
+                        ? `Thần hộ mệnh duy nhất của ván này — cộng +${featuredDeityDef.traitBonus ?? 2} mốc Tộc và kích hoạt quyền năng mỗi lượt quay.`
+                        : 'Thần hộ mệnh duy nhất của ván này — phá trần cấp Thần Thú lên Lv.20 và kích hoạt quyền năng mỗi lượt quay.'}
                     </p>
                   </div>
                 }
@@ -2194,7 +3147,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   <span className="font-mono-num text-[10px] text-amber-200/90">
                     {(featuredDeityDef.traitBonus ?? 2) > 0
                       ? `+${featuredDeityDef.traitBonus ?? 2}`
-                      : '∞'}
+                      : 'Lv20'}
                   </span>
                 </button>
               </HologramAnchor>
@@ -2231,7 +3184,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
           )}
 
           {/* Cabinet Top Neon Accent Bevel & Digital LED Payout Marquee */}
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-cyan-400/30 bg-[#050912] px-3 sm:px-4 py-2 sm:py-2.5 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
+          <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-cyan-400/30 bg-[#050912] px-3 sm:px-4 py-1.5 sm:py-2 shadow-[inset_0_3px_16px_rgba(0,0,0,0.95)]">
             <div className="flex items-center gap-3">
               {/* Enhanced prominent Coin Counter Box — illuminates & merges total at exact final beat */}
               <div
@@ -2360,7 +3313,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               )}
               {stats.contrabandRoundOverdrive && (
                 <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 border border-cyan-400/40">
-                  Quá Tải ×1.4
+                  Quá Tải ×1.35
                 </span>
               )}
               {stats.contrabandBossBreaker && (
@@ -2373,12 +3326,28 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   Đạn Bạc
                 </span>
               )}
+              {stats.clockworkActiveRedButtonMult > 1.001 && (
+                <span
+                  className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 border border-amber-400/45"
+                  title="Tộc Cơ Giới: Thưởng cuối tăng thêm cho phần còn lại của Hiệp nhờ kích hoạt Nút Đỏ."
+                >
+                  Cơ Giới ×{stats.clockworkActiveRedButtonMult.toFixed(2)}
+                </span>
+              )}
               {drySpinStreak > 0 &&
                 (stats.ambushBurstPerDry > 0 || stats.ambushLuckPerDry > 0) && (
                   <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-200 border border-blue-400/35">
                     Chờ ×{(1 + drySpinStreak * stats.ambushBurstPerDry).toFixed(2)}
                   </span>
                 )}
+              {stats.ambushSuppressDiag && (
+                <span
+                  className="rounded bg-slate-700/60 px-1.5 py-0.5 text-[10px] font-bold text-blue-200 border border-blue-400/35"
+                  title="Phục Kích (6)+: Đang tắt mẫu Chéo-3 để dễ tích chuỗi trượt."
+                >
+                  Tắt Chéo-3
+                </span>
+              )}
               {stats.canChooseBlessedSymbol && (
                 <span className="rounded bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-200 border border-fuchsia-400/35">
                   ✦ {SYMBOLS[stats.blessedSymbol].shortName}
@@ -2427,7 +3396,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
               )}
               {stats.spinTaxRate > 0 && (
                 <span className="text-rose-400 font-bold">
-                  -{Math.round(stats.spinTaxRate * 100)}%
+                  -{(stats.spinTaxRate * 100).toFixed(1).replace(/\.0$/, '')}%
                 </span>
               )}
               <span className="ml-1 rounded-md border border-amber-400/40 bg-amber-500/12 px-2 py-0.5 font-pixel text-xs text-amber-300">
@@ -2438,14 +3407,14 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
           {/* ── Recessed 3x5 CRT Reel Cavity + Canvas Particle FX + Center Popups ── */}
           <div
-            className={`relative mx-auto min-h-0 w-full flex-1 flex items-center justify-center ${
+            className={`relative mx-auto my-auto min-h-0 w-full flex-1 flex items-stretch justify-center max-h-[450px] ${
               featuredDeityDef
-                ? 'max-w-[600px] xl:max-w-[680px]'
-                : 'max-w-[660px] xl:max-w-[740px]'
+                ? 'max-w-[660px] xl:max-w-[720px] 2xl:max-w-[820px]'
+                : 'max-w-[740px] xl:max-w-[840px] 2xl:max-w-[920px]'
             }`}
           >
             <div
-              className={`crt-scanlines relative w-full rounded-2xl border-2 p-2 sm:p-3 transition-colors duration-300 ${
+              className={`crt-scanlines relative flex flex-col w-full flex-1 min-h-[260px] lg:min-h-0 rounded-2xl border-2 p-2 sm:p-2.5 transition-colors duration-300 ${
                 stats.fourHorsemenActive
                   ? 'border-rose-500/75 ring-1 ring-slate-200/35 bg-[#09070F] shadow-[inset_0_8px_32px_rgba(159,18,57,0.34),inset_0_0_18px_rgba(226,232,240,0.16),0_0_30px_rgba(225,29,72,0.28)]'
                   : 'border-cyan-500/40 bg-[#050910] shadow-[inset_0_8px_32px_rgba(0,0,0,0.95),0_0_28px_rgba(34,211,238,0.15)]'
@@ -2461,538 +3430,34 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                   <span className="text-rose-300/90">· CHỈ CHỮ L</span>
                 </div>
               )}
-              <div className="relative grid grid-cols-5 gap-1.5 sm:gap-2.5">
-                {grid.map((rowArr, r) =>
-                  rowArr.map((symId, col) => {
-                    const key = coordKey(r, col);
-                    const isLocked = lockedSet.has(key);
-                    const isColSpinning = isSpinning && col >= settledCols;
-                    const isJustSettled = isSpinning && col === settledCols - 1;
-                    const isHighlighted = highlightedCells.has(key);
-                    const isDoomsdayConverted =
-                      doomsdayConvertedSet.has(key) && !isLocked && !isColSpinning;
-                    const deityCellFx =
-                      !isLocked && !isColSpinning ? deityCellFxMap.get(key) : undefined;
-                    const deityBadgeAccent =
-                      !isLocked && !isColSpinning
-                        ? (deityCellFx?.accentHex ?? persistentDeityBadgeMap.get(key))
-                        : undefined;
-                    const isTransformCellActive =
-                      isTransforming && Boolean(deityCellFx || isDoomsdayConverted);
-                    const isMorphingCellNow =
-                      spinFxStage === 'morphed' &&
-                      Boolean(deityCellFx || isDoomsdayConverted);
-                    const isCenterSixZone = r === 1 && col >= 1 && col <= 3;
-                    const isSix = symId === 'six';
-                    const isBlazingSeven =
-                      blazingSevenSet.has(key) && !isLocked && !isColSpinning && symId === 'seven';
-                    const isFrozenCell = frozenCellSet.has(key) && !isLocked;
-                    const isBeastEaten =
-                      beastEatenSet.has(key) && !isLocked && !isColSpinning;
-                    const isBeastSkillCell =
-                      isBeastSkill &&
-                      Boolean(beastSkillFx) &&
-                      beastSkillTargetSet.has(key) &&
-                      !isLocked &&
-                      !isColSpinning;
-                    const isFireScorchCharge =
-                      isBeastSkillCell &&
-                      beastSkillFx?.kind === 'fire_scorch' &&
-                      beastSkillFx.phase === 'charge';
-                    const activeTransformAccent =
-                      deityCellFx?.accentHex ?? (isDoomsdayConverted ? '#818CF8' : undefined);
-
-                    return (
-                      <div
-                        key={`${r}-${col}`}
-                        data-grid-cell={`${r}-${col}`}
-                        className={`relative flex h-[clamp(56px,8.4dvh,92px)] flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
-                          isLocked
-                            ? 'border-rose-800/80 bg-[#1B0E13]'
-                            : isFireScorchCharge
-                              ? 'beast-skill-fire-charge border-orange-400 bg-gradient-to-t from-[#4D1008] via-[#2F0B0B] to-[#1A0708] ring-2 ring-amber-300/90 shadow-[0_0_28px_rgba(249,115,22,0.9),inset_0_0_24px_rgba(239,68,68,0.65)] z-20'
-                              : isBeastSkillCell
-                                ? 'ring-2 ring-white/75 z-20'
-                                : isSix && !isBeastEaten && !isColSpinning
-                                  ? is666Strike
-                                    ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
-                                    : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
-                                        isTransformCellActive ? 'ring-2 z-10' : ''
-                                      }`
-                                  : isBlazingSeven
-                                    ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
-                                        isHighlighted
-                                          ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
-                                          : 'ring-1 ring-orange-400/70 z-[5]'
-                                      }`
-                                    : isHighlighted
-                                      ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
-                                      : isTransformCellActive
-                                        ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
-                                        : isFrozenCell
-                                          ? 'beast-cell-frozen border-cyan-300/80 bg-[#0A2233]'
-                                          : isBeastEaten
-                                            ? 'border-lime-400/65 bg-[#102016] shadow-[inset_0_0_14px_rgba(163,230,53,0.22)]'
-                                            : isCenterSixZone && deadlineConfig.deadline >= 10
-                                              ? 'border-rose-500/25 bg-[#101824] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
-                                              : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
-                        }`}
-                        style={
-                          isBeastSkillCell && beastSkillFx && !isFireScorchCharge
-                            ? {
-                                borderColor: beastSkillFx.accentHex,
-                                boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
-                              }
-                            : isTransformCellActive && activeTransformAccent && !isHighlighted
-                              ? {
-                                  borderColor: activeTransformAccent,
-                                  boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
-                                }
-                              : undefined
-                        }
-                        title={
-                          isBeastEaten
-                            ? 'Ô đã bị Thần Thú ăn để tích lũy XP.'
-                            : isSix
-                              ? 'Số 6 Nguyền Rủa — 3 Số 6 ở 3 ô giữa tạo thành 6-6-6.'
-                              : `${SYMBOLS[symId].name} · Giá trị: ${stats.symbolValues[symId]} Φ${
-                                  deityCellFx ? ` (Thần ${deityCellFx.deityName} tác động)` : ''
-                                }${isDoomsdayConverted ? ' (Đã chuyển hóa bởi Xúc Xắc Tận Thế)' : ''}`
-                        }
-                      >
-                        {/* Pre-Scoring Deity & Doomsday Cell Transformation Overlays (before scoring!) */}
-                        {isTransformCellActive && activeTransformAccent && (
-                          <>
-                            <span
-                              key={`pre-glow-${deitySurgeSeq}-${activePreEffectIndex}-${spinFxStage}-${key}`}
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 rounded-md animate-deity-cell-glow"
-                              style={{
-                                background: `radial-gradient(circle, rgba(255,255,255,0.42) 0%, ${activeTransformAccent}88 38%, ${activeTransformAccent}2A 76%, transparent 100%)`,
-                              }}
-                            />
-
-                            {spinFxStage === 'morphed' && (
-                              <span
-                                key={`deity-burst-${deitySurgeSeq}-${activePreEffectIndex}-${key}`}
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-1 rounded-md border-2 animate-deity-cell-burst"
-                                style={{
-                                  borderColor: '#FFFFFF',
-                                  boxShadow: `0 0 18px ${activeTransformAccent}`,
-                                }}
-                              />
-                            )}
-
-                            {spinFxStage === 'morphed' &&
-                              deityCellFx?.animationStyle === 'seraphiel_beam' && (
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                                >
-                                  <svg
-                                    viewBox="0 0 32 32"
-                                    className="h-9 w-9 animate-deity-heart-pop drop-shadow-[0_0_10px_rgba(244,114,182,0.95)]"
-                                  >
-                                    <path
-                                      d="M16 28C16 28 4 20.5 4 11.5C4 7.4 7.2 4.5 11 4.5C13.3 4.5 15.1 5.7 16 7.4C16.9 5.7 18.7 4.5 21 4.5C24.8 4.5 28 7.4 28 11.5C28 20.5 16 28 16 28Z"
-                                      fill="#F472B6"
-                                      stroke="#FEF08A"
-                                      strokeWidth="2"
-                                    />
-                                    <circle cx="11.5" cy="10.5" r="2" fill="#FFF1F2" />
-                                  </svg>
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    className="absolute h-4 w-4 animate-deity-heart-l"
-                                  >
-                                    <path
-                                      d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
-                                      fill="#FEF08A"
-                                      stroke="#DB2777"
-                                      strokeWidth="1.5"
-                                    />
-                                  </svg>
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    className="absolute h-4 w-4 animate-deity-heart-r"
-                                  >
-                                    <path
-                                      d="M12 21s-8-5.3-8-11.2C4 6.9 6.2 4.8 8.9 4.8c1.6 0 2.6.8 3.1 1.9.5-1.1 1.5-1.9 3.1-1.9 2.7 0 4.9 2.1 4.9 5C20 15.7 12 21 12 21z"
-                                      fill="#FDA4AF"
-                                      stroke="#9D174D"
-                                      strokeWidth="1.5"
-                                    />
-                                  </svg>
-                                </div>
-                              )}
-
-                            {spinFxStage === 'morphed' &&
-                              deityCellFx?.animationStyle === 'vine_sprout' && (
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                                >
-                                  <svg
-                                    viewBox="0 0 32 32"
-                                    className="h-8 w-8 animate-deity-petal-pop drop-shadow-[0_0_8px_rgba(74,222,128,0.95)]"
-                                  >
-                                    <circle cx="12" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
-                                    <circle cx="20" cy="12" r="5" fill="#4ADE80" stroke="#052E16" strokeWidth="1.6" />
-                                    <circle cx="12" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
-                                    <circle cx="20" cy="20" r="5" fill="#22C55E" stroke="#052E16" strokeWidth="1.6" />
-                                    <circle cx="16" cy="16" r="3" fill="#F472B6" />
-                                  </svg>
-                                </div>
-                              )}
-
-                            {spinFxStage === 'morphed' &&
-                              deityCellFx?.animationStyle === 'michaelis_purge' && (
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                                >
-                                  <svg
-                                    viewBox="0 0 32 32"
-                                    className="h-10 w-10 animate-deity-cross-flash drop-shadow-[0_0_12px_rgba(254,240,138,0.95)]"
-                                  >
-                                    <path
-                                      d="M14 2h4v12h12v4H18v12h-4V18H2v-4h12z"
-                                      fill="#FEF08A"
-                                      stroke="#38BDF8"
-                                      strokeWidth="1.5"
-                                    />
-                                  </svg>
-                                </div>
-                              )}
-
-                            {spinFxStage === 'morphed' &&
-                              deityCellFx?.animationStyle === 'imperator_crown' && (
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                                >
-                                  <svg
-                                    viewBox="0 0 32 24"
-                                    className="h-8 w-9 animate-deity-crown-drop drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]"
-                                  >
-                                    <path
-                                      d="M3 20L2 6l7 6 7-9 7 9 7-6-1 14z"
-                                      fill="#FBBF24"
-                                      stroke="#78350F"
-                                      strokeWidth="1.8"
-                                    />
-                                    <circle cx="16" cy="14" r="2.2" fill="#22D3EE" />
-                                  </svg>
-                                </div>
-                              )}
-                          </>
-                        )}
-
-                        {deityBadgeAccent && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-0.5 left-1 rounded px-1 py-px font-pixel text-[7px] leading-none text-[#06090F] shadow-sm z-10"
-                            style={{ backgroundColor: deityBadgeAccent }}
-                          >
-                            ✦
-                          </span>
-                        )}
-
-                        {isHighlighted && !isColSpinning && (
-                          <>
-                            <span className="pointer-events-none absolute top-0.5 left-0.5 h-2 w-2 border-t-2 border-l-2 border-cyan-200" />
-                            <span className="pointer-events-none absolute top-0.5 right-0.5 h-2 w-2 border-t-2 border-r-2 border-cyan-200" />
-                            <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-2 w-2 border-b-2 border-l-2 border-cyan-200" />
-                            <span className="pointer-events-none absolute bottom-0.5 right-0.5 h-2 w-2 border-b-2 border-r-2 border-cyan-200" />
-                          </>
-                        )}
-
-                        <div
-                          className={`flex items-center justify-center ${
-                            isBeastEaten &&
-                            !(spinFxStage === 'morphed' && isBlazingSeven)
-                              ? 'opacity-0'
-                              : `transition-[transform,opacity] duration-200 ${
-                                  isColSpinning
-                                    ? 'animate-reel-spin opacity-85'
-                                    : isJustSettled
-                                      ? 'animate-reel-drop'
-                                      : isMorphingCellNow
-                                        ? 'animate-cell-morph'
-                                        : ''
-                                }`
-                          }`}
-                        >
-                          <SymbolSvg
-                            symbolId={symId}
-                            className={`h-10 w-10 sm:h-12 sm:w-12 xl:h-14 xl:w-14 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] ${
-                              isLocked ? 'opacity-25 grayscale' : ''
-                            }`}
-                          />
-                        </div>
-
-                        {/* Divine Beast Active Skill Per-Cell Animations */}
-                        {isBeastSkillCell && beastSkillFx && (
-                          <div
-                            key={`beast-skill-cell-${beastSkillFx.seq}-${beastSkillFx.phase}-${key}`}
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-xl"
-                          >
-                            {/* 1. Viêm Ngục Long: Scorching flames engulf old symbol -> erupt into Blazing Red 7 */}
-                            {beastSkillFx.kind === 'fire_scorch' &&
-                              beastSkillFx.phase === 'charge' && (
-                                <>
-                                  <span
-                                    className="absolute inset-0"
-                                    style={{
-                                      background:
-                                        'radial-gradient(circle at 50% 80%, rgba(254,240,138,0.58) 0%, rgba(249,115,22,0.72) 42%, rgba(185,28,28,0.55) 80%, transparent 100%)',
-                                    }}
-                                  />
-                                  <svg
-                                    viewBox="0 0 64 64"
-                                    className="beast-skill-fire-flame absolute inset-x-0 bottom-0 h-full w-full drop-shadow-[0_0_12px_rgba(249,115,22,0.95)]"
-                                    fill="none"
-                                  >
-                                    <path
-                                      d="M10 64 C6 46, 16 32, 22 18 C24 28, 28 24, 33 8 C40 22, 42 29, 46 20 C54 34, 58 48, 54 64 Z"
-                                      fill="rgba(239,68,68,0.86)"
-                                    />
-                                    <path
-                                      d="M17 64 C15 50, 23 38, 30 22 C35 34, 41 30, 44 40 C48 48, 49 56, 46 64 Z"
-                                      fill="rgba(251,146,60,0.92)"
-                                    />
-                                    <path
-                                      d="M24 64 C24 54, 29 44, 33 34 C37 44, 41 52, 40 64 Z"
-                                      fill="rgba(254,240,138,0.96)"
-                                    />
-                                    <circle cx="16" cy="18" r="2.2" fill="#FEF08A" />
-                                    <circle cx="49" cy="14" r="2" fill="#FDBA74" />
-                                    <circle cx="31" cy="6" r="1.8" fill="#FFFFFF" />
-                                  </svg>
-                                </>
-                              )}
-                            {beastSkillFx.kind === 'fire_scorch' &&
-                              beastSkillFx.phase === 'resolve' && (
-                                <span
-                                  className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-amber-200"
-                                  style={{
-                                    background:
-                                      'radial-gradient(circle, rgba(254,240,138,0.75) 0%, rgba(244,63,94,0.45) 55%, transparent 100%)',
-                                    boxShadow: '0 0 26px rgba(249,115,22,0.95)',
-                                  }}
-                                />
-                              )}
-
-                            {/* 2. Hàn Băng Long: Piercing frost mist -> crystalline ice shard snap */}
-                            {beastSkillFx.kind === 'ice_freeze' && (
-                              <>
-                                <span
-                                  className="absolute inset-0"
-                                  style={{
-                                    background:
-                                      beastSkillFx.phase === 'charge'
-                                        ? 'radial-gradient(circle, rgba(224,242,254,0.46) 0%, rgba(56,189,248,0.48) 65%, transparent 100%)'
-                                        : 'radial-gradient(circle, rgba(255,255,255,0.52) 0%, rgba(103,232,249,0.55) 60%, transparent 100%)',
-                                  }}
-                                />
-                                <svg
-                                  viewBox="0 0 64 64"
-                                  className="beast-skill-ice-snap h-12 w-12 drop-shadow-[0_0_12px_rgba(103,232,249,0.98)]"
-                                  fill="none"
-                                >
-                                  <path
-                                    d="M32 4 L37 22 L56 16 L42 32 L56 48 L37 42 L32 60 L27 42 L8 48 L22 32 L8 16 L27 22 Z"
-                                    fill="rgba(224,242,254,0.88)"
-                                    stroke="#0284C7"
-                                    strokeWidth="2"
-                                    strokeLinejoin="round"
-                                  />
-                                  <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
-                                </svg>
-                              </>
-                            )}
-
-                            {/* 3. Thủy Long Vương: Swirling aqua vortex cleanses 6 -> splash burst */}
-                            {beastSkillFx.kind === 'water_morph' &&
-                              beastSkillFx.phase === 'charge' && (
-                                <>
-                                  <span
-                                    className="absolute inset-0"
-                                    style={{
-                                      background:
-                                        'radial-gradient(circle, rgba(186,230,253,0.48) 0%, rgba(14,165,233,0.55) 65%, transparent 100%)',
-                                    }}
-                                  />
-                                  <svg
-                                    viewBox="0 0 64 64"
-                                    className="beast-skill-water-vortex h-14 w-14 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]"
-                                    fill="none"
-                                  >
-                                    <path
-                                      d="M32 8 A24 24 0 0 1 56 32"
-                                      stroke="#E0F2FE"
-                                      strokeWidth="4.5"
-                                      strokeLinecap="round"
-                                    />
-                                    <path
-                                      d="M56 32 A24 24 0 0 1 32 56"
-                                      stroke="#38BDF8"
-                                      strokeWidth="4"
-                                      strokeLinecap="round"
-                                    />
-                                    <path
-                                      d="M32 56 A24 24 0 0 1 8 32"
-                                      stroke="#0284C7"
-                                      strokeWidth="4"
-                                      strokeLinecap="round"
-                                    />
-                                    <path
-                                      d="M16 32 A16 16 0 0 1 44 22"
-                                      stroke="#BAE6FD"
-                                      strokeWidth="3"
-                                      strokeLinecap="round"
-                                    />
-                                  </svg>
-                                </>
-                              )}
-                            {beastSkillFx.kind === 'water_morph' &&
-                              beastSkillFx.phase === 'resolve' && (
-                                <span
-                                  className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-cyan-200"
-                                  style={{
-                                    background:
-                                      'radial-gradient(circle, rgba(224,242,254,0.72) 0%, rgba(56,189,248,0.42) 60%, transparent 100%)',
-                                    boxShadow: '0 0 22px rgba(56,189,248,0.9)',
-                                  }}
-                                />
-                              )}
-
-                            {/* 4. Bạch Lộc Trường Sinh: Emerald four-leaf clover & forest blessing */}
-                            {beastSkillFx.kind === 'deer_blessing' && (
-                              <>
-                                <span
-                                  className="absolute inset-0"
-                                  style={{
-                                    background:
-                                      'radial-gradient(circle, rgba(167,243,208,0.5) 0%, rgba(16,185,129,0.42) 65%, transparent 100%)',
-                                  }}
-                                />
-                                <svg
-                                  viewBox="0 0 48 48"
-                                  className="beast-skill-clover-float h-11 w-11 drop-shadow-[0_0_10px_rgba(52,211,153,0.95)]"
-                                  fill="none"
-                                >
-                                  <circle cx="18" cy="17" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
-                                  <circle cx="30" cy="17" r="7" fill="#34D399" stroke="#052E16" strokeWidth="2" />
-                                  <circle cx="18" cy="29" r="7" fill="#22C55E" stroke="#052E16" strokeWidth="2" />
-                                  <circle cx="30" cy="29" r="7" fill="#4ADE80" stroke="#052E16" strokeWidth="2" />
-                                  <circle cx="24" cy="23" r="3.5" fill="#FEF08A" />
-                                </svg>
-                              </>
-                            )}
-
-                            {/* 5. Mèo Thần Tài: Golden fortune coin burst */}
-                            {beastSkillFx.kind === 'cat_fortune' && (
-                              <>
-                                <span
-                                  className="absolute inset-0"
-                                  style={{
-                                    background:
-                                      'radial-gradient(circle, rgba(254,240,138,0.55) 0%, rgba(250,204,21,0.42) 65%, transparent 100%)',
-                                  }}
-                                />
-                                <svg
-                                  viewBox="0 0 48 48"
-                                  className="beast-skill-coin-pop h-11 w-11 drop-shadow-[0_0_12px_rgba(250,204,21,0.95)]"
-                                  fill="none"
-                                >
-                                  <circle cx="24" cy="24" r="15" fill="#FACC15" stroke="#78350F" strokeWidth="2.6" />
-                                  <circle cx="24" cy="24" r="11" stroke="#FEF08A" strokeWidth="1.8" />
-                                  <rect x="20" y="20" width="8" height="8" rx="1" fill="#78350F" />
-                                </svg>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {isCenterSixZone &&
-                          deadlineConfig.deadline >= 10 &&
-                          !isLocked &&
-                          !isSix &&
-                          !isColSpinning && (
-                            <span className="pointer-events-none absolute top-1 left-1.5 font-pixel text-[8px] text-rose-400/55">
-                              6
-                            </span>
-                          )}
-
-                        {stats.canChooseBlessedSymbol &&
-                          symId === stats.blessedSymbol &&
-                          !isLocked &&
-                          !isColSpinning && (
-                            <span
-                              className="pointer-events-none absolute top-0.5 right-1.5 text-[11px] font-bold text-fuchsia-400 drop-shadow-[0_0_6px_rgba(244,63,158,0.8)]"
-                              aria-hidden="true"
-                            >
-                              ✦
-                            </span>
-                          )}
-
-                        {isDoomsdayConverted && (
-                          <span
-                            className="pointer-events-none absolute bottom-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-indigo-500/30 border border-indigo-300/50 px-1 py-px text-[8px] font-pixel text-indigo-100"
-                            aria-hidden="true"
-                          >
-                            D6
-                          </span>
-                        )}
-
-                        {isBlazingSeven && (
-                          <span
-                            className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center gap-0.5 rounded bg-rose-600/85 border border-amber-300/80 px-1 py-px text-[8px] font-pixel text-amber-100 shadow-[0_0_8px_rgba(244,63,94,0.85)] z-10"
-                            aria-hidden="true"
-                          >
-                            7ĐỎ
-                          </span>
-                        )}
-
-                        {isFrozenCell && !isBlazingSeven && (
-                          <span
-                            className="pointer-events-none absolute top-0.5 left-1 inline-flex items-center rounded bg-cyan-500/35 border border-cyan-200/75 px-1 py-px text-[8px] font-bold text-cyan-100 shadow-[0_0_8px_rgba(34,211,238,0.6)] z-10"
-                            aria-hidden="true"
-                          >
-                            ❄
-                          </span>
-                        )}
-
-                        {isBeastEaten && !isHighlighted && !isBlazingSeven && !isDoomsdayConverted && (
-                          <span
-                            className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-lime-500/30 border border-lime-300/60 px-1 py-px text-[7px] font-pixel text-lime-200 z-10"
-                            aria-hidden="true"
-                          >
-                            ĂN
-                          </span>
-                        )}
-
-                        {!isLocked && !isSix && !isColSpinning && (
-                          <span className="pointer-events-none absolute bottom-0.5 right-1.5 font-mono-num text-[10px] font-bold text-amber-200/80">
-                            {stats.symbolValues[symId]}
-                          </span>
-                        )}
-
-                        {isLocked && (
-                          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/60">
-                            <Lock className="h-5 w-5 text-rose-400" />
-                            <span className="mt-0.5 text-[10px] font-bold text-rose-300">
-                              Khóa
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }),
-                )}
+              <div className="relative grid flex-1 min-h-0 h-full grid-cols-5 grid-rows-3 gap-1.5 sm:gap-2.5">
+                <SlotReelCells
+                  grid={grid}
+                  isSpinning={isSpinning}
+                  settledCols={settledCols}
+                  spinFxStage={spinFxStage}
+                  activePreEffectIndex={activePreEffectIndex}
+                  deitySurgeSeq={deitySurgeSeq}
+                  isTransforming={isTransforming}
+                  isBeastSkill={isBeastSkill}
+                  is666Strike={is666Strike}
+                  isDoomsdayActiveNow={isDoomsdayActiveNow}
+                  isDoomsdayBadgeRevealed={isDoomsdayBadgeRevealed}
+                  beastSkillFx={beastSkillFx}
+                  lockedSet={lockedSet}
+                  highlightedCells={highlightedCells}
+                  doomsdayConvertedSet={doomsdayConvertedSet}
+                  beastSkillTargetSet={beastSkillTargetSet}
+                  blazingSevenSet={blazingSevenSet}
+                  frozenCellSet={frozenCellSet}
+                  beastEatenSet={beastEatenSet}
+                  deityCellFxMap={deityCellFxMap}
+                  persistentDeityBadgeMap={persistentDeityBadgeMap}
+                  deadline={deadlineConfig.deadline}
+                  canChooseBlessedSymbol={stats.canChooseBlessedSymbol}
+                  blessedSymbol={stats.blessedSymbol}
+                  symbolValues={stats.symbolValues}
+                />
 
                 {/* Pre-Scoring Board-Level Deity FX Overlays (render cleanly BEFORE scoring highlights!) */}
                 {isTransforming &&
@@ -3091,22 +3556,58 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                         }
                         return null;
                       })}
-
-                      {isDoomsdayActiveNow &&
-                        lastResult?.doomsdayDiceRolls &&
-                        lastResult.doomsdayDiceRolls.length > 0 && (
-                          <div className="absolute top-2 left-1/2 -translate-x-1/2 animate-dice-tray-pop flex items-center gap-2 rounded-lg border-2 border-indigo-200 bg-[#0B0920]/95 px-3 py-1 shadow-[0_0_32px_rgba(129,140,248,0.85)]">
-                            <PixelDiceIcon className="h-4 w-4 shrink-0" />
-                            <span className="font-pixel text-[11px] text-white">
-                              D6: [{lastResult.doomsdayDiceRolls.join(' + ')}] →{' '}
-                              {lastResult.doomsdayTargetSymbol
-                                ? SYMBOLS[lastResult.doomsdayTargetSymbol].shortName
-                                : ''}
-                            </span>
-                          </div>
-                        )}
                     </div>
                   )}
+
+                {/* Large Centrepiece Tumbling & Slam-Landing Doomsday Dice Stage Overlay */}
+                {isTransforming &&
+                  isDoomsdayActiveNow &&
+                  (spinFxStage === 'pre_glow' || spinFxStage === 'morphed') &&
+                  lastResult?.doomsdayDiceRolls &&
+                  lastResult.doomsdayDiceRolls.length > 0 && (
+                    <DoomsdayDiceStageOverlay
+                      rolls={lastResult.doomsdayDiceRolls}
+                      targetSymbol={lastResult.doomsdayTargetSymbol}
+                      convertedCount={lastResult.doomsdayConvertedCells?.length ?? 0}
+                      stage={spinFxStage}
+                      isAzathoth={activeDeityEffects.some(
+                        (e) => e.traitId === 'doomsday_dice',
+                      )}
+                    />
+                  )}
+
+                {/* Floating High-Visibility Divine Beast Skill Banner over the 3x5 CRT Reels */}
+                {isBeastSkill && beastSkillFx && (
+                  <div
+                    key={`beast-skill-banner-${beastSkillFx.seq}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-max max-w-[94%]"
+                  >
+                    <div
+                      className="animate-beast-skill-banner flex items-center gap-2.5 rounded-xl border-2 bg-[#080E19]/95 px-3.5 py-2"
+                      style={{
+                        borderColor: beastSkillFx.accentHex,
+                        boxShadow: `0 10px 28px rgba(0,0,0,0.85), 0 0 24px ${beastSkillFx.accentHex}66`,
+                      }}
+                    >
+                      <Sparkles
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: beastSkillFx.accentHex }}
+                      />
+                      <div className="leading-tight min-w-0">
+                        <div
+                          className="font-display text-xs sm:text-sm font-black tracking-wide truncate"
+                          style={{ color: beastSkillFx.accentHex }}
+                        >
+                          {beastSkillFx.beastName} · {beastSkillFx.headline}
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-100 truncate">
+                          {beastSkillFx.subline}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Board-wide Ocean Tsunami Wave Overlay for Thủy Long Vương Tidal Release */}
                 {isBeastSkill && beastSkillFx?.kind === 'water_tidal_release' && (
@@ -3134,7 +3635,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
 
           {/* ── Bottom-Left Pixel Pattern VFX Corner + Live Formula Bar ── */}
           <div
-            className={`mt-1.5 min-h-[44px] flex flex-col justify-center rounded-lg px-3 py-1 border ${
+            className={`mt-1.5 shrink-0 min-h-[44px] flex flex-col justify-center rounded-lg px-3 py-1 border ${
               isBeastSkill && beastSkillFx
                 ? 'border-amber-300/75 bg-gradient-to-r from-[#17121E] via-[#131926] to-[#17121E]'
                 : is666Strike
@@ -3454,6 +3955,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
                 )}
               </div>
             )}
+
+            {/* Post-spin Beast Skill / Evolution Notice Strip (never swallowed by winning match text) */}
+            {activeSpinNotice &&
+              isScoringOrSettled &&
+              lastResult &&
+              (lastResult.matches.length > 0 || lastResult.sixBonusPayout > 0) && (
+                <div className="mt-1 pt-1 border-t border-lime-400/20 flex items-center gap-1.5 text-[11px] text-lime-200 animate-payout-punch">
+                  <Sparkles className="h-3 w-3 shrink-0 text-lime-300" />
+                  <span className="truncate font-semibold">{activeSpinNotice.text}</span>
+                </div>
+              )}
 
             {/* Compact Active Deity Trigger Strip */}
             {activeDeityEffects.length > 0 && (
@@ -3901,4 +4413,5 @@ export const SlotMachine: React.FC<SlotMachineProps> = ({
       </div>
     </div>
   );
-};
+});
+SlotMachine.displayName = 'SlotMachine';

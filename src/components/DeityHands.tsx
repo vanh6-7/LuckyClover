@@ -1524,7 +1524,7 @@ interface DeityHandsOverlayProps {
  * at a smooth 60fps! Positioned symmetrically on the upper-mid left & right flanks so they
  * hug the cabinet bezel dramatically without ever covering reels or colliding with the lever.
  */
-export const DeityHandsOverlay: React.FC<DeityHandsOverlayProps> = ({
+export const DeityHandsOverlay: React.FC<DeityHandsOverlayProps> = React.memo(({
   traitId,
   surgeSeq,
   emergeKey,
@@ -1576,7 +1576,8 @@ export const DeityHandsOverlay: React.FC<DeityHandsOverlayProps> = ({
       </div>
     </>
   );
-};
+});
+DeityHandsOverlay.displayName = 'DeityHandsOverlay';
 
 /** Dual-hand side-embrace showcase used inside the Deity Codex modal (static by default for 60fps scrolling) */
 export const DeityHandsPairPreview: React.FC<{
