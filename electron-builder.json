@@ -1,0 +1,31 @@
+{
+  "appId": "com.hamcobonla.game",
+  "productName": "HamCoBonLa",
+  "directories": {
+    "output": "release"
+  },
+  "extraMetadata": {
+    "main": "electron/main.cjs"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json",
+    "!dist/**/*.map"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "electron/icon.ico",
+    "artifactName": "HamCoBonLa-Portable.exe"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "shortcutName": "Hầm Cỏ Bốn Lá"
+  }
+}

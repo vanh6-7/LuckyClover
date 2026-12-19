@@ -6,6 +6,7 @@ import { BestRunRecord } from '../types/game';
 import { CoinPhiIcon, SymbolSvg } from './SymbolIcons';
 import { BookOpen, Crown, Play, Trash2, Trophy } from 'lucide-react';
 import backdropUrl from '../assets/images/title_vault_backdrop_1797299004104.jpg';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -734,6 +735,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                   {achievementsUnlocked}/{achievementsTotal} ({achievementPct}%)
                 </span>
               </button>
+
+              <PWAInstallButton />
 
               {onRequestResetProgress && (
                 <button
