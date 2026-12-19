@@ -643,7 +643,7 @@ const AnimatedHpBar: React.FC<{
             }}
           />
         )}
-        {/* Crisp 30% (Nguy Kịch) & 50% (Cuồng Huyết) Threshold Ticks */}
+        {/* Crisp 30% (Nguy Kịch) & 40% (Cuồng Huyết) Threshold Ticks */}
         <span
           aria-hidden="true"
           title="Ngưỡng Nguy Kịch (30% HP)"
@@ -651,8 +651,8 @@ const AnimatedHpBar: React.FC<{
         />
         <span
           aria-hidden="true"
-          title="Ngưỡng Cuồng Huyết (50% HP)"
-          className={`pointer-events-none absolute inset-y-0 left-[50%] z-20 w-[1.5px] -translate-x-1/2 shadow-[0_0_4px_rgba(0,0,0,0.95)] ${
+          title="Ngưỡng Cuồng Huyết (40% HP)"
+          className={`pointer-events-none absolute inset-y-0 left-[40%] z-20 w-[1.5px] -translate-x-1/2 shadow-[0_0_4px_rgba(0,0,0,0.95)] ${
             bloodfuryActive ? 'bg-amber-300/95' : 'bg-white/55'
           }`}
         />
@@ -3072,10 +3072,10 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             />
           )}
 
-          {/* Near-Death (<30% HP) / Active Bloodfury (<=50% HP) Heartbeat Crimson Corner Vignette */}
+          {/* Near-Death (<30% HP) / Active Bloodfury (<=40% HP) Heartbeat Crimson Corner Vignette */}
           {hp > 0 &&
             maxHp > 0 &&
-            (hp / maxHp <= 0.3 || (stats.bloodfuryTier > 0 && hp / maxHp <= 0.5)) && (
+            (hp / maxHp <= 0.3 || (stats.bloodfuryTier > 0 && hp / maxHp <= 0.4)) && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-10 rounded-2xl animate-critical-heartbeat"
@@ -3313,7 +3313,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               )}
               {stats.contrabandRoundOverdrive && (
                 <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 border border-cyan-400/40">
-                  Quá Tải ×1.35
+                  Quá Tải ×1.25
                 </span>
               )}
               {stats.contrabandBossBreaker && (

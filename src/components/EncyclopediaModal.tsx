@@ -239,7 +239,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       bgClass: 'from-amber-950/75 via-[#1C1406] to-[#110C05]',
       bullets: [
         'Mỗi 4 ô báu vật lẻ ăn được (Chuông / Rương / Kim Cương) sẽ lập tức kích hoạt Chiêu Tài Phát Lộc.',
-        'Mặc định thưởng +1 Ticket mua Bùa; nếu đang kích Tộc Hòm Phúc Lộc hoặc Chợ Đen, sẽ ưu tiên tặng +45 Phúc Lộc hoặc +8 Huy Hiệu Đen tùy theo mốc Tộc nào cao hơn.',
+        'Mặc định thưởng +1 Ticket mua Bùa; nếu đang kích Tộc Hòm Phúc Lộc hoặc Chợ Đen, sẽ ưu tiên tặng +30 Phúc Lộc hoặc +5 Huy Hiệu Đen tùy theo mốc Tộc nào cao hơn.',
         'Nhân thêm hệ số nhả Xu theo cấp độ tiến hóa khi ăn báu vật lẻ.',
       ],
     },
@@ -266,12 +266,12 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_ice',
       name: 'Hàn Băng Long',
       badge: 'BĂNG HỆ · PHONG ẤN TRỌNG SỐ',
-      subtitle: 'Đóng Băng Ký Hiệu Chủ Lực Sang Lượt Sau (Tối đa 4 ô mới / Trần 5 ô)',
+      subtitle: 'Đóng Băng Ký Hiệu Chủ Lực Sang Lượt Sau (Tối đa 2 ô mới / Trần 3 ô)',
       accentHex: '#67E8F9',
       borderClass: 'border-cyan-300/70',
       bgClass: 'from-cyan-950/80 via-[#071D26] to-[#06131A]',
       bullets: [
-        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 4 ô mới của ký hiệu có trọng số cao nhất hiện tại trên bảng (trần tối đa 5 ô đóng băng cùng lúc).',
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 2 ô mới của ký hiệu có trọng số cao nhất hiện tại trên bảng (trần tối đa 3 ô đóng băng cùng lúc).',
         'Các ô bị đóng băng giữ nguyên vị trí sang lượt quay kế tiếp, không bị cuộn quay hay 6-6-6 ghi đè.',
         'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để dễ ghép Đại Hình & JACKPOT.',
       ],
@@ -281,14 +281,14 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       iconKey: 'beast_dragon_fire',
       name: 'Viêm Ngục Long',
       badge: 'HỎA HỆ · SỐ 7 RỰC LỬA',
-      subtitle: 'Thiêu Cháy Ô Hóa Số 7 Đỏ (+35% Giá Trị/Ô)',
+      subtitle: 'Thiêu Cháy Ô Hóa Số 7 Đỏ (+25% Giá Trị/Ô)',
       accentHex: '#FB7185',
       borderClass: 'border-rose-400/75',
       bgClass: 'from-rose-950/80 via-[#250A0E] to-[#130709]',
       bullets: [
         'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 3 Máu.',
-        'Ăn Số 7: thiêu cháy 2 ô giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
-        'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
+        'Ăn Số 7: thiêu cháy 1 ô giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
+        'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +25% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
       ],
     },
   ],
@@ -1291,7 +1291,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     → tổng <strong className="font-mono-num">21%</strong>), bạn mang sang được tới{' '}
                     <strong className="font-mono-num text-emerald-300">210 Φ</strong>.{' '}
                     <span className="text-cyan-300 font-semibold">
-                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 18% / 26% / 36% / 46% / 56% / 65%!)
+                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 18% / 26% / 36% / 46% / 48% / 50%!)
                     </span>
                   </p>
                 </div>

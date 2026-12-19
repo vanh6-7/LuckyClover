@@ -321,6 +321,8 @@ export default function App() {
 
   // Refs for immediate accurate values during async spin resolution & pure state updates
   const roundEarnedRef = useRef(0);
+  const sixReversalsThisRoundRef = useRef(0);
+  const sixReversalCoinsThisRoundRef = useRef(0);
   const coinsRef = useRef(coins);
   coinsRef.current = coins;
   const hpRef = useRef(hp);
@@ -905,6 +907,8 @@ export default function App() {
     setSpinsLeft(0);
     setRoundEarnedCoins(0);
     roundEarnedRef.current = 0;
+    sixReversalsThisRoundRef.current = 0;
+    sixReversalCoinsThisRoundRef.current = 0;
     setGrid(createInitialGrid());
     setLockedCells([]);
     setIsSpinning(false);
@@ -1013,6 +1017,8 @@ export default function App() {
       setSpinsLeft(0);
       setRoundEarnedCoins(0);
       roundEarnedRef.current = 0;
+      sixReversalsThisRoundRef.current = 0;
+      sixReversalCoinsThisRoundRef.current = 0;
       setLockedCells([]);
       setLastResult(null);
       setSpinFxStage('idle');
@@ -1101,6 +1107,8 @@ export default function App() {
       setSpinsLeft(totalRoundSpins);
       setRoundEarnedCoins(0);
       roundEarnedRef.current = 0;
+      sixReversalsThisRoundRef.current = 0;
+      sixReversalCoinsThisRoundRef.current = 0;
       setRoundInProgress(true);
       setRedButtonUsedThisRound(false);
       if (emergency) {
@@ -1441,23 +1449,37 @@ export default function App() {
               : hasArchfiend
                 ? 0.80
                 : 0.65;
+          const reversalIdx = sixReversalsThisRoundRef.current;
+          const diminishingFactor =
+            reversalIdx === 0 ? 1.0 : reversalIdx === 1 ? 0.5 : 0.25;
+          const nonReversalRoundEarned = Math.max(
+            0,
+            updatedRoundEarned - sixReversalCoinsThisRoundRef.current
+          );
           const maxReversalCap = Math.round(
-            deadlineConfig.debt * (hasLuciferDeity ? 0.45 : 0.35)
+            deadlineConfig.debt * (hasLuciferDeity ? 0.30 : 0.22)
           );
           const minReversalFloor = Math.round(
-            deadlineConfig.debt * (hasLuciferDeity ? 0.16 : 0.10)
+            deadlineConfig.debt * (hasLuciferDeity ? 0.10 : 0.06)
           );
-          const reversalGain = Math.min(
+          const baseReversalGain = Math.min(
             maxReversalCap,
-            Math.max(minReversalFloor, Math.round(updatedRoundEarned * bonusRate))
+            Math.max(minReversalFloor, Math.round(nonReversalRoundEarned * bonusRate))
           );
+          const reversalGain = Math.round(baseReversalGain * diminishingFactor);
+          sixReversalsThisRoundRef.current = reversalIdx + 1;
+          sixReversalCoinsThisRoundRef.current += reversalGain;
           sixSixSixCoinDelta = reversalGain;
           spinNetDelta += reversalGain;
           updatedRoundEarned += reversalGain;
           if (result.sixBonusTickets > 0) {
             setTickets((t) => t + result.sixBonusTickets);
           }
-          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6 · Miễn sát thương Máu & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Ticket.`;
+          const dimNote =
+            diminishingFactor < 1
+              ? ` (${Math.round(diminishingFactor * 100)}% lần ${reversalIdx + 1})`
+              : '';
+          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6${dimNote} · Miễn sát thương Máu & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Ticket.`;
         } else {
           // Thủy Long Vương's Tidal Pool release is 100% IMMUNE to 6-6-6 coin wipe!
           const immuneTidalRelease = beastEv?.tidalPoolReleased ?? 0;
@@ -1687,6 +1709,8 @@ export default function App() {
         }
         if (!roundEnded) return;
         setRoundInProgress(false);
+        sixReversalsThisRoundRef.current = 0;
+        sixReversalCoinsThisRoundRef.current = 0;
         setRoundBuffs(createEmptyRoundBuffs());
         setFrozenCells([]);
         setBeastState((prev) =>
@@ -1968,7 +1992,7 @@ export default function App() {
           beastSkillQueue.push({
             kind: 'fire_scorch',
             headline: 'HỎA NGỤC THIÊU ĐỐT',
-            subline: `Thiêu cháy ${fireCells.length} ô hóa Số 7 Đỏ (+35% giá trị/ô)${
+            subline: `Thiêu cháy ${fireCells.length} ô hóa Số 7 Đỏ (+25% giá trị/ô)${
               beastEv.fireHpBurned > 0 ? ` · -${beastEv.fireHpBurned} Máu` : ''
             }`,
             accentHex: '#FB7185',
@@ -2132,7 +2156,7 @@ export default function App() {
               setGrid(resolvedGridSnapshot);
             }
             if (step.applyFrozenOnResolve) {
-              setFrozenCells(beastEv.iceFrozenCells.slice(0, 5));
+              setFrozenCells(beastEv.iceFrozenCells.slice(0, 3));
             }
             setSpinFxStage('beast_skill_resolve');
             setBeastSkillFx((prev) =>
@@ -2356,8 +2380,8 @@ export default function App() {
           break;
         case 'crimson_fang':
           hpSacrifice += 6;
-          symMultAdd += 1.5;
-          roundLuckAdd += 18;
+          symMultAdd += 1.05;
+          roundLuckAdd += 13;
           break;
         case 'hemorrhage_chalice':
           hpSacrifice += 10;
@@ -2521,6 +2545,8 @@ export default function App() {
     setSpinsLeft(0);
     setRoundEarnedCoins(0);
     roundEarnedRef.current = 0;
+    sixReversalsThisRoundRef.current = 0;
+    sixReversalCoinsThisRoundRef.current = 0;
     setRoundBuffs(createEmptyRoundBuffs());
     setRedButtonUsedThisRound(false);
     setContrabandWeapons(createEmptyContrabandWeapons());
@@ -2953,8 +2979,8 @@ export default function App() {
           prev.map((s) => (s.uid === slotUid ? { ...s, sold: true } : s))
         );
         if (def.id === 'clover_voucher') {
-          setTickets((t) => t + 5);
-          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +5 Ticket.');
+          setTickets((t) => t + 4);
+          showToast('Dùng Phiếu Cỏ 4 Lá: Nhận ngay +4 Ticket.');
         } else if (def.id === 'car_battery') {
           setOwnedCharms((prev) =>
             prev.map((oc) => {
@@ -3361,8 +3387,8 @@ export default function App() {
           setBlackMarketBuffs((prev) => ({
             ...prev,
             extraSlots: prev.extraSlots + 1,
-            finalMultBonus: Math.round((prev.finalMultBonus + 0.25) * 100) / 100,
-            sixRiskPenalty: Math.round((prev.sixRiskPenalty + 2.0) * 10) / 10,
+            finalMultBonus: Math.round((prev.finalMultBonus + 0.18) * 100) / 100,
+            sixRiskPenalty: Math.round((prev.sixRiskPenalty + 3.0) * 10) / 10,
             vaultPurchases: prev.vaultPurchases + 1,
           }));
           break;
@@ -3451,6 +3477,8 @@ export default function App() {
     setSpinsLeft(0);
     setRoundEarnedCoins(0);
     roundEarnedRef.current = 0;
+    sixReversalsThisRoundRef.current = 0;
+    sixReversalCoinsThisRoundRef.current = 0;
     setRoundBuffs(createEmptyRoundBuffs());
     setRedButtonUsedThisRound(false);
     setContrabandWeapons(createEmptyContrabandWeapons());

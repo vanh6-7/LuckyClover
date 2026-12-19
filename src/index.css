@@ -1352,6 +1352,29 @@
 }
 
 /* ============ PIXEL HERO TITLE SCREEN ANIMATIONS ============ */
+@keyframes pixelLetterDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -32px, 0) scale(0.92, 1.12);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, 1.5px, 0) scale(1.07, 0.89);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(0.98, 1.04);
+  }
+  91% {
+    opacity: 1;
+    transform: translate3d(0, 0.5px, 0) scale(1.02, 0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
 @keyframes pixelTitleSway {
   0%, 100% {
     transform: translate3d(-4px, 3px, 0) rotate(-2.4deg) scale(1);
@@ -1410,6 +1433,11 @@
     opacity: 0;
     transform: translate3d(0, -120px, 0) scale(1.1);
   }
+}
+
+.pixel-letter-drop {
+  animation: pixelLetterDrop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .pixel-title-sway {

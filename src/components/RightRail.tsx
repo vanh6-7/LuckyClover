@@ -401,10 +401,10 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     <div className="space-y-1.5">
                       <p className="text-[11px] leading-relaxed text-slate-200">
                         {owned.charmId === 'beast_deer'
-                          ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +2 XP mỗi ô.'
+                          ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Hươu Con ăn Chanh, Anh Đào và Cỏ 4 Lá nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +3 XP mỗi ô.'
                           : owned.charmId === 'beast_cat'
-                            ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +3 XP mỗi ô.'
-                            : 'Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu và nhận +7 XP mỗi ô.'}
+                            ? 'Trước khi tính tiền thưởng sau mỗi lượt quay, Mèo Máy ăn Chuông, Rương và Kim Cương nếu chúng không thuộc bất kỳ mẫu hình nào để nhả một phần Xu và nhận +4 XP mỗi ô.'
+                            : 'Trước khi tính tiền thưởng sau mỗi lượt quay, Rồng Con ăn Số 7 và Số 6 nếu chúng không thuộc bất kỳ mẫu hình nào (không ăn 6-6-6) để nhả một phần Xu và nhận +11 XP mỗi ô.'}
                         {!beastState.evolved && (
                           <span className="text-lime-300">
                             {owned.charmId === 'beast_dragon'
@@ -435,12 +435,12 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (
                             <span>
-                              Sau khi ăn Số 7 hoặc Số 6, thổi hơi lạnh đóng băng tối đa 4 ô mới ký hiệu có trọng số cao nhất trên bảng (trần tối đa 5 ô đóng băng cùng lúc) để chúng đứng yên sang lượt quay kế tiếp.
+                              Sau khi ăn Số 7 hoặc Số 6, thổi hơi lạnh đóng băng tối đa 2 ô mới ký hiệu có trọng số cao nhất trên bảng (trần tối đa 3 ô đóng băng cùng lúc) để chúng đứng yên sang lượt quay kế tiếp.
                             </span>
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
                             <span>
-                              Khi ăn Số 6 sẽ đốt 3 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 2 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và cộng +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ.
+                              Khi ăn Số 6 sẽ đốt 3 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 1 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và cộng +25% giá trị mẫu hình cho mỗi ô Số 7 Đỏ.
                             </span>
                           )}
                         </div>
@@ -787,6 +787,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
             const def = CHARM_MAP[slot.charmId];
             if (!def) return null;
             const isDiscovered = discoveredCharmSet.has(def.id);
+            const showCharmInfo = isDiscovered || Boolean(def.consumable);
             const rarityMeta = RARITY_META[def.rarity];
             const needsSlot = !def.consumable;
             const alreadyOwned = !def.consumable && (ownedCharmCounts[def.id] || 0) > 0;
@@ -862,7 +863,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   </div>
                 </div>
 
-                {isDiscovered ? (
+                {showCharmInfo ? (
                   <>
                     <p className="text-[11px] leading-relaxed text-slate-200">
                       {def.description}
@@ -985,7 +986,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                               Đã có
                             </span>
                           )}
-                          {!isDiscovered && (
+                          {!showCharmInfo && (
                             <span
                               className="font-mono-num text-[10px] font-bold text-amber-300"
                               title="Chức năng ẩn — Chưa từng mua Bùa này"
@@ -995,7 +996,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                         </div>
                         {/* Front-face Risk Warning Tag (hidden until first purchase so mechanics aren't spoiled) */}
-                        {isDiscovered && (() => {
+                        {showCharmInfo && (() => {
                           let riskLabel: string | null = null;
                           let riskClass =
                             'border-rose-500/55 bg-rose-950/70 text-rose-200';

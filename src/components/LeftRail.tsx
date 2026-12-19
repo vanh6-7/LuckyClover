@@ -509,7 +509,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     <div className="font-mono-num text-[11px] text-emerald-300">
                       Đang nạp:{' '}
                       {[
-                        stats.contrabandRoundOverdrive ? 'Quá Tải ×1.35' : '',
+                        stats.contrabandRoundOverdrive ? 'Quá Tải ×1.25' : '',
                         stats.contrabandBossBreaker ? 'Phá Boss' : '',
                         stats.contrabandSilverBullets ? 'Đạn Bạc' : '',
                       ]
@@ -556,7 +556,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                   <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] font-mono-num">
                     {stats.contrabandRoundOverdrive && (
                       <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-cyan-200 border border-cyan-400/35">
-                        ×1.35 Hiệp
+                        ×1.25 Hiệp
                       </span>
                     )}
                     {stats.contrabandBossBreaker && (

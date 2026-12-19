@@ -1470,6 +1470,50 @@ class VaultAudioEngine {
     this.playRhythmicEffect('doomsday', 0);
   }
 
+  /** Resume/unlock WebAudio context on first user gesture if browser started suspended */
+  public unlockAudio() {
+    this.ensureContext();
+  }
+
+  /** Play crisp retro pixel block drop + ascending musical blip for each title letter */
+  public playTitleLetterDrop(letterIndex: number = 0): boolean {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return false;
+
+    const pentatonicNotes = [
+      392.0,   // H  (G4)
+      440.0,   // Ầ  (A4)
+      523.25,  // M  (C5)
+      587.33,  // C  (D5)
+      659.25,  // Ỏ  (E5)
+      783.99,  // B  (G5)
+      880.0,   // Ố  (A5)
+      1046.5,  // N  (C6)
+      1174.66, // L  (D6)
+      1318.51, // Á  (E6)
+    ];
+    const note = pentatonicNotes[Math.max(0, Math.min(pentatonicNotes.length - 1, letterIndex))];
+
+    // Subtle pixel landing thud
+    this.playTone(155, 0.065, 'triangle', 0.12, 0, 68, 0.25);
+    // Snappy arcade jump/bounce chime
+    this.playTone(note * 0.78, 0.095, 'triangle', 0.14, 0.005, note, 0.45);
+    this.playTone(note * 2, 0.06, 'sine', 0.045, 0.012, undefined, 0.35);
+    return true;
+  }
+
+  /** Bright golden shimmer chord once all title letters have landed */
+  public playTitleCompleteShimmer(): boolean {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return false;
+
+    [523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((freq, idx) => {
+      this.playTone(freq, 0.42, 'sine', 0.11, idx * 0.036, undefined, 0.42);
+      this.playTone(freq * 0.5, 0.3, 'triangle', 0.05, idx * 0.036, undefined, 0.35);
+    });
+    return true;
+  }
+
   /** Unmistakable visceral impact + metallic alarm chime when losing HP */
   public playHpDamage(lethal: boolean = false) {
     this.duckBgm(lethal ? 1500 : 950);

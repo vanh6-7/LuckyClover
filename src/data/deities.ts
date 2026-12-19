@@ -93,7 +93,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lần Bạo kích',
     powerName: 'Đồng Xu Định Mệnh 56%',
     powerSummary:
-      '+2 mốc Mệnh Số. Nâng tỉ lệ Bạo kích Mệnh Số từ 50% lên 56%, cộng thêm +0.35× hệ số Bạo kích và mỗi lần Bạo kích có 20% rơi ngay +1 Ticket.',
+      '+2 mốc Mệnh Số. Nâng tỉ lệ Bạo kích Mệnh Số từ 50% lên 56%, cộng thêm +0.25× hệ số Bạo kích và mỗi lần Bạo kích có 20% rơi ngay +1 Ticket.',
     animationStyle: 'tyche_lightning',
   },
   clockwork: {
@@ -127,7 +127,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'kỳ trả sớm',
     powerName: 'Cổ Tức Thần Tài',
     powerSummary:
-      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +8% cổ tức theo số Xu đang có (tối đa 15% Mục tiêu nợ), nới trần két giữ Xu thêm +10% và giảm thêm 15% phí Đổi Cửa Hàng.',
+      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +5% cổ tức theo số Xu đang có (tối đa 10% Mục tiêu nợ), nới trần két giữ Xu thêm +10% và giảm thêm 15% phí Đổi Cửa Hàng.',
     animationStyle: 'plutus_dividend',
   },
   cursed: {
@@ -297,7 +297,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'ô chuyển hóa',
     powerName: 'Xúc Xắc Hỗn Mang Tối Thượng',
     powerSummary:
-      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc, mặt tung tối thiểu từ 3 trở lên và mọi cú JACKPOT được nhân ×1.15 thưởng kèm +1 Ticket.',
+      '+2 mốc Xúc Xắc Tận Thế. Cộng thêm +1 viên xúc xắc, mặt tung tối thiểu từ 2 trở lên và mọi cú JACKPOT được nhân ×1.10 thưởng kèm +1 Ticket.',
     animationStyle: 'azathoth_dice',
   },
   aegis: {
@@ -365,7 +365,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lần đảo 6-6-6',
     powerName: 'Ngai Vàng Lửa Ngục',
     powerSummary:
-      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +115% tiền hiệp (trần 45% Mục tiêu nợ) kèm +1 Ticket, và nhân ×1.16 thưởng mọi lượt có xuất hiện Số 6.',
+      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +115% tiền hiệp (trần 30% Mục tiêu nợ, giảm dần nếu lặp trong Hiệp) kèm +1 Ticket, và nhân ×1.16 thưởng mọi lượt có xuất hiện Số 6.',
     animationStyle: 'lucifer_inferno',
   },
   sovereign: {
@@ -382,7 +382,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Kỳ hạn vượt',
     powerName: 'Chiếu Chỉ Tối Thượng',
     powerSummary:
-      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có, biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất mỗi lượt và nhân ×1.14 tổng thưởng cuối.',
+      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có ít nhất 2 Bùa, biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất mỗi lượt và nhân ×1.10 tổng thưởng cuối.',
     animationStyle: 'imperator_crown',
   },
   four_horsemen: {
@@ -418,7 +418,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'XP Thần Thú',
     powerName: 'Phá Giới Hạn Thần Thú',
     powerSummary:
-      'Không cộng mốc tộc. Cộng thẳng +10.0× Ký hiệu, +8.0× Mẫu hình, +25 May Mắn, nhân ×1.35 hệ số nhả Xu của Thần Thú và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +6% tổng thưởng cuối (tối đa ×1.60).',
+      'Không cộng mốc tộc. Cộng thẳng +26.0× Ký hiệu, +20.0× Mẫu hình, +40 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.35 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +2.5× Ký hiệu, +2.0× Mẫu hình và +22% tổng thưởng cuối (tối đa +51× KH, +40× MH và ×3.20).',
     animationStyle: 'beast_roar',
   },
 };

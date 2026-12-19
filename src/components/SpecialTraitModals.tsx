@@ -705,7 +705,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'BĂNG HỆ · KHÓA KÝ HIỆU',
       icon: <Snowflake className="h-4 w-4 text-cyan-200" />,
       bullets: [
-        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 4 ô mới của ký hiệu có trọng số cao nhất trên bảng (trần tối đa 5 ô đóng băng cùng lúc).',
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 2 ô mới của ký hiệu có trọng số cao nhất trên bảng (trần tối đa 3 ô đóng băng cùng lúc).',
         'Các ô bị đóng băng sẽ đứng yên nguyên vị trí sang lượt quay kế tiếp, giúp dễ dàng ghép Mẫu Hình Đại Hình & JACKPOT.',
         'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để đẩy trọng số ký hiệu chủ lực lên đỉnh.',
       ],
@@ -722,8 +722,8 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       icon: <Flame className="h-4 w-4 text-orange-300" />,
       bullets: [
         'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 3 Máu người chơi.',
-        'Ăn Số 7: thiêu cháy 2 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
-        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +35% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
+        'Ăn Số 7: thiêu cháy 1 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
+        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +25% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
       ],
     },
   ];

@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TOTAL_BOSSES } from '../data/deadlines';
 import { formatMoney } from '../engine/slotEngine';
+import { audioEngine } from '../engine/audio';
 import { BestRunRecord } from '../types/game';
 import { CoinPhiIcon, SymbolSvg } from './SymbolIcons';
 import { BookOpen, Crown, Play, Trash2, Trophy } from 'lucide-react';
@@ -207,17 +208,26 @@ const PIXEL_GLYPHS: Record<string, string[]> = {
   ],
 };
 
+interface PixelLetterBitmap {
+  index: number;
+  char: string;
+  cx: number;
+  mainPath: string;
+  topHighlightPath: string;
+  bottomShadowPath: string;
+}
+
 function buildPixelTitlePaths(text: string): {
   width: number;
   height: number;
   mainPath: string;
-  topHighlightPath: string;
-  bottomShadowPath: string;
+  letters: PixelLetterBitmap[];
 } {
   const height = 16;
-  const rows: boolean[][] = Array.from({ length: height }, () => []);
   let xCursor = 0;
   const chars = Array.from(text);
+  const letters: PixelLetterBitmap[] = [];
+  const allMainSegs: string[] = [];
 
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i];
@@ -228,58 +238,79 @@ function buildPixelTitlePaths(text: string): {
     const glyph = PIXEL_GLYPHS[ch];
     if (!glyph) continue;
     const gw = glyph[0].length;
+    const rows: boolean[][] = Array.from({ length: height }, () => Array(gw).fill(false));
+
     for (let y = 0; y < height; y++) {
       const line = glyph[y];
       for (let x = 0; x < gw; x++) {
         if (line[x] === '#') {
-          rows[y][xCursor + x] = true;
+          rows[y][x] = true;
         }
       }
     }
+
+    const mainSegs: string[] = [];
+    const topSegs: string[] = [];
+    const botSegs: string[] = [];
+
+    for (let y = 0; y < height; y++) {
+      let x = 0;
+      while (x < gw) {
+        if (!rows[y][x]) {
+          x++;
+          continue;
+        }
+        const start = x;
+        while (x < gw && rows[y][x]) x++;
+        const seg = `M${xCursor + start} ${y}h${x - start}v1h-${x - start}z`;
+        mainSegs.push(seg);
+        allMainSegs.push(seg);
+      }
+
+      for (let px = 0; px < gw; px++) {
+        if (!rows[y][px]) continue;
+        if (y === 0 || !rows[y - 1][px]) {
+          topSegs.push(`M${xCursor + px} ${y}h1v0.35h-1z`);
+        }
+        if (y === height - 1 || !rows[y + 1][px]) {
+          botSegs.push(`M${xCursor + px} ${y + 0.68}h1v0.32h-1z`);
+        }
+      }
+    }
+
+    letters.push({
+      index: letters.length,
+      char: ch,
+      cx: xCursor + gw / 2,
+      mainPath: mainSegs.join(''),
+      topHighlightPath: topSegs.join(''),
+      bottomShadowPath: botSegs.join(''),
+    });
+
     xCursor += gw;
     if (i < chars.length - 1 && chars[i + 1] !== ' ') {
       xCursor += 1;
     }
   }
 
-  const width = xCursor;
-  const mainSegs: string[] = [];
-  const topSegs: string[] = [];
-  const botSegs: string[] = [];
-
-  for (let y = 0; y < height; y++) {
-    let x = 0;
-    while (x < width) {
-      if (!rows[y][x]) {
-        x++;
-        continue;
-      }
-      const start = x;
-      while (x < width && rows[y][x]) x++;
-      mainSegs.push(`M${start} ${y}h${x - start}v1h-${x - start}z`);
-    }
-
-    for (let px = 0; px < width; px++) {
-      if (!rows[y][px]) continue;
-      if (y === 0 || !rows[y - 1][px]) {
-        topSegs.push(`M${px} ${y}h1v0.35h-1z`);
-      }
-      if (y === height - 1 || !rows[y + 1][px]) {
-        botSegs.push(`M${px} ${y + 0.68}h1v0.32h-1z`);
-      }
-    }
-  }
-
   return {
-    width,
+    width: xCursor,
     height,
-    mainPath: mainSegs.join(''),
-    topHighlightPath: topSegs.join(''),
-    bottomShadowPath: botSegs.join(''),
+    mainPath: allMainSegs.join(''),
+    letters,
   };
 }
 
 const TITLE_BITMAP = buildPixelTitlePaths('HẦM CỎ BỐN LÁ');
+const LETTER_BASE_DELAY_MS = 70;
+const LETTER_STAGGER_MS = 90;
+const LETTER_DROP_DURATION_MS = 380;
+const LETTER_IMPACT_OFFSET_MS = 215;
+const TITLE_INTRO_COMPLETE_MS =
+  LETTER_BASE_DELAY_MS +
+  (TITLE_BITMAP.letters.length - 1) * LETTER_STAGGER_MS +
+  LETTER_DROP_DURATION_MS +
+  60;
 
 const PIXEL_MOTES: ReadonlyArray<{
   left: string;
@@ -325,10 +356,45 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
   bestRun,
   disableKeyboard = false,
 }) => {
+  const [introComplete, setIntroComplete] = useState(false);
+  const [introReplayKey, setIntroReplayKey] = useState(0);
+
   const achievementPct =
     achievementsTotal > 0
       ? ((achievementsUnlocked / achievementsTotal) * 100).toFixed(1)
       : '0.0';
+
+  useEffect(() => {
+    setIntroComplete(false);
+    const timers: number[] = [];
+
+    const handleGestureUnlock = () => {
+      audioEngine.unlockAudio();
+    };
+    window.addEventListener('pointerdown', handleGestureUnlock, { passive: true });
+    window.addEventListener('keydown', handleGestureUnlock, { passive: true });
+
+    TITLE_BITMAP.letters.forEach((_, idx) => {
+      const impactAt =
+        LETTER_BASE_DELAY_MS + idx * LETTER_STAGGER_MS + LETTER_IMPACT_OFFSET_MS;
+      const t = window.setTimeout(() => {
+        audioEngine.playTitleLetterDrop(idx);
+      }, impactAt);
+      timers.push(t);
+    });
+
+    const doneTimer = window.setTimeout(() => {
+      setIntroComplete(true);
+      audioEngine.playTitleCompleteShimmer();
+    }, TITLE_INTRO_COMPLETE_MS);
+    timers.push(doneTimer);
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('pointerdown', handleGestureUnlock);
+      window.removeEventListener('keydown', handleGestureUnlock);
+    };
+  }, [introReplayKey]);
 
   useEffect(() => {
     if (disableKeyboard) return;
@@ -474,11 +540,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
             </div>
           </div>
 
-          {/* 3D Raised, Swaying, Left-to-Right Shimmering Custom Pixel-Art Hero Title */}
+          {/* 3D Raised, Sequential Drop-In -> Swaying & Left-to-Right Shimmering Pixel-Art Hero Title */}
           <div className="relative flex w-full max-w-[780px] flex-col items-center justify-center py-1">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-full opacity-80 blur-2xl"
+              className={`pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-full blur-2xl transition-opacity duration-500 ${
+                introComplete ? 'opacity-80' : 'opacity-25'
+              }`}
               style={{
                 background:
                   'radial-gradient(ellipse at 50% 54%, rgba(251,191,36,0.24) 0%, rgba(34,211,238,0.11) 50%, transparent 74%)',
@@ -487,30 +555,43 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
 
             <h1 className="sr-only">Hầm Cỏ Bốn Lá</h1>
 
-            <div className="pixel-title-sway relative w-full px-3 sm:px-6">
-              {/* Twinkling pixel diamond sparkles timed to the left-to-right sweep */}
-              <PixelSparkStar
-                className="absolute top-[8%] left-[1%] sm:left-[2%] h-4 w-4 sm:h-5 sm:w-5"
-                delay="0.1s"
-                color="#FEF08A"
-              />
-              <PixelSparkStar
-                className="absolute bottom-[4%] left-[27%] h-3 w-3 sm:h-3.5 sm:w-3.5"
-                delay="0.5s"
-                color="#67E8F9"
-              />
-              <PixelSparkStar
-                className="absolute top-[2%] right-[25%] h-3.5 w-3.5 sm:h-4 sm:w-4"
-                delay="0.9s"
-                color="#FFFFFF"
-              />
-              <PixelSparkStar
-                className="absolute bottom-[6%] right-[1%] sm:right-[2%] h-4 w-4 sm:h-5 sm:w-5"
-                delay="1.25s"
-                color="#FDE047"
-              />
+            <div
+              onClick={() => {
+                audioEngine.unlockAudio();
+                setIntroReplayKey((k) => k + 1);
+              }}
+              className={`relative w-full px-3 sm:px-6 cursor-pointer ${
+                introComplete ? 'pixel-title-sway' : ''
+              }`}
+            >
+              {/* Twinkling pixel diamond sparkles appear only after all letters have landed */}
+              {introComplete && (
+                <>
+                  <PixelSparkStar
+                    className="absolute top-[8%] left-[1%] sm:left-[2%] h-4 w-4 sm:h-5 sm:w-5"
+                    delay="0.1s"
+                    color="#FEF08A"
+                  />
+                  <PixelSparkStar
+                    className="absolute bottom-[4%] left-[27%] h-3 w-3 sm:h-3.5 sm:w-3.5"
+                    delay="0.5s"
+                    color="#67E8F9"
+                  />
+                  <PixelSparkStar
+                    className="absolute top-[2%] right-[25%] h-3.5 w-3.5 sm:h-4 sm:w-4"
+                    delay="0.9s"
+                    color="#FFFFFF"
+                  />
+                  <PixelSparkStar
+                    className="absolute bottom-[6%] right-[1%] sm:right-[2%] h-4 w-4 sm:h-5 sm:w-5"
+                    delay="1.25s"
+                    color="#FDE047"
+                  />
+                </>
+              )}
 
               <svg
+                key={introReplayKey}
                 viewBox={`-3 -2 ${TITLE_BITMAP.width + 6} ${TITLE_BITMAP.height + 6}`}
                 role="img"
                 aria-label="Hầm Cỏ Bốn Lá"
@@ -518,8 +599,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                 shapeRendering="crispEdges"
               >
                 <defs>
-                  {/* Golden arcade pixel metallic face gradient spanning both diacritics & capitals */}
-                  <linearGradient id="titlePixelGoldGrad" x1="0" y1="0" x2="0" y2="1">
+                  {/* Golden arcade pixel metallic face gradient spanning full 0..16 height uniformly */}
+                  <linearGradient
+                    id="titlePixelGoldGrad"
+                    gradientUnits="userSpaceOnUse"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="16"
+                  >
                     <stop offset="0%" stopColor="#FFFDF2" />
                     <stop offset="28%" stopColor="#FEF08A" />
                     <stop offset="56%" stopColor="#FACC15" />
@@ -541,57 +629,68 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                   </clipPath>
                 </defs>
 
-                {/* Layer 1: Heavy obsidian pixel contour around bottom extrusion */}
-                <path
-                  d={TITLE_BITMAP.mainPath}
-                  transform="translate(0, 2.4)"
-                  fill="#07090F"
-                  stroke="#07090F"
-                  strokeWidth="2.1"
-                  strokeLinejoin="miter"
-                />
-
-                {/* Layer 2: Stepped 3D raised arcade pixel extrusion block */}
-                <path d={TITLE_BITMAP.mainPath} transform="translate(0, 2.2)" fill="#451A03" />
-                <path d={TITLE_BITMAP.mainPath} transform="translate(0, 1.45)" fill="#92400E" />
-                <path d={TITLE_BITMAP.mainPath} transform="translate(0, 0.75)" fill="#C2410C" />
-
-                {/* Layer 3: Sharp dark contour directly behind front pixel face */}
-                <path
-                  d={TITLE_BITMAP.mainPath}
-                  fill="#09060E"
-                  stroke="#09060E"
-                  strokeWidth="1.5"
-                  strokeLinejoin="miter"
-                />
-
-                {/* Layer 4: Sunlit golden metallic pixel front face */}
-                <path d={TITLE_BITMAP.mainPath} fill="url(#titlePixelGoldGrad)" />
-
-                {/* Layer 5: Crisp pixel bevel highlights on top edges & dark lip on bottom edges */}
-                <path d={TITLE_BITMAP.topHighlightPath} fill="#FFFFFF" fillOpacity="0.55" />
-                <path d={TITLE_BITMAP.bottomShadowPath} fill="#78350F" fillOpacity="0.48" />
-
-                {/* Layer 6: Intense left-to-right luminous shine beam clipped cleanly to every pixel letter & diacritic */}
-                <g clipPath="url(#titlePixelClip)">
-                  <g className="pixel-title-beam-sweep">
-                    <polygon
-                      points="0,-4 20,-4 10,22 -10,22"
-                      fill="url(#titlePixelShineGrad)"
-                      shapeRendering="geometricPrecision"
+                {/* Sequential dropping letters forming "HẦM CỎ BỐN LÁ" */}
+                {TITLE_BITMAP.letters.map((letter) => (
+                  <g
+                    key={letter.index}
+                    className="pixel-letter-drop"
+                    style={{
+                      transformOrigin: `${letter.cx}px 16px`,
+                      animationDelay: `${LETTER_BASE_DELAY_MS + letter.index * LETTER_STAGGER_MS}ms`,
+                      animationDuration: `${LETTER_DROP_DURATION_MS}ms`,
+                    }}
+                  >
+                    {/* Layer 1: Heavy obsidian pixel contour around bottom extrusion */}
+                    <path
+                      d={letter.mainPath}
+                      transform="translate(0, 2.4)"
+                      fill="#07090F"
+                      stroke="#07090F"
+                      strokeWidth="2.1"
+                      strokeLinejoin="miter"
                     />
+
+                    {/* Layer 2: Stepped 3D raised arcade pixel extrusion block */}
+                    <path d={letter.mainPath} transform="translate(0, 2.2)" fill="#451A03" />
+                    <path d={letter.mainPath} transform="translate(0, 1.45)" fill="#92400E" />
+                    <path d={letter.mainPath} transform="translate(0, 0.75)" fill="#C2410C" />
+
+                    {/* Layer 3: Sharp dark contour directly behind front pixel face */}
+                    <path
+                      d={letter.mainPath}
+                      fill="#09060E"
+                      stroke="#09060E"
+                      strokeWidth="1.5"
+                      strokeLinejoin="miter"
+                    />
+
+                    {/* Layer 4: Sunlit golden metallic pixel front face */}
+                    <path d={letter.mainPath} fill="url(#titlePixelGoldGrad)" />
+
+                    {/* Layer 5: Crisp pixel bevel highlights on top edges & dark lip on bottom edges */}
+                    <path d={letter.topHighlightPath} fill="#FFFFFF" fillOpacity="0.55" />
+                    <path d={letter.bottomShadowPath} fill="#78350F" fillOpacity="0.48" />
                   </g>
-                </g>
+                ))}
+
+                {/* Layer 6: Intense left-to-right luminous shine beam starts only after letters finish landing */}
+                {introComplete && (
+                  <g clipPath="url(#titlePixelClip)">
+                    <g className="pixel-title-beam-sweep">
+                      <polygon
+                        points="0,-4 20,-4 10,22 -10,22"
+                        fill="url(#titlePixelShineGrad)"
+                        shapeRendering="geometricPrecision"
+                      />
+                    </g>
+                  </g>
+                )}
               </svg>
             </div>
           </div>
 
-          {/* Balanced Subtitle (Chakra Petch for flawless Vietnamese glyphs) & Concise Story Hook */}
-          <p className="mt-3 font-display text-sm sm:text-base md:text-lg font-bold tracking-[0.2em] uppercase text-cyan-200/95 drop-shadow-[0_2px_10px_rgba(34,211,238,0.35)]">
-            Khế Ước Hầm Sâu · Cỗ Máy Quay Định Mệnh
-          </p>
-
-          <p className="mt-3.5 max-w-xl text-balance text-sm sm:text-[15px] leading-relaxed text-slate-300/95">
+          {/* Concise Story Hook */}
+          <p className="mt-4 max-w-xl text-balance text-sm sm:text-[15px] leading-relaxed text-slate-300/95">
             Mắc kẹt dưới căn hầm neon với món nợ chất chồng và cỗ máy quay 3×5. Thu thập Bùa, đánh thức các Tộc Hệ và vượt qua {TOTAL_BOSSES} kẻ gác ngục trước khi cạn sinh lực.
           </p>
 
