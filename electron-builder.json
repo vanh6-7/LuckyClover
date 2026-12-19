@@ -11,7 +11,8 @@
     "dist/**/*",
     "electron/**/*",
     "package.json",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "!dist/assets/aistudio/image_*.png"
   ],
   "win": {
     "target": [

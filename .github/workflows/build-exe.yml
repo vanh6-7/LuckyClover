@@ -7,6 +7,9 @@ on:
       - main
       - master
 
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -22,8 +25,31 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Sync updater repository config
+        shell: pwsh
+        run: |
+          node -e "const fs = require('fs'); fs.writeFileSync('electron/update-config.json', JSON.stringify({ repo: process.env.GITHUB_REPOSITORY, branch: 'patch' }, null, 2) + '\n');"
+
       - name: Build web app
         run: npm run build
+
+      - name: Generate patch manifest and stage files
+        run: node scripts/generate-patch-manifest.mjs --stage patch-stage
+
+      - name: Publish live patch branch (auto-update)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Set-Content -Path "patch-stage/.gitattributes" -Value "* -text" -NoNewline
+          git -C patch-stage init -b patch
+          git -C patch-stage config core.autocrlf false
+          git -C patch-stage config user.name "github-actions[bot]"
+          git -C patch-stage config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C patch-stage add -A
+          git -C patch-stage commit -m "chore(patch): publish ${{ github.sha }}"
+          $remoteUrl = "https://x-access-token:$($env:GH_TOKEN)@github.com/$($env:GITHUB_REPOSITORY).git"
+          git -C patch-stage push --force $remoteUrl HEAD:patch
 
       - name: Install Electron packager
         run: npm install --no-save electron@^35.0.0 electron-builder@^26.0.0

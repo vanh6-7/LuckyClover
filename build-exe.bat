@@ -20,6 +20,9 @@ echo [2/3] Dang bien dich game...
 call npm run build
 if errorlevel 1 goto :error
 
+call node scripts/generate-patch-manifest.mjs
+if errorlevel 1 goto :error
+
 echo [3/3] Dang dong goi Windows .exe (Portable)...
 call npm install --no-save electron@^35.0.0 electron-builder@^26.0.0
 if errorlevel 1 goto :error
