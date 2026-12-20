@@ -669,28 +669,28 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          'Mỗi 10 Máu đã mất (tối đa 80 Máu / 8 tầng) cộng +0.32× Ký hiệu, +0.25× Mẫu hình và +1.8 May Mắn · Cộng thêm +0.35× Ký hiệu gốc',
+          '+10 Máu tối đa · Mỗi 10 Máu đã mất (tối đa 80 Máu / 8 tầng) cộng +0.22× Ký hiệu, +0.18× Mẫu hình và +1.26 May Mắn · Cộng thêm +0.25× Ký hiệu gốc',
       },
       {
         count: 4,
         summary:
-          'Mỗi 10 Máu đã mất cộng +0.84× Ký hiệu, +0.67× Mẫu hình và +3.2 May Mắn · Khi Máu từ 60% trở xuống được cộng thêm +1 lượt quay mỗi Hiệp',
+          '+12 Máu tối đa · Mỗi 10 Máu đã mất cộng +0.84× Ký hiệu, +0.67× Mẫu hình và +3.2 May Mắn · Khi Máu từ 60% trở xuống được cộng thêm +1 lượt quay mỗi Hiệp',
       },
       {
         count: 6,
         summary:
-          'Mỗi 10 Máu đã mất cộng +2.20× Ký hiệu, +1.76× Mẫu hình và +7 May Mắn · +160% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.12 tổng thưởng',
+          '+15 Máu tối đa · Mỗi 10 Máu đã mất cộng +2.20× Ký hiệu, +1.76× Mẫu hình và +7 May Mắn · +160% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.12 tổng thưởng',
       },
       {
         count: 8,
         summary:
-          'Mỗi 10 Máu đã mất cộng +4.40× Ký hiệu, +3.52× Mẫu hình và +10 May Mắn · +360% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.16 tổng thưởng',
+          '+20 Máu tối đa · Mỗi 10 Máu đã mất cộng +4.40× Ký hiệu, +3.52× Mẫu hình và +10 May Mắn · +360% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.16 tổng thưởng',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Vaelor-Huyết Đế): Mỗi 10 Máu đã mất (tối đa 8 tầng) cộng +7.00× Ký hiệu, +5.60× Mẫu hình và +14 May Mắn · +750% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.20 tổng thưởng',
+          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Vaelor-Huyết Đế): +20 Máu tối đa · Mỗi 10 Máu đã mất (tối đa 8 tầng) cộng +7.00× Ký hiệu, +5.60× Mẫu hình và +14 May Mắn · +750% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.20 tổng thưởng',
       },
     ],
   },

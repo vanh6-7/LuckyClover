@@ -65,7 +65,7 @@ const RARITY_UNLOCK_HINT: Record<Rarity, string> = {
   common: 'Cấp 1+',
   uncommon: 'Cấp 1+',
   rare: 'Cấp 2+',
-  epic: 'Cấp 4+',
+  epic: 'Cấp 5+',
   legendary: 'Cấp 8+',
 };
 

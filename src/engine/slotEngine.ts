@@ -1091,12 +1091,18 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (bloodfuryTierIdx >= 0) {
     bloodfuryTier = bloodfuryTierIdx + 1;
     if (bloodfuryTierIdx === 0) {
-      symbolMult += 0.35;
+      maxHp += 10;
+      symbolMult += 0.25;
+    } else if (bloodfuryTierIdx === 1) {
+      maxHp += 12;
     } else if (bloodfuryTierIdx === 2) {
+      maxHp += 15;
       traitFinalBonus += 1.6;
     } else if (bloodfuryTierIdx === 3) {
+      maxHp += 20;
       traitFinalBonus += 3.6;
     } else if (bloodfuryTierIdx >= 4) {
+      maxHp += 20;
       traitFinalBonus += 7.5;
     }
   }
@@ -2386,9 +2392,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const bfTraitStacks = Math.min(8, missingHpTens);
   if (bloodfuryTierIdx === 0) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.32;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.25;
-    luck += bfTraitStacks * 1.8;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.22;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.18;
+    luck += bfTraitStacks * 1.26;
   } else if (bloodfuryTierIdx === 1) {
     bloodfuryMissingHpBonusSym += bfTraitStacks * 0.84;
     bloodfuryMissingHpBonusPat += bfTraitStacks * 0.67;
