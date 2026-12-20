@@ -95,6 +95,7 @@ interface SlotMachineProps {
   spinsLeft: number;
   roundInProgress: boolean;
   fastMode: boolean;
+  spinSpeed?: 'normal' | 'fast' | 'turbo';
   onToggleFastMode: () => void;
   onStartRound: (baseSpins: 3 | 5 | 7, emergency?: boolean) => void;
   onSpin: () => void;
@@ -110,6 +111,8 @@ interface SlotMachineProps {
   currentRound: number;
   drySpinStreak: number;
   sixShieldActive?: boolean;
+  tickets?: number;
+  onBuyEmergencySixWard?: () => void;
   onOpenPatterns: () => void;
   recentToast: string | null;
   recentToastSeq?: number;
@@ -1480,6 +1483,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   spinsLeft,
   roundInProgress,
   fastMode,
+  spinSpeed,
   onToggleFastMode,
   onStartRound,
   onSpin,
@@ -1495,6 +1499,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   currentRound,
   drySpinStreak,
   sixShieldActive = false,
+  tickets = 0,
+  onBuyEmergencySixWard,
   onOpenPatterns,
   recentToast,
   recentToastSeq = 0,
@@ -2807,14 +2813,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             <button
               type="button"
               onClick={onToggleFastMode}
+              title="Đổi tốc độ quay: Thường → Nhanh → Siêu Tốc"
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0 ${
-                fastMode
-                  ? 'border-emerald-400/60 bg-emerald-950/65 text-emerald-200'
-                  : 'border-slate-700 bg-[#0F1724] text-slate-300 hover:border-slate-500 hover:text-white'
+                spinSpeed === 'turbo'
+                  ? 'border-amber-300/80 bg-gradient-to-r from-amber-950/80 to-cyan-950/80 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.3)]'
+                  : fastMode
+                    ? 'border-emerald-400/60 bg-emerald-950/65 text-emerald-200'
+                    : 'border-slate-700 bg-[#0F1724] text-slate-300 hover:border-slate-500 hover:text-white'
               }`}
             >
               <FastForward className="h-3.5 w-3.5" />
-              <span>{fastMode ? 'Nhanh' : 'Thường'}</span>
+              <span>
+                {spinSpeed === 'turbo'
+                  ? 'Siêu Tốc'
+                  : fastMode
+                    ? 'Nhanh'
+                    : 'Thường'}
+              </span>
             </button>
           </div>
         </div>
@@ -4042,6 +4057,74 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </div>
                 </button>
               </HologramAnchor>
+
+              {/* Universal Tactical 6-6-6 Counterplay from Deadline 10+ */}
+              {deadlineConfig.deadline >= 10 && onBuyEmergencySixWard && (
+                <HologramAnchor
+                  placement="top"
+                  tone={sixShieldActive ? 'emerald' : 'cyan'}
+                  widthClass="w-72"
+                  content={
+                    <div className="space-y-1.5 text-xs">
+                      <div className="font-display font-bold text-cyan-200 flex items-center justify-between">
+                        <span>Ấn Trừ Tà · Khắc Chế 6-6-6</span>
+                        <span className="font-mono-num text-emerald-300">6 Ticket</span>
+                      </div>
+                      <p className="text-[11px] text-slate-200 leading-relaxed">
+                        Kỹ năng khẩn cấp có sẵn cho <strong>mọi đội hình</strong> từ Kỳ hạn 10+.
+                        Tiêu <strong>6 Ticket</strong> để dựng Lá Chắn chặn <strong>100% ô Số 6</strong> và lời nguyền 6-6-6 trong suốt Hiệp hiện tại.
+                      </p>
+                      <div className="text-[10px] font-mono-num text-slate-400">
+                        {sixShieldActive
+                          ? 'Trạng thái: Hiệp này đã được bảo vệ 100% khỏi 6-6-6.'
+                          : !roundInProgress
+                            ? 'Bắt đầu một Hiệp để kích hoạt Ấn Trừ Tà.'
+                            : tickets < 6
+                              ? `Cần thêm ${6 - tickets} Ticket (hiện có ${tickets}T).`
+                              : 'Sẵn sàng kích hoạt ngay trong Hiệp này.'}
+                      </div>
+                    </div>
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={onBuyEmergencySixWard}
+                    disabled={sixShieldActive || !roundInProgress || isSpinBusy || tickets < 6}
+                    style={{
+                      '--key-edge': sixShieldActive
+                        ? '#065F46'
+                        : roundInProgress && !isSpinBusy && tickets >= 6
+                          ? '#0E7490'
+                          : '#1E293B',
+                    } as React.CSSProperties}
+                    className={`arcade-key-3d flex items-center gap-2 rounded-xl border px-3 py-2 text-left whitespace-nowrap shrink-0 transition-all ${
+                      sixShieldActive
+                        ? 'border-emerald-300/75 bg-gradient-to-b from-emerald-600/35 to-emerald-950/75 text-emerald-200 shadow-[0_0_14px_rgba(52,211,153,0.3)] cursor-default'
+                        : roundInProgress && !isSpinBusy && tickets >= 6
+                          ? 'border-cyan-300/75 bg-gradient-to-b from-cyan-500/30 via-[#0C2A3B] to-[#081A26] text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,0.28)] hover:border-cyan-200 hover:brightness-110 cursor-pointer'
+                          : 'border-slate-700/80 bg-[#111927] text-slate-500 cursor-not-allowed'
+                    }`}
+                  >
+                    <Shield
+                      className={`h-4 w-4 shrink-0 ${
+                        sixShieldActive
+                          ? 'text-emerald-300 fill-emerald-400/30'
+                          : roundInProgress && !isSpinBusy && tickets >= 6
+                            ? 'text-cyan-300'
+                            : 'text-slate-600'
+                      }`}
+                    />
+                    <div className="leading-tight">
+                      <div className="font-display text-[11px] font-bold uppercase tracking-wide">
+                        {sixShieldActive ? 'Chắn 666' : 'Ấn Trừ Tà'}
+                      </div>
+                      <div className="font-mono-num text-[10px] opacity-90">
+                        {sixShieldActive ? 'Đang bật' : '6T · 1 Hiệp'}
+                      </div>
+                    </div>
+                  </button>
+                </HologramAnchor>
+              )}
 
               {/* Physical 3D [3] and [7] Pack Buttons + Primary Spin/Debt Controls */}
               <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5">

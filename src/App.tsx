@@ -240,7 +240,19 @@ export default function App() {
   const [activePreEffectIndex, setActivePreEffectIndex] = useState(-1);
   const [highlightedMatchIndex, setHighlightedMatchIndex] = useState(-1);
   const [shakeMachine, setShakeMachine] = useState(false);
-  const [fastMode, setFastMode] = useState(false);
+  const [spinSpeed, setSpinSpeed] = useState<'normal' | 'fast' | 'turbo'>(() => {
+    try {
+      const saved = window.localStorage.getItem('clover_spin_speed_v1');
+      if (saved === 'fast' || saved === 'turbo' || saved === 'normal') {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'normal';
+  });
+  const fastMode = spinSpeed !== 'normal';
+  const isTurboMode = spinSpeed === 'turbo';
 
   // Inventory, Shop & Augments
   const [ownedCharms, setOwnedCharms] = useState<OwnedCharm[]>([]);
@@ -1398,8 +1410,8 @@ export default function App() {
     audioEngine.playLeverPull();
 
     // Isolate 65ms symbol-blur shuffles inside SlotMachine's grid so only 5 column stops update App state!
-    const colDelay = fastMode ? 80 : 165;
-    const preSpinTime = fastMode ? 140 : 340;
+    const colDelay = isTurboMode ? 22 : fastMode ? 80 : 165;
+    const preSpinTime = isTurboMode ? 35 : fastMode ? 140 : 340;
 
     setGrid(
       preGrid.map((rowArr, r) =>
@@ -1416,7 +1428,8 @@ export default function App() {
       }, preSpinTime + col * colDelay);
     }
 
-    const settleTotalMs = preSpinTime + 4 * colDelay + (fastMode ? 205 : colDelay + 50);
+    const settleTotalMs =
+      preSpinTime + 4 * colDelay + (isTurboMode ? 45 : fastMode ? 205 : colDelay + 50);
     scheduleTimer(() => {
       setLockedCells(finalLocks);
       setIsSpinning(false);
@@ -1652,10 +1665,10 @@ export default function App() {
             updatedRoundEarned - sixReversalCoinsThisRoundRef.current
           );
           const maxReversalCap = Math.round(
-            deadlineConfig.debt * (hasLuciferDeity ? 0.30 : 0.22)
+            deadlineConfig.debt * (hasLuciferDeity ? 0.16 : 0.12)
           );
           const minReversalFloor = Math.round(
-            deadlineConfig.debt * (hasLuciferDeity ? 0.10 : 0.06)
+            deadlineConfig.debt * (hasLuciferDeity ? 0.05 : 0.03)
           );
           const baseReversalGain = Math.min(
             maxReversalCap,
@@ -2037,7 +2050,7 @@ export default function App() {
                   }));
                   setIsResolvingFatalDamage(false);
                   setPhase('GAME_OVER');
-                }, fastMode ? 550 : 900);
+                }, isTurboMode ? 260 : fastMode ? 550 : 900);
                 return;
               }
               reversedDmgOverride =
@@ -2094,7 +2107,7 @@ export default function App() {
                 }));
                 setIsResolvingFatalDamage(false);
                 setPhase('GAME_OVER');
-              }, fastMode ? 550 : 900);
+              }, isTurboMode ? 260 : fastMode ? 550 : 900);
             } else {
               const wipeSuffix =
                 sixSixSixWipeAmount > 0
@@ -2148,7 +2161,7 @@ export default function App() {
         }
 
         // Strict 1-second rhythmic beat per pattern hit (4/4 bar max 4 showcase beats -> full highlight)
-        const stepMs = fastMode ? 320 : 1000;
+        const stepMs = isTurboMode ? 80 : fastMode ? 320 : 1000;
         const maxSteps = Math.min(result.matches.length, 4);
         if (maxSteps > 0) {
           setHighlightedMatchIndex(0);
@@ -2185,7 +2198,7 @@ export default function App() {
             showToast(beastToast);
           }
           finalizeRoundEnd(false);
-        }, maxSteps * stepMs + 140);
+        }, maxSteps * stepMs + (isTurboMode ? 40 : 140));
       };
 
       const runPostBeastDeityStepsAndScoring = (startingGrid: SymbolId[][]) => {
@@ -2195,8 +2208,8 @@ export default function App() {
           let cursorMs = 0;
           postBeastDeitySteps.forEach((step, k) => {
             const stepStartMs = cursorMs;
-            const stepChargeMs = fastMode ? 95 : 180;
-            const stepBeatMs = fastMode ? 420 : 1000;
+            const stepChargeMs = isTurboMode ? 30 : fastMode ? 95 : 180;
+            const stepBeatMs = isTurboMode ? 95 : fastMode ? 420 : 1000;
             cursorMs += stepBeatMs;
 
             const runPreGlow = () => {
@@ -2374,8 +2387,8 @@ export default function App() {
           return;
         }
 
-        const chargeMs = fastMode ? 360 : 640;
-        const resolveMs = fastMode ? 480 : 920;
+        const chargeMs = isTurboMode ? 85 : fastMode ? 360 : 640;
+        const resolveMs = isTurboMode ? 115 : fastMode ? 480 : 920;
         const stepTotalMs = chargeMs + resolveMs;
         let workingGrid = boardBeforeBeast.map((rowArr) => [...rowArr]);
 
@@ -2444,7 +2457,9 @@ export default function App() {
             symbolId: beastEv.eatenSymbols?.[i] ?? boardBeforeBeast[cell.row][cell.col],
             accentHex: beastEv.accentHex,
           }));
-          const timings = getBeastEatTimings(flightItems.length, fastMode);
+          const timings = isTurboMode
+            ? { biteDelayMs: 30, arrivalMs: 95, totalPhaseMs: 140 }
+            : getBeastEatTimings(flightItems.length, fastMode);
 
           setGrid(boardBeforeBeast);
           setSpinFxStage('beast_eating');
@@ -2493,8 +2508,8 @@ export default function App() {
 
       // Phase 0: Xúc Xắc Tận Thế tung & chuyển hóa ô TRƯỚC KHI Thần Thú ăn và dùng chiêu
       if (doomsdayLeadStep) {
-        const diceChargeMs = fastMode ? 400 : 680;
-        const diceBeatMs = fastMode ? 960 : 1780;
+        const diceChargeMs = isTurboMode ? 90 : fastMode ? 400 : 680;
+        const diceBeatMs = isTurboMode ? 190 : fastMode ? 960 : 1780;
 
         setGrid(preGrid);
         setActivePreEffectIndex(doomsdayLeadStep.index);
@@ -2529,6 +2544,7 @@ export default function App() {
     drySpinStreak,
     roundBuffs.nextSpinLuckBonus,
     fastMode,
+    isTurboMode,
     scheduleTimer,
     deadlineConfig.debt,
     deadline,
@@ -2629,10 +2645,10 @@ export default function App() {
           roundLuckAdd += 45;
           break;
         case 'coiled_spring':
-          dryStreakAdd += 3;
+          dryStreakAdd += 2;
           break;
         case 'eclipse_sniper':
-          dryStreakAdd += 6;
+          dryStreakAdd += 3;
           break;
         case 'gilded_censer':
           tributePointsAdd += 25;
@@ -2783,6 +2799,34 @@ export default function App() {
     gainShield,
     showToast,
     recordCareerStats,
+  ]);
+
+  // Universal 6-6-6 Tactical Counterplay: ẤN TRỪ TÀ (6 Tickets, Deadline >= 10, blocks 100% of Số 6 for current round)
+  const handleBuyEmergencySixWard = useCallback(() => {
+    const WARD_COST = 6;
+    if (isSpinBusy || !roundInProgress || deadline < 10) return;
+    if (roundBuffs.blockAllSixesThisRound || contrabandWeapons.silverBulletsActive) {
+      showToast('Hiệp này đã có Lá Chắn chặn 100% Số 6 rồi.');
+      return;
+    }
+    if (tickets < WARD_COST) {
+      showToast(`Cần ${WARD_COST} Ticket để kích hoạt Ấn Trừ Tà trong hiệp này.`);
+      return;
+    }
+    setTickets((t) => t - WARD_COST);
+    setRoundBuffs((prev) => ({ ...prev, blockAllSixesThisRound: true }));
+    audioEngine.playBuy();
+    showToast(
+      `Ấn Trừ Tà (-${WARD_COST}T): Chặn 100% ô Số 6 & lời nguyền 6-6-6 trong suốt hiệp này!`
+    );
+  }, [
+    isSpinBusy,
+    roundInProgress,
+    deadline,
+    roundBuffs.blockAllSixesThisRound,
+    contrabandWeapons.silverBulletsActive,
+    tickets,
+    showToast,
   ]);
 
   // Pay Debt (Requires >= 1 round played; applies Vault Carryover Cap, Tribute Streak & Contraband bounties)
@@ -3465,21 +3509,76 @@ export default function App() {
     audioEngine.playBuy();
   }, [isSpinBusy, coins, rerollCost, level, ownedCharms, recordCareerStats]);
 
+  const handleBuyXpBulk = useCallback(
+    (maxClicks: number) => {
+      if (isSpinBusy || level >= MAX_LEVEL || maxClicks <= 0) return;
+      let curLv = level;
+      let curXp = xp;
+      let remCoins = coins;
+      let clicksDone = 0;
+      let leveledUp = false;
+
+      for (let i = 0; i < maxClicks && curLv < MAX_LEVEL; i++) {
+        const cfg = getLevelConfig(curLv);
+        const clickCost = Math.max(
+          1,
+          Math.round(cfg.xpBuyCost * (1 - stats.xpCostDiscount))
+        );
+        if (remCoins < clickCost) break;
+        remCoins -= clickCost;
+        curXp += 4;
+        clicksDone += 1;
+
+        while (curLv < MAX_LEVEL) {
+          const need = getLevelConfig(curLv).xpToNext;
+          if (curXp >= need) {
+            curXp -= need;
+            curLv += 1;
+            leveledUp = true;
+          } else {
+            break;
+          }
+        }
+        if (curLv >= MAX_LEVEL) curXp = 0;
+      }
+
+      if (clicksDone === 0) return;
+
+      setCoins(remCoins);
+      setLevel(curLv);
+      setXp(curXp);
+      recordCareerStats((s) => ({
+        ...s,
+        totalXpBuys: s.totalXpBuys + clicksDone,
+      }));
+
+      if (leveledUp) {
+        audioEngine.playLevelUp();
+        showToast(
+          level < 8 && curLv >= 8
+            ? 'Đạt Cấp 8 · Mở khóa Bùa Huyền Thoại!'
+            : level < 5 && curLv >= 5
+              ? 'Đạt Cấp 5 · Mở khóa Bùa Sử Thi!'
+              : level < 2 && curLv >= 2
+                ? 'Đạt Cấp 2 · Mở khóa Bùa Rất Hiếm!'
+                : `Đạt Cấp ${curLv}/${MAX_LEVEL} · Thêm ô Bùa & tăng tỉ lệ Bùa hiếm.`
+        );
+      } else {
+        audioEngine.playBuy();
+      }
+    },
+    [isSpinBusy, level, xp, coins, stats.xpCostDiscount, recordCareerStats, showToast]
+  );
+
   const handleBuyXp = useCallback(() => {
+    handleBuyXpBulk(1);
+  }, [handleBuyXpBulk]);
+
+  const handleBuyXpToNextLevel = useCallback(() => {
     if (isSpinBusy || level >= MAX_LEVEL) return;
-    const cost = Math.max(
-      1,
-      Math.round(levelCfg.xpBuyCost * (1 - stats.xpCostDiscount))
-    );
-    if (coins < cost) return;
-    setCoins((c) => c - cost);
-    addXpWithLevelUp(4);
-    recordCareerStats((s) => ({
-      ...s,
-      totalXpBuys: s.totalXpBuys + 1,
-    }));
-    audioEngine.playBuy();
-  }, [isSpinBusy, level, levelCfg.xpBuyCost, stats.xpCostDiscount, coins, addXpWithLevelUp, recordCareerStats]);
+    const clicksNeeded = Math.max(1, Math.ceil((levelCfg.xpToNext - xp) / 4));
+    handleBuyXpBulk(clicksNeeded);
+  }, [isSpinBusy, level, levelCfg.xpToNext, xp, handleBuyXpBulk]);
 
   // Tribute (Hòm Phúc Lộc) All-In Cashout — consumes ALL points into highest unlocked chest & resets Hold Streak
   const handleCashoutTribute = useCallback(() => {
@@ -4239,7 +4338,18 @@ export default function App() {
   const handleOpenTraitsCodex = useCallback(() => setEncyclopediaTab('traits'), []);
   const handleOpenDeitiesCodex = useCallback(() => setEncyclopediaTab('deities'), []);
   const handleOpenPatternsCodex = useCallback(() => setEncyclopediaTab('patterns'), []);
-  const handleToggleFastMode = useCallback(() => setFastMode((f) => !f), []);
+  const handleToggleFastMode = useCallback(() => {
+    setSpinSpeed((cur) => {
+      const next: 'normal' | 'fast' | 'turbo' =
+        cur === 'normal' ? 'fast' : cur === 'fast' ? 'turbo' : 'normal';
+      try {
+        window.localStorage.setItem('clover_spin_speed_v1', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const handleToggleLockShop = useCallback(() => setShopLocked((l) => !l), []);
 
   // Keyboard shortcuts
@@ -5209,6 +5319,8 @@ export default function App() {
             blessedSymbol={blessedSymbol}
             onSelectBlessedSymbol={handleSelectBlessedSymbol}
             onBuyXp={handleBuyXp}
+            onBuyXpBulk={handleBuyXpBulk}
+            onBuyXpToNextLevel={handleBuyXpToNextLevel}
             onOpenTribute={handleOpenTribute}
             onOpenBlackMarket={handleOpenBlackMarket}
             onOpenTraitsCodex={handleOpenTraitsCodex}
@@ -5251,6 +5363,7 @@ export default function App() {
             spinsLeft={spinsLeft}
             roundInProgress={roundInProgress}
             fastMode={fastMode}
+            spinSpeed={spinSpeed}
             onToggleFastMode={handleToggleFastMode}
             onStartRound={handleStartRound}
             onSpin={handleSpin}
@@ -5265,7 +5378,11 @@ export default function App() {
             activeBoss={activeBoss}
             currentRound={currentRoundNumber}
             drySpinStreak={drySpinStreak}
-            sixShieldActive={roundBuffs.blockAllSixesThisRound}
+            sixShieldActive={
+              roundBuffs.blockAllSixesThisRound || contrabandWeapons.silverBulletsActive
+            }
+            tickets={tickets}
+            onBuyEmergencySixWard={handleBuyEmergencySixWard}
             onOpenPatterns={handleOpenPatternsCodex}
             recentToast={recentToast}
             recentToastSeq={recentToastSeq}

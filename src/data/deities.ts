@@ -212,7 +212,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt trượt nổ',
     powerName: 'Trảm Ảnh Xuyên Màn Đêm',
     powerSummary:
-      '+2 mốc Phục Kích. Nhân ×1.35 toàn bộ sức nổ Phục Kích, giữ lại tối thiểu 65% chuỗi sau khi nổ, và khi chuỗi từ 3 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Ký hiệu Quý giống nhau.',
+      '+2 mốc Phục Kích. Nhân ×1.15 toàn bộ sức nổ Phục Kích, giữ lại tối thiểu 50% chuỗi sau khi nổ, và khi chuỗi từ 3 trở lên sẽ biến 3 ô giữa Hàng 2 thành 1 Ký hiệu Quý giống nhau.',
     animationStyle: 'nyx_slash',
   },
   harmony: {
@@ -365,7 +365,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lần đảo 6-6-6',
     powerName: 'Ngai Vàng Lửa Ngục',
     powerSummary:
-      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +115% tiền hiệp (trần 30% Mục tiêu nợ, giảm dần nếu lặp trong Hiệp) kèm +1 Ticket, và nhân ×1.16 thưởng mọi lượt có xuất hiện Số 6.',
+      '+2 mốc Chúa Tể Lục Ấn. Cộng +3% tỉ lệ Số 6, mỗi lần đảo ngược 6-6-6 thưởng +115% tiền hiệp (trần 16% Mục tiêu nợ, giảm dần nếu lặp trong Hiệp) kèm +1 Ticket, và nhân ×1.16 thưởng mọi lượt có xuất hiện Số 6.',
     animationStyle: 'lucifer_inferno',
   },
   sovereign: {

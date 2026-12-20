@@ -686,15 +686,15 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (clockworkTier === 0) {
     bonusSpinsPerRound += 1; redButtonBonusCharges += 1; symbolMult += 0.46; patternMult += 0.36;
   } else if (clockworkTier === 1) {
-    bonusSpinsPerRound += 2; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.13; symbolMult += 2.86; patternMult += 2.29; luck += 13;
+    bonusSpinsPerRound += 2; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.16; symbolMult += 3.20; patternMult += 2.56; luck += 14;
   } else if (clockworkTier === 2) {
-    bonusSpinsPerRound += 3; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.21; symbolMult += 9.36; patternMult += 7.49; luck += 26; traitFinalBonus += 1.11;
+    bonusSpinsPerRound += 3; redButtonBonusCharges += 2; clockworkRedButtonBonus = 0.28; symbolMult += 11.5; patternMult += 9.20; luck += 28; traitFinalBonus += 1.60;
   } else if (clockworkTier === 3) {
-    bonusSpinsPerRound += 4; redButtonBonusCharges += 3; clockworkRedButtonBonus = 0.29; symbolMult += 20.15; patternMult += 16.12; luck += 44; traitFinalBonus += 2.47;
+    bonusSpinsPerRound += 4; redButtonBonusCharges += 3; clockworkRedButtonBonus = 0.40; symbolMult += 26.0; patternMult += 20.8; luck += 46; traitFinalBonus += 3.80;
   } else if (clockworkTier === 4) {
-    bonusSpinsPerRound += 6; redButtonBonusCharges += 4; clockworkRedButtonBonus = 0.39; symbolMult += 36.40; patternMult += 29.12; luck += 65; traitFinalBonus += 4.42;
+    bonusSpinsPerRound += 6; redButtonBonusCharges += 4; clockworkRedButtonBonus = 0.55; symbolMult += 48.0; patternMult += 38.4; luck += 68; traitFinalBonus += 7.20;
   } else if (clockworkTier >= 5) {
-    bonusSpinsPerRound += 8; redButtonBonusCharges += 5; clockworkRedButtonBonus = 0.52; symbolMult += 70.2; patternMult += 55.9; luck += 91; traitFinalBonus += 8.84;
+    bonusSpinsPerRound += 8; redButtonBonusCharges += 5; clockworkRedButtonBonus = 0.65; symbolMult += 82.0; patternMult += 65.6; luck += 90; traitFinalBonus += 11.5;
   }
   if (clockworkRedButtonBonus > 0 && roundBuffs.redButtonActivationsThisRound > 0) {
     clockworkActiveRedButtonMult =
@@ -705,14 +705,14 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const tycoonTier = getTraitTier('tycoon');
   if (tycoonTier === 0) {
     endOfRoundInterestRate += 0.025;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 400, Math.round(deadlineDebt * 0.025));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 400, Math.round(deadlineDebt * 0.02));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.20);
     rerollDiscount += 0.06;
     symbolMult += 0.70;
     patternMult += 0.56;
   } else if (tycoonTier === 1) {
     endOfRoundInterestRate += 0.045;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 1400, Math.round(deadlineDebt * 0.045));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 1400, Math.round(deadlineDebt * 0.032));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.26);
     xpCostDiscount += 0.12;
     rerollDiscount += 0.12;
@@ -722,7 +722,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     luck += 12;
   } else if (tycoonTier === 2) {
     endOfRoundInterestRate += 0.07;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 5000, Math.round(deadlineDebt * 0.07));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 5000, Math.round(deadlineDebt * 0.045));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.36);
     xpCostDiscount += 0.18;
     rerollDiscount += 0.18;
@@ -736,7 +736,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     traitFinalBonus += 1.2;
   } else if (tycoonTier === 3) {
     endOfRoundInterestRate += 0.10;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 16000, Math.round(deadlineDebt * 0.10));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 16000, Math.round(deadlineDebt * 0.06));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.46);
     xpCostDiscount += 0.24;
     rerollDiscount += 0.24;
@@ -750,7 +750,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     traitFinalBonus += 2.6;
   } else if (tycoonTier === 4) {
     endOfRoundInterestRate += 0.13;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 48000, Math.round(deadlineDebt * 0.13));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 48000, Math.round(deadlineDebt * 0.075));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.48);
     xpCostDiscount += 0.30;
     rerollDiscount += 0.30;
@@ -764,7 +764,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     traitFinalBonus += 4.2;
   } else if (tycoonTier >= 5) {
     endOfRoundInterestRate += 0.16;
-    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 120000, Math.round(deadlineDebt * 0.16));
+    endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 120000, Math.round(deadlineDebt * 0.09));
     vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.50);
     xpCostDiscount += 0.35;
     rerollDiscount += 0.35;
@@ -916,24 +916,24 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
-    ambushLuckPerDry += 34;
-    ambushBurstPerDry += 2.90;
-    ambushDryFreeSpinChance += 0.45;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.60);
-    symbolMult += 32.0;
-    patternMult += 25.6;
-    traitFinalBonus += 4.8;
+    ambushLuckPerDry += 30;
+    ambushBurstPerDry += 1.75;
+    ambushDryFreeSpinChance += 0.42;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.40);
+    symbolMult += 22.0;
+    patternMult += 17.6;
+    traitFinalBonus += 3.0;
   } else if (ambushTier >= 4) {
     ambushSuppressHorS = true;
     ambushCanSuppressDiag = true;
     ambushSuppressDiag = ambushSuppressDiagToggle;
-    ambushLuckPerDry += 50;
-    ambushBurstPerDry += 4.80;
-    ambushDryFreeSpinChance += 0.55;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.75);
-    symbolMult += 76.0;
-    patternMult += 60.8;
-    traitFinalBonus += 11.8;
+    ambushLuckPerDry += 40;
+    ambushBurstPerDry += 2.20;
+    ambushDryFreeSpinChance += 0.48;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.45);
+    symbolMult += 42.0;
+    patternMult += 33.6;
+    traitFinalBonus += 5.8;
   }
 
   const harmonyTier = getTraitTier('harmony');
@@ -1052,11 +1052,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   } else if (blessedTierIdx === 4) {
     blessedTier = 5; symbolWeights[blessedSymbol] += 10; symbolValues[blessedSymbol] += 6; symbolMult += 14.5; patternMult += 11.6; luck += 30; traitFinalBonus += 2.0;
   } else if (blessedTierIdx === 5) {
-    blessedTier = 6; symbolWeights[blessedSymbol] += 12; symbolValues[blessedSymbol] += 9; symbolMult += 25.0; patternMult += 20.0; luck += 44; traitFinalBonus += 3.2;
+    blessedTier = 6; symbolWeights[blessedSymbol] += 11; symbolValues[blessedSymbol] += 7; symbolMult += 19.5; patternMult += 15.6; luck += 36; traitFinalBonus += 2.45;
   } else if (blessedTierIdx === 6) {
-    blessedTier = 7; symbolWeights[blessedSymbol] += 14; symbolValues[blessedSymbol] += 9; symbolMult += 33.0; patternMult += 26.4; luck += 54; traitFinalBonus += 3.8;
+    blessedTier = 7; symbolWeights[blessedSymbol] += 12; symbolValues[blessedSymbol] += 8; symbolMult += 25.5; patternMult += 20.4; luck += 44; traitFinalBonus += 3.0;
   } else if (blessedTierIdx === 7) {
-    blessedTier = 8; symbolWeights[blessedSymbol] += 16; symbolValues[blessedSymbol] += 10; symbolMult += 44.0; patternMult += 35.2; luck += 65; traitFinalBonus += 4.8;
+    blessedTier = 8; symbolWeights[blessedSymbol] += 14; symbolValues[blessedSymbol] += 9; symbolMult += 33.0; patternMult += 26.4; luck += 52; traitFinalBonus += 3.7;
   } else if (blessedTierIdx >= 8) {
     blessedTier = 9; symbolWeights[blessedSymbol] += 18; symbolValues[blessedSymbol] += 12; symbolMult += 58.0; patternMult += 46.4; luck += 75; traitFinalBonus += 6.4;
   }
@@ -1114,10 +1114,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       traitFinalBonus += 1.12;
     } else if (bloodfuryTierIdx === 3) {
       maxHp += 20;
-      traitFinalBonus += 3.80;
+      traitFinalBonus += 3.00;
     } else if (bloodfuryTierIdx >= 4) {
       maxHp += 20;
-      traitFinalBonus += 10.2;
+      traitFinalBonus += 7.4;
     }
   }
 
@@ -1176,10 +1176,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     reverse666 = true;
     full666DamageImmunity = true;
     if (deadline >= 10) sixChancePercent += 5.0;
-    symbolMult += 104.0;
-    patternMult += 83.2;
-    luck += 90;
-    traitFinalBonus += 14.4;
+    symbolMult += 72.0;
+    patternMult += 57.6;
+    luck += 68;
+    traitFinalBonus += 9.6;
   }
 
   const sovereignTier = getTraitTier('sovereign');
@@ -2016,7 +2016,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'gold_vault_monopoly':
         vaultCarryoverRatio += 0.14;
         endOfRoundInterestRate += 0.06;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 8000, Math.round(deadlineDebt * 0.06));
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 8000, Math.round(deadlineDebt * 0.04));
         symbolMult += 1.00;
         break;
       case 'gold_chaos_dice_forge':
@@ -2069,7 +2069,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'prismatic_eternal_treasury':
         vaultCarryoverRatio += 0.20;
         endOfRoundInterestRate += 0.12;
-        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 60000, Math.round(deadlineDebt * 0.10));
+        endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 60000, Math.round(deadlineDebt * 0.065));
         rerollDiscount += 0.30;
         symbolMult += 3.60;
         break;
@@ -2302,8 +2302,8 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     externalFinalMult *= 1 + Math.min(13, augmentIds.length) * 0.025;
   }
   if (unlockedDeitySet.has('ambush')) {
-    ambushBurstPerDry *= 1.35;
-    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.65);
+    ambushBurstPerDry *= 1.15;
+    ambushKeepStreakRatio = Math.max(ambushKeepStreakRatio, 0.50);
   }
   if (unlockedDeitySet.has('harmony') && activeTraitCount > 0) {
     externalFinalMult *= 1 + Math.min(9, activeTraitCount) * 0.025;
@@ -2421,15 +2421,15 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     luck += bfTraitStacks * 4.9;
     if (hpRatio <= 0.4) externalFinalMult *= 1.08;
   } else if (bloodfuryTierIdx === 3) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 4.20;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 3.36;
-    luck += bfTraitStacks * 8.8;
-    if (hpRatio <= 0.4) externalFinalMult *= 1.24;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 3.40;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 2.72;
+    luck += bfTraitStacks * 8.4;
+    if (hpRatio <= 0.4) externalFinalMult *= 1.16;
   } else if (bloodfuryTierIdx >= 4) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 7.60;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 6.08;
-    luck += bfTraitStacks * 13.0;
-    if (hpRatio <= 0.4) externalFinalMult *= 1.38;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 6.00;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 4.80;
+    luck += bfTraitStacks * 12.0;
+    if (hpRatio <= 0.4) externalFinalMult *= 1.24;
   }
   bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfTraitStacks;
   bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfTraitStacks;
@@ -3304,7 +3304,7 @@ export function evaluateSpin(
       eligibleIndices[j] = tmp;
     }
 
-    const toConvert = Math.min(convertBudget, eligibleIndices.length);
+    const toConvert = Math.min(9, convertBudget, eligibleIndices.length);
     const converted: PatternCoord[] = [];
     for (let i = 0; i < toConvert; i++) {
       const cellIdx = eligibleIndices[i];
@@ -4123,9 +4123,10 @@ export function evaluateSpin(
     }
   }
 
+  const cappedAmbushDryStreak = Math.min(8, drySpinStreak);
   const ambushBurstMultiplier =
-    drySpinStreak > 0 && stats.ambushBurstPerDry > 0
-      ? Math.round((1 + drySpinStreak * stats.ambushBurstPerDry) * 100) / 100
+    cappedAmbushDryStreak > 0 && stats.ambushBurstPerDry > 0
+      ? Math.round((1 + cappedAmbushDryStreak * stats.ambushBurstPerDry) * 100) / 100
       : 1;
 
   let fortuneRoll: number | undefined;

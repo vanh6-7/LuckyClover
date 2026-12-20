@@ -43,6 +43,8 @@ interface LeftRailProps {
   blessedSymbol: CoreSymbolId;
   onSelectBlessedSymbol: (sym: CoreSymbolId) => void;
   onBuyXp: () => void;
+  onBuyXpBulk?: (clicks: number) => void;
+  onBuyXpToNextLevel?: () => void;
   onOpenTribute: () => void;
   onOpenBlackMarket: () => void;
   onOpenTraitsCodex: () => void;
@@ -86,6 +88,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   blessedSymbol,
   onSelectBlessedSymbol,
   onBuyXp,
+  onBuyXpBulk,
+  onBuyXpToNextLevel,
   onOpenTribute,
   onOpenBlackMarket,
   onOpenTraitsCodex,
@@ -115,6 +119,29 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
     Math.round(levelCfg.xpBuyCost * (1 - stats.xpCostDiscount)),
   );
   const canBuyXp = !isMaxLevel && !disabled && coins >= effectiveXpCost;
+  const clicksToNextLevel = isMaxLevel
+    ? 0
+    : Math.max(1, Math.ceil((levelCfg.xpToNext - xp) / 4));
+  const costToNextLevel = clicksToNextLevel * effectiveXpCost;
+  const cost5Clicks = useMemo(() => {
+    if (isMaxLevel) return 0;
+    let total = 0;
+    let simLv = level;
+    let simXp = xp;
+    for (let i = 0; i < 5 && simLv < MAX_LEVEL; i++) {
+      const cfg = getLevelConfig(simLv);
+      total += Math.max(1, Math.round(cfg.xpBuyCost * (1 - stats.xpCostDiscount)));
+      simXp += 4;
+      while (simLv < MAX_LEVEL && simXp >= getLevelConfig(simLv).xpToNext) {
+        simXp -= getLevelConfig(simLv).xpToNext;
+        simLv += 1;
+      }
+    }
+    return total;
+  }, [isMaxLevel, level, xp, stats.xpCostDiscount]);
+  const canBuy5Xp = !isMaxLevel && !disabled && coins >= cost5Clicks && cost5Clicks > 0;
+  const canBuyLevelUp =
+    !isMaxLevel && !disabled && clicksToNextLevel > 1 && coins >= costToNextLevel;
   const xpPercent = isMaxLevel
     ? 100
     : Math.min(100, Math.round((xp / levelCfg.xpToNext) * 100));
@@ -302,6 +329,47 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
               }}
             />
           </div>
+
+          {!isMaxLevel && clicksToNextLevel > 1 && (onBuyXpBulk || onBuyXpToNextLevel) && (
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {onBuyXpBulk && (
+                <button
+                  type="button"
+                  onClick={() => onBuyXpBulk(5)}
+                  disabled={!canBuy5Xp}
+                  title="Mua nhanh 5 lần (+20 XP)"
+                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap ${
+                    canBuy5Xp
+                      ? 'border-cyan-400/45 bg-cyan-950/45 text-cyan-100 hover:border-cyan-300 hover:bg-cyan-900/50 active:scale-[0.98] cursor-pointer'
+                      : 'border-slate-800 bg-[#0B111C] text-slate-500 cursor-not-allowed'
+                  }`}
+                >
+                  <span>×5 (+20 XP)</span>
+                  <span className="font-mono-num text-amber-300/90">
+                    {formatMoney(cost5Clicks)} Φ
+                  </span>
+                </button>
+              )}
+              {onBuyXpToNextLevel && (
+                <button
+                  type="button"
+                  onClick={onBuyXpToNextLevel}
+                  disabled={!canBuyLevelUp}
+                  title={`Mua đủ ${clicksToNextLevel} lần để lên thẳng Cấp ${level + 1}`}
+                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-all whitespace-nowrap ${
+                    canBuyLevelUp
+                      ? 'border-amber-400/55 bg-amber-950/45 text-amber-100 hover:border-amber-300 hover:bg-amber-900/50 active:scale-[0.98] cursor-pointer'
+                      : 'border-slate-800 bg-[#0B111C] text-slate-500 cursor-not-allowed'
+                  }`}
+                >
+                  <span>Lên Cấp {level + 1}</span>
+                  <span className="font-mono-num text-amber-300/90">
+                    {formatMoney(costToNextLevel)} Φ
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-[#060A11] border border-white/10">
             {RARITY_ORDER.map((r) => {
