@@ -30,6 +30,7 @@ import {
   Trash2,
   Clock,
   History,
+  Home,
 } from 'lucide-react';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
@@ -246,6 +247,7 @@ interface EndGameModalProps {
   isNewDeadlineRecord?: boolean;
   isNewSpinRecord?: boolean;
   onOpenHistory?: () => void;
+  onExitToTitle?: () => void;
   onRestart: () => void;
 }
 
@@ -275,6 +277,7 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   isNewDeadlineRecord = false,
   isNewSpinRecord = false,
   onOpenHistory,
+  onExitToTitle,
   onRestart,
 }) => {
   const hitRate = totalSpins > 0 ? Math.round((winningSpins / totalSpins) * 100) : 0;
@@ -543,6 +546,16 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
         </div>
 
         <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+          {onExitToTitle && (
+            <button
+              type="button"
+              onClick={onExitToTitle}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600/80 bg-[#0A1320] px-5 py-3 text-sm font-display font-bold text-slate-200 hover:border-amber-300/70 hover:bg-[#141D2E] hover:text-amber-100 cursor-pointer whitespace-nowrap"
+            >
+              <Home className="h-4 w-4 text-amber-300" />
+              <span>Về Màn Hình Chính</span>
+            </button>
+          )}
           {onOpenHistory && (
             <button
               type="button"

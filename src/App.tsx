@@ -153,6 +153,7 @@ import {
   Trophy,
   Trash2,
   History,
+  Home,
 } from 'lucide-react';
 
 const BEST_RUN_STORAGE_KEY = 'ham_co_bon_la_best_run_v2';
@@ -4727,6 +4728,128 @@ export default function App() {
     augmentIds,
   ]);
 
+  const buildCurrentRunSnapshot = useCallback(
+    (snapshotPhase: 'PLAYING' | 'BOSS_INTRO' | 'AUGMENT_PICK'): SavedRunSnapshot => ({
+      version: 1,
+      savedAt: Date.now(),
+      phase: snapshotPhase,
+      coins,
+      tickets,
+      hp,
+      shield,
+      level,
+      xp,
+      deadline,
+      bossesDefeatedCount,
+      roundsUsed,
+      roundInProgress,
+      spinsLeft,
+      roundEarnedCoins,
+      grid,
+      lockedCells,
+      ownedCharms,
+      shopSlots,
+      shopLocked,
+      rerollsThisDeadline,
+      augmentIds,
+      augmentChoices,
+      augmentRerolled,
+      pendingNextDeadline,
+      roundBuffs,
+      redButtonUsedThisRound,
+      emergencyCreditUses,
+      lastDeadlineWasEarly,
+      drySpinStreak,
+      sixSeenTotal,
+      sixBlockedTotal,
+      sixSixSixCount,
+      totalSpins,
+      highestSingleSpin,
+      jackpotsHit,
+      tributePoints,
+      tributeStreak,
+      tributeBonusSymMult,
+      tributeBonusPatMult,
+      tributeBonusSlots,
+      tributeClaimedThisDeadline,
+      blackCoins,
+      blackMarketBuffs,
+      contrabandWeapons,
+      blessedSymbol,
+      deityProgress,
+      unlockedDeities,
+      featuredDeity,
+      pinnedDeityId,
+      ambushSuppressDiagToggle,
+      beastState,
+      frozenCells,
+      runStartedAt: runStartedAtRef.current,
+      runCoinsEarned: runCoinsEarnedRef.current,
+      runWinningSpins: runWinningSpinsRef.current,
+      runDrySpins: runDrySpinsRef.current,
+      runTributeCashouts: runTributeCashoutsRef.current,
+      runBlackCoinsSpent: runBlackCoinsSpentRef.current,
+      runTookHpDamage: runTookHpDamageRef.current,
+      runHadUnpaidDebt: runHadUnpaidDebtRef.current,
+      runConsecutiveUnpaid: runConsecutiveUnpaidRef.current,
+      deadlineSpinsUsed: deadlineSpinsUsedRef.current,
+      deadlineCoinsEarned: deadlineCoinsEarnedRef.current,
+      deadlineStats: deadlineStatsRef.current,
+    }),
+    [
+      coins,
+      tickets,
+      hp,
+      shield,
+      level,
+      xp,
+      deadline,
+      bossesDefeatedCount,
+      roundsUsed,
+      roundInProgress,
+      spinsLeft,
+      roundEarnedCoins,
+      grid,
+      lockedCells,
+      ownedCharms,
+      shopSlots,
+      shopLocked,
+      rerollsThisDeadline,
+      augmentIds,
+      augmentChoices,
+      augmentRerolled,
+      pendingNextDeadline,
+      roundBuffs,
+      redButtonUsedThisRound,
+      emergencyCreditUses,
+      lastDeadlineWasEarly,
+      drySpinStreak,
+      sixSeenTotal,
+      sixBlockedTotal,
+      sixSixSixCount,
+      totalSpins,
+      highestSingleSpin,
+      jackpotsHit,
+      tributePoints,
+      tributeStreak,
+      tributeBonusSymMult,
+      tributeBonusPatMult,
+      tributeBonusSlots,
+      tributeClaimedThisDeadline,
+      blackCoins,
+      blackMarketBuffs,
+      contrabandWeapons,
+      blessedSymbol,
+      deityProgress,
+      unlockedDeities,
+      featuredDeity,
+      pinnedDeityId,
+      ambushSuppressDiagToggle,
+      beastState,
+      frozenCells,
+    ]
+  );
+
   // Debounced mid-run auto-save during safe phases
   useEffect(() => {
     if (
@@ -4737,131 +4860,44 @@ export default function App() {
       return;
     }
     const timer = window.setTimeout(() => {
-      const snap: SavedRunSnapshot = {
-        version: 1,
-        savedAt: Date.now(),
-        phase,
-        coins,
-        tickets,
-        hp,
-        shield,
-        level,
-        xp,
-        deadline,
-        bossesDefeatedCount,
-        roundsUsed,
-        roundInProgress,
-        spinsLeft,
-        roundEarnedCoins,
-        grid,
-        lockedCells,
-        ownedCharms,
-        shopSlots,
-        shopLocked,
-        rerollsThisDeadline,
-        augmentIds,
-        augmentChoices,
-        augmentRerolled,
-        pendingNextDeadline,
-        roundBuffs,
-        redButtonUsedThisRound,
-        emergencyCreditUses,
-        lastDeadlineWasEarly,
-        drySpinStreak,
-        sixSeenTotal,
-        sixBlockedTotal,
-        sixSixSixCount,
-        totalSpins,
-        highestSingleSpin,
-        jackpotsHit,
-        tributePoints,
-        tributeStreak,
-        tributeBonusSymMult,
-        tributeBonusPatMult,
-        tributeBonusSlots,
-        tributeClaimedThisDeadline,
-        blackCoins,
-        blackMarketBuffs,
-        contrabandWeapons,
-        blessedSymbol,
-        deityProgress,
-        unlockedDeities,
-        featuredDeity,
-        pinnedDeityId,
-        ambushSuppressDiagToggle,
-        beastState,
-        frozenCells,
-        runStartedAt: runStartedAtRef.current,
-        runCoinsEarned: runCoinsEarnedRef.current,
-        runWinningSpins: runWinningSpinsRef.current,
-        runDrySpins: runDrySpinsRef.current,
-        runTributeCashouts: runTributeCashoutsRef.current,
-        runBlackCoinsSpent: runBlackCoinsSpentRef.current,
-        runTookHpDamage: runTookHpDamageRef.current,
-        runHadUnpaidDebt: runHadUnpaidDebtRef.current,
-        runConsecutiveUnpaid: runConsecutiveUnpaidRef.current,
-        deadlineSpinsUsed: deadlineSpinsUsedRef.current,
-        deadlineCoinsEarned: deadlineCoinsEarnedRef.current,
-        deadlineStats: deadlineStatsRef.current,
-      };
+      const snap = buildCurrentRunSnapshot(phase);
       saveActiveRun(snap);
       setSavedRun(snap);
     }, 350);
     return () => window.clearTimeout(timer);
+  }, [phase, isSpinBusy, isResolvingFatalDamage, buildCurrentRunSnapshot]);
+
+  const handleExitToTitle = useCallback(() => {
+    if (
+      (phase === 'PLAYING' || phase === 'BOSS_INTRO' || phase === 'AUGMENT_PICK') &&
+      !isSpinBusy &&
+      !isResolvingFatalDamage
+    ) {
+      const snap = buildCurrentRunSnapshot(phase);
+      saveActiveRun(snap);
+      setSavedRun(snap);
+    }
+    clearAllTimers();
+    clearTraitEffects();
+    setEncyclopediaTab(null);
+    setShowAchievements(false);
+    setShowRunHistory(false);
+    setShowTributeModal(false);
+    setShowBlackMarket(false);
+    setShowTrueVictory(false);
+    setShowResetConfirm(false);
+    setShowSixUnlockNotice(false);
+    setPendingDragonEvolution(false);
+    setRecentToast(null);
+    setPhase('TITLE_MENU');
+    audioEngine.playBuy();
   }, [
     phase,
     isSpinBusy,
     isResolvingFatalDamage,
-    coins,
-    tickets,
-    hp,
-    shield,
-    level,
-    xp,
-    deadline,
-    bossesDefeatedCount,
-    roundsUsed,
-    roundInProgress,
-    spinsLeft,
-    roundEarnedCoins,
-    grid,
-    lockedCells,
-    ownedCharms,
-    shopSlots,
-    shopLocked,
-    rerollsThisDeadline,
-    augmentIds,
-    augmentChoices,
-    augmentRerolled,
-    pendingNextDeadline,
-    roundBuffs,
-    redButtonUsedThisRound,
-    emergencyCreditUses,
-    lastDeadlineWasEarly,
-    drySpinStreak,
-    sixSeenTotal,
-    sixBlockedTotal,
-    sixSixSixCount,
-    totalSpins,
-    highestSingleSpin,
-    jackpotsHit,
-    tributePoints,
-    tributeStreak,
-    tributeBonusSymMult,
-    tributeBonusPatMult,
-    tributeBonusSlots,
-    tributeClaimedThisDeadline,
-    blackCoins,
-    blackMarketBuffs,
-    contrabandWeapons,
-    blessedSymbol,
-    deityProgress,
-    unlockedDeities,
-    featuredDeity,
-    pinnedDeityId,
-    ambushSuppressDiagToggle,
-    beastState,
-    frozenCells,
+    buildCurrentRunSnapshot,
+    clearAllTimers,
+    clearTraitEffects,
   ]);
 
   const handleExportBackup = useCallback(() => {
@@ -5292,6 +5328,17 @@ export default function App() {
 
           <button
             type="button"
+            onClick={handleExitToTitle}
+            disabled={isSpinBusy || isResolvingFatalDamage}
+            className="rounded-lg border border-slate-700 bg-[#0C1420] p-2 text-slate-300 transition-colors hover:border-amber-400/60 hover:text-amber-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label="Về màn hình chính"
+            title="Lưu ván hiện tại & Về màn hình chính"
+          >
+            <Home className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowResetConfirm(true)}
             className="rounded-lg border border-rose-500/35 bg-[#120A10] p-2 text-rose-300 transition-colors hover:border-rose-400 hover:bg-rose-950/60 hover:text-white cursor-pointer"
             aria-label="Reset toàn bộ tiến trình chơi"
@@ -5554,6 +5601,7 @@ export default function App() {
           isNewDeadlineRecord={lastFinishedRun?.isNewDeadlineRecord ?? false}
           isNewSpinRecord={lastFinishedRun?.isNewSpinRecord ?? false}
           onOpenHistory={() => setShowRunHistory(true)}
+          onExitToTitle={handleExitToTitle}
           onRestart={startNewGame}
         />
       )}
