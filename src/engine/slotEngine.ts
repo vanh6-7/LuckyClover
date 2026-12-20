@@ -1106,10 +1106,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     fourHorsemenTier = horsemenTier + 1;
     fourHorsemenActive = true;
     if (horsemenTier === 0) {
-      symbolMult += 0.30; patternMult += 0.40; luck += 6;
+      symbolMult += 0.21; patternMult += 0.28; luck += 3;
     } else if (horsemenTier === 1) {
       patternValues.l_corner += 1.2; patternValues.l_small += 2.4; patternValues.l_grand += 5.0;
-      symbolMult += 2.2; patternMult += 2.4; luck += 16; bonusSpinsPerRound += 1;
+      symbolMult += 2.2; patternMult += 2.4; luck += 13; bonusSpinsPerRound += 1;
     } else if (horsemenTier === 2) {
       patternValues.l_corner += 2.8; patternValues.l_small += 7.4; patternValues.l_grand += 12.5;
       symbolMult += 13.5; patternMult += 14.5; luck += 42; bonusSpinsPerRound += 1; traitFinalBonus += 2.6;
@@ -1180,7 +1180,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolWeights.lemon += 6;
         symbolMult += 0.30;
         patternMult += 0.15;
-        luck += 6;
+        luck += 3;
         break;
       case 'cherry_picture':
         symbolWeights.cherry += 6;
@@ -1271,6 +1271,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'bell_picture':
         symbolValues.bell += 3;
+        luck += 6;
         break;
       case 'compass_brass':
         symbolMult += 0.35;
@@ -1785,7 +1786,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolMult += 0.28;
         patternMult += 0.36;
         patternValues.l_corner += 0.32;
-        patternValues.l_small += 0.64;
+        patternValues.l_small += 0.3;
         break;
       case 'crimson_warhorse':
         symbolMult += 2.20;

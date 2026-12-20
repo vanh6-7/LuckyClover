@@ -703,12 +703,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'CHẾ ĐỘ CHỮ L: Mở 3 Mẫu hình Chữ L (L-3, L-4, L-5) và tắt toàn bộ 14 mẫu hình thường · +0.30× Ký hiệu · +0.40× Mẫu hình · +6 May Mắn',
+          'CHẾ ĐỘ CHỮ L: Mở 3 Mẫu hình Chữ L (L-3, L-4, L-5) và tắt toàn bộ 14 mẫu hình thường · +0.21× Ký hiệu · +0.28× Mẫu hình · +3 May Mắn',
       },
       {
         count: 2,
         summary:
-          'Tăng giá trị Chữ L (+1.2 L-3, +2.4 L-4, +5.0 L-5) · +2.20× Ký hiệu · +2.40× Mẫu hình · +16 May Mắn · +1 lượt quay mỗi Hiệp',
+          'Tăng giá trị Chữ L (+1.2 L-3, +2.4 L-4, +5.0 L-5) · +2.20× Ký hiệu · +2.40× Mẫu hình · +13 May Mắn · +1 lượt quay mỗi Hiệp',
       },
       {
         count: 3,
