@@ -437,7 +437,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'water' && (
                             <span>
-                              Khi ăn Số 6 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi ăn Số 7 sẽ tích thêm 1 tầng Thủy Triều. Mỗi lượt thường cất 30% tiền thưởng vào Bể Thủy Triều (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Hiệp (0/1/2/3 tầng: ×0.75/×1.10/×1.40/×1.70, +0.28×/tầng thêm).
+                              Khi ăn Số 6 sẽ biến ô đó thành ký hiệu giống ô bên cạnh; khi ăn Số 7 sẽ tích thêm 1 tầng Thủy Triều. Mỗi lượt thường cất 30% tiền thưởng vào Bể Thủy Triều (miễn thuế và không mất khi dính 6-6-6), rồi phóng thích toàn bộ ở lượt cuối Hiệp (0/1/2/3 tầng: ×0.75/×1.00/×1.20/×1.40, +0.08×/tầng thêm, tối đa ×1.72).
                             </span>
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'ice' && (

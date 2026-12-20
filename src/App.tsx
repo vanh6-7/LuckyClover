@@ -3610,7 +3610,15 @@ export default function App() {
       if (item.id === 'bm_smuggled_map_luck' && (blackMarketBuffs.smuggledMapLuckPurchases ?? 0) >= 10) return;
       if (item.id === 'bm_iron_anchor' && blackMarketBuffs.anchorPurchases >= 3) return;
       if (item.id === 'bm_admiral_pact' && blackMarketBuffs.vaultPurchases >= 2) return;
-      if (item.id === 'bm_trait_emblem' && (!selectedTraitId || !TRAITS[selectedTraitId])) return;
+      const totalTraitEmblemsBought = Object.values(
+        blackMarketBuffs.traitBonusCounts ?? {}
+      ).reduce((sum, count) => sum + (count ?? 0), 0);
+      if (
+        item.id === 'bm_trait_emblem' &&
+        (totalTraitEmblemsBought >= 1 || !selectedTraitId || !TRAITS[selectedTraitId])
+      ) {
+        return;
+      }
 
       if (item.charmGrantId) {
         if (ownedCharms.some((c) => c.charmId === item.charmGrantId)) return;
@@ -3744,6 +3752,7 @@ export default function App() {
       blackMarketBuffs.smuggledMapLuckPurchases,
       blackMarketBuffs.anchorPurchases,
       blackMarketBuffs.vaultPurchases,
+      blackMarketBuffs.traitBonusCounts,
       ownedCharms,
       maxSlots,
       showToast,

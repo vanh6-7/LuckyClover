@@ -258,7 +258,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
         'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính điểm.',
         'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
         'Lượt thường giải phóng 70% tiền thưởng, cất 30% vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế).',
-        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.10 · 2 tầng ×1.40 · 3 tầng ×1.70 · +0.28× mỗi tầng thêm).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.20 · 3 tầng ×1.40 · +0.08× mỗi tầng thêm, tối đa ×1.72).',
       ],
     },
     {

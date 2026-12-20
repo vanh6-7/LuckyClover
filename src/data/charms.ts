@@ -179,10 +179,11 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
   {
     id: 'bm_trait_emblem',
     name: 'Ấn Ký Vạn Tộc',
-    cost: 1000,
+    cost: 1500,
     requiredTier: 6,
     category: 'smuggled',
-    description: 'Hàng lậu vĩnh viễn: Chọn 1 Tộc/Hệ bất kỳ và cộng thêm +1 mốc cho Tộc/Hệ đó.',
+    maxPurchases: 1,
+    description: 'Hàng lậu vĩnh viễn: Chọn 1 Tộc/Hệ bất kỳ và cộng thêm +1 mốc cho Tộc/Hệ đó (chỉ mua được 1 lần duy nhất mỗi ván).',
   },
 ];
 
@@ -1043,7 +1044,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 19,
     traits: ['exorcist', 'fortune'],
-    description: 'Kích hoạt Tộc Độc Nhất Thánh Tẩy: Thanh tẩy 55% ô Số 6 và mỗi Số 6 bị chặn (tối đa 120) tích +0.22× Ký hiệu vĩnh viễn. Kèm +1.5× Ký hiệu và +1.8× Mẫu hình.',
+    description: 'Kích hoạt Tộc Độc Nhất Thánh Tẩy: Thanh tẩy 25% ô Số 6 và mỗi Số 6 bị chặn (tối đa 60) tích +0.04× Ký hiệu vĩnh viễn. Kèm +0.40× Ký hiệu và +0.35× Mẫu hình.',
     iconKey: 'cross',
   },
   {
@@ -1061,7 +1062,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 20,
     traits: ['sovereign', 'harmony'],
-    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ 3 Bùa trở lên, tối đa +1 từ Bùa/Lõi), +1.2× Ký hiệu, +1.0× Mẫu hình và nhân 1.14× tổng thưởng cuối.',
+    description: 'Kích hoạt Tộc Độc Nhất Đế Vương Vô Cực: +1 mốc cho mọi Tộc/Hệ đa mốc (từ 3 Bùa trở lên, tối đa +1 từ Bùa/Lõi), +1.2× Ký hiệu, +1.0× Mẫu hình và nhân 1.02× tổng thưởng cuối.',
     iconKey: 'sovereign',
   },
 
@@ -1298,7 +1299,7 @@ export const CHARMS: CharmDef[] = [
     cost: 2,
     hpCost: 33,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã đơn hệ mua bằng 2 Ticket và 33 Máu. Cộng +4.80× Ký hiệu, +5.40× Mẫu hình, +5.0 giá trị Chữ L-4 và +11.0 giá trị Đại Chữ L-5. Nhân ×1.25 tổng thưởng cuối khi trúng từ 2 mẫu Chữ L trong lượt. Nút Đỏ: Hiến 12 Máu nhận +2 lượt quay và +6.0× Ký hiệu cả Hiệp.',
+    description: 'Chiến Mã đơn hệ mua bằng 2 Ticket và 33 Máu. Cộng +4.80× Ký hiệu, +5.40× Mẫu hình, +5.0 giá trị Chữ L-4 và +11.0 giá trị Đại Chữ L-5. Nhân ×1.12 tổng thưởng cuối khi trúng từ 2 mẫu Chữ L trong lượt. Nút Đỏ: Hiến 12 Máu nhận +2 lượt quay và +6.0× Ký hiệu cả Hiệp.',
     redButton: { maxEnergy: 1, effectText: 'Hiến 12 Máu nhận ngay +2 lượt quay & +6.0× Ký hiệu suốt Hiệp' },
     iconKey: 'horse_famine',
   },

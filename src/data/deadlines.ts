@@ -2,9 +2,9 @@ import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game
 
 /**
  * Hardcore Level 1..16 Progression Curve:
- * - Total XP needed Lv.1 -> Lv.16 = 1,472 XP (~462 passive XP across D1..D51 + ~1,010 bought XP)
+ * - Total XP needed Lv.1 -> Lv.16 = 1,718 XP (~447 passive XP across D1..D51 + ~1,271 bought XP)
  * - xpBuyCost scales cleanly with the 52-deadline debt curve so disciplined min-maxers
- *   reach Level 16 precisely in the final few deadlines (D48..D51).
+ *   reach Level 16 precisely in the final few deadlines (D49..D51).
  */
 export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 28, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
@@ -16,12 +16,12 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 30000, odds: { common: 31, uncommon: 31, rare: 30, epic: 8, legendary: 0 } },
   { level: 8, slots: 9, xpToNext: 72, xpBuyCost: 100000, odds: { common: 30, uncommon: 29, rare: 29, epic: 11, legendary: 1 } },
   { level: 9, slots: 10, xpToNext: 96, xpBuyCost: 300000, odds: { common: 28, uncommon: 28, rare: 28, epic: 14, legendary: 2 } },
-  { level: 10, slots: 11, xpToNext: 112, xpBuyCost: 1000000, odds: { common: 27, uncommon: 27, rare: 26, epic: 17, legendary: 3 } },
-  { level: 11, slots: 12, xpToNext: 136, xpBuyCost: 2000000, odds: { common: 26, uncommon: 25, rare: 25, epic: 20, legendary: 4 } },
-  { level: 12, slots: 13, xpToNext: 164, xpBuyCost: 4300000, odds: { common: 24, uncommon: 24, rare: 24, epic: 23, legendary: 5 } },
-  { level: 13, slots: 14, xpToNext: 200, xpBuyCost: 9000000, odds: { common: 23, uncommon: 22, rare: 22, epic: 26, legendary: 7 } },
-  { level: 14, slots: 15, xpToNext: 250, xpBuyCost: 27000000, odds: { common: 21, uncommon: 21, rare: 20, epic: 29, legendary: 9 } },
-  { level: 15, slots: 16, xpToNext: 300, xpBuyCost: 52000000, odds: { common: 19, uncommon: 19, rare: 19, epic: 32, legendary: 11 } },
+  { level: 10, slots: 11, xpToNext: 120, xpBuyCost: 1100000, odds: { common: 27, uncommon: 27, rare: 26, epic: 17, legendary: 3 } },
+  { level: 11, slots: 12, xpToNext: 152, xpBuyCost: 2300000, odds: { common: 26, uncommon: 25, rare: 25, epic: 20, legendary: 4 } },
+  { level: 12, slots: 13, xpToNext: 192, xpBuyCost: 5200000, odds: { common: 24, uncommon: 24, rare: 24, epic: 23, legendary: 5 } },
+  { level: 13, slots: 14, xpToNext: 240, xpBuyCost: 13500000, odds: { common: 23, uncommon: 22, rare: 22, epic: 26, legendary: 7 } },
+  { level: 14, slots: 15, xpToNext: 300, xpBuyCost: 42000000, odds: { common: 21, uncommon: 21, rare: 20, epic: 29, legendary: 9 } },
+  { level: 15, slots: 16, xpToNext: 360, xpBuyCost: 95000000, odds: { common: 19, uncommon: 19, rare: 19, epic: 32, legendary: 11 } },
   { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 18, uncommon: 17, rare: 17, epic: 35, legendary: 13 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
@@ -732,9 +732,9 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 
 /**
  * Hand-Calibrated Hardcore Debt Curve across all 52 Campaign Deadlines:
- * - Smooth exponential ramp across Acts I–VIII calibrated tightly against the compressed
- *   23-trait ceiling (~1.5B–4.5B over 3 rounds at D52), making Boss #50 (3.40B) clearable
- *   by every disciplined build with real tension.
+ * - Smooth exponential ramp across Acts I–VIII calibrated tightly against the rebalanced
+ *   23-trait endgame band (~12B–32B over 3 rounds at D52), making Boss #50 (12.0B) clearable
+ *   by every disciplined build with real late-game tension.
  */
 const DEBT_TABLE: number[] = [
   80,            // D1
@@ -777,18 +777,18 @@ const DEBT_TABLE: number[] = [
   945000000,      // D38 (Boss 36)
   1040000000,     // D39 (Boss 37)
   1150000000,     // D40 (Boss 38)
-  1270000000,     // D41 (Boss 39)
-  1400000000,     // D42 (Boss 40)
-  1540000000,     // D43 (Boss 41)
-  1700000000,     // D44 (Boss 42)
-  1900000000,     // D45 (Boss 43)
-  2200000000,     // D46 (Boss 44)
-  2300000000,     // D47 (Boss 45)
-  2800000000,     // D48 (Boss 46)
-  3200000000,     // D49 (Boss 47)
-  3800000000,     // D50 (Boss 48)
-  4400000000,     // D51 (Boss 49)
-  4800000000,     // D52 (Boss 50 — Final Boss!)
+  1350000000,     // D41 (Boss 39)
+  1600000000,     // D42 (Boss 40)
+  1950000000,     // D43 (Boss 41)
+  2400000000,     // D44 (Boss 42)
+  3000000000,     // D45 (Boss 43)
+  3700000000,     // D46 (Boss 44)
+  4400000000,     // D47 (Boss 45)
+  5000000000,     // D48 (Boss 46)
+  6400000000,     // D49 (Boss 47)
+  8000000000,     // D50 (Boss 48)
+  9800000000,     // D51 (Boss 49)
+  12000000000,    // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
@@ -832,18 +832,18 @@ const SPIN_UNIT_COST_TABLE: number[] = [
   11800000,       // D38
   13000000,       // D39
   14300000,       // D40
-  15800000,       // D41
-  17500000,       // D42
-  19200000,       // D43
-  21200000,       // D44
-  23400000,       // D45
-  25700000,       // D46
-  28300000,       // D47
-  31200000,       // D48
-  34400000,       // D49
-  37800000,       // D50
-  41200000,       // D51
-  45000000,       // D52 (135M / 315M)
+  16500000,       // D41
+  19500000,       // D42
+  23500000,       // D43
+  28500000,       // D44
+  35000000,       // D45
+  42000000,       // D46
+  49000000,       // D47
+  56000000,       // D48
+  68000000,       // D49
+  82000000,       // D50
+  98000000,       // D51
+  115000000,      // D52 (345M / 805M)
 ];
 
 export function getBaseSixChance(deadline: number): number {

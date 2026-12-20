@@ -25,23 +25,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+7 Giá trị gốc Trái Cây · +8 trọng số · +15.00× Ký hiệu · +12.00× Mẫu hình · +34 May Mắn · +160% thưởng cuối',
+          '+9 Giá trị gốc Trái Cây · +8 trọng số · +18.00× Ký hiệu · +14.40× Mẫu hình · +36 May Mắn · +200% thưởng cuối',
       },
       {
         count: 10,
         summary:
-          '+11 Giá trị gốc Trái Cây · +11 trọng số · +25.00× Ký hiệu · +20.00× Mẫu hình · +48 May Mắn · +260% thưởng cuối',
+          '+14 Giá trị gốc Trái Cây · +11 trọng số · +32.00× Ký hiệu · +25.60× Mẫu hình · +52 May Mắn · +360% thưởng cuối',
       },
       {
         count: 12,
         summary:
-          '+16 Giá trị gốc Trái Cây · +16 trọng số · +40.00× Ký hiệu · +32.00× Mẫu hình · +64 May Mắn · +400% thưởng cuối',
+          '+21 Giá trị gốc Trái Cây · +16 trọng số · +54.00× Ký hiệu · +43.20× Mẫu hình · +72 May Mắn · +600% thưởng cuối',
       },
       {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 13 Bùa + Thần Sylvanis): +24 Giá trị gốc Trái Cây · +22 trọng số · +65.0× Ký hiệu · +52.0× Mẫu hình · +80 May Mắn · +750% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 13 Bùa + Thần Sylvanis): +32 Giá trị gốc Trái Cây · +22 trọng số · +88.0× Ký hiệu · +70.4× Mẫu hình · +95 May Mắn · +1200% thưởng cuối',
       },
     ],
   },
@@ -69,23 +69,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+13 Giá trị gốc nhóm Kho Báu (+8 đến +13 trọng số) · +15.00× Ký hiệu · +12.00× Mẫu hình · +36 May Mắn · +170% thưởng cuối',
+          '+15 Giá trị gốc nhóm Kho Báu (+8 đến +13 trọng số) · +18.00× Ký hiệu · +14.40× Mẫu hình · +38 May Mắn · +210% thưởng cuối',
       },
       {
         count: 11,
         summary:
-          '+14 Giá trị gốc nhóm Kho Báu (+11 đến +17 trọng số) · +24.00× Ký hiệu · +19.20× Mẫu hình · +50 May Mắn · +270% thưởng cuối',
+          '+18 Giá trị gốc nhóm Kho Báu (+11 đến +17 trọng số) · +32.00× Ký hiệu · +25.60× Mẫu hình · +54 May Mắn · +380% thưởng cuối',
       },
       {
         count: 14,
         summary:
-          '+20 Giá trị gốc nhóm Kho Báu (+14 đến +22 trọng số) · +38.00× Ký hiệu · +30.40× Mẫu hình · +66 May Mắn · +400% thưởng cuối',
+          '+26 Giá trị gốc nhóm Kho Báu (+14 đến +22 trọng số) · +52.00× Ký hiệu · +41.60× Mẫu hình · +74 May Mắn · +620% thưởng cuối',
       },
       {
         count: 19,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 17 Bùa + Thần Midas-09): +28 Giá trị gốc nhóm Kho Báu (+18 đến +28 trọng số) · +60.0× Ký hiệu · +48.0× Mẫu hình · +85 May Mắn · +750% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 17 Bùa + Thần Midas-09): +38 Giá trị gốc nhóm Kho Báu (+18 đến +28 trọng số) · +92.0× Ký hiệu · +73.6× Mẫu hình · +100 May Mắn · +1350% thưởng cuối',
       },
     ],
   },
@@ -118,18 +118,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 10,
         summary:
-          '+22.00× Ký hiệu · +29.00× Mẫu hình · +52 May Mắn · Cộng +15.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +270% thưởng cuối',
+          '+23.00× Ký hiệu · +30.00× Mẫu hình · +52 May Mắn · Cộng +16.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +300% thưởng cuối',
       },
       {
         count: 13,
         summary:
-          '+34.00× Ký hiệu · +44.00× Mẫu hình · +66 May Mắn · Cộng +22.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +400% thưởng cuối',
+          '+36.00× Ký hiệu · +46.00× Mẫu hình · +68 May Mắn · Cộng +24.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +450% thưởng cuối',
       },
       {
         count: 17,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 15 Bùa + Thần Euclidon): +44.0× Ký hiệu · +54.0× Mẫu hình · +80 May Mắn · Cộng +32.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +700% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 15 Bùa + Thần Euclidon): +48.0× Ký hiệu · +60.0× Mẫu hình · +84 May Mắn · Cộng +34.0 giá trị mọi Mẫu hình từ 4 ô & JACKPOT · +780% thưởng cuối',
       },
     ],
   },
@@ -157,23 +157,23 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+50 May Mắn · +13.50× Ký hiệu · +10.80× Mẫu hình · +3 trọng số Cỏ 4 Lá/Kim Cương & +4 Số 7 · 28% rơi +1 Ticket · +160% thưởng cuối · Bạo kích ×2.50 / ×0.75',
+          '+52 May Mắn · +18.00× Ký hiệu · +14.40× Mẫu hình · +3 trọng số Cỏ 4 Lá/Kim Cương & +4 Số 7 · 28% rơi +1 Ticket · +210% thưởng cuối · Bạo kích ×2.75 / ×0.75',
       },
       {
         count: 11,
         summary:
-          '+68 May Mắn · +23.00× Ký hiệu · +18.40× Mẫu hình · +5 trọng số Cỏ 4 Lá/Kim Cương & +6 Số 7 · 36% rơi +1 Ticket · +260% thưởng cuối · Bạo kích ×2.85 / ×0.75',
+          '+72 May Mắn · +36.00× Ký hiệu · +28.80× Mẫu hình · +5 trọng số Cỏ 4 Lá/Kim Cương & +6 Số 7 · 36% rơi +1 Ticket · +420% thưởng cuối · Bạo kích ×3.25 / ×0.75',
       },
       {
         count: 15,
         summary:
-          '+90 May Mắn · +36.00× Ký hiệu · +28.80× Mẫu hình · +7 trọng số Cỏ 4 Lá/Kim Cương & +9 Số 7 · 42% rơi +1 Ticket · +380% thưởng cuối · Bạo kích ×2.75 / ×0.75',
+          '+100 May Mắn · +64.00× Ký hiệu · +51.20× Mẫu hình · +7 trọng số Cỏ 4 Lá/Kim Cương & +9 Số 7 · 42% rơi +1 Ticket · +740% thưởng cuối · Bạo kích ×4.00 / ×0.75',
       },
       {
         count: 20,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 18 Bùa + Thần Tyche-X): +115 May Mắn · +56.0× Ký hiệu · +45.0× Mẫu hình · +10 trọng số Cỏ 4 Lá/Kim Cương & +12 Số 7 · 45% rơi +1 Ticket · +680% thưởng cuối · Bạo kích ×3.10 / ×0.75',
+          'MỐC TỐI THƯỢNG (Đủ 18 Bùa + Thần Tyche-X): +135 May Mắn · +124.0× Ký hiệu · +99.2× Mẫu hình · +10 trọng số Cỏ 4 Lá/Kim Cương & +12 Số 7 · 45% rơi +1 Ticket · +1750% thưởng cuối · Bạo kích ×5.20 / ×0.75',
       },
     ],
   },
@@ -186,33 +186,33 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          '+1 lượt quay mỗi Hiệp · +1 năng lượng tối đa Nút Đỏ · +0.35× Ký hiệu · +0.28× Mẫu hình',
+          '+1 lượt quay mỗi Hiệp · +1 năng lượng tối đa Nút Đỏ · +0.46× Ký hiệu · +0.36× Mẫu hình',
       },
       {
         count: 4,
         summary:
-          '+2 lượt quay mỗi Hiệp · +2 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +10% tổng thưởng suốt Hiệp · +2.20× Ký hiệu · +1.76× Mẫu hình · +10 May Mắn',
+          '+2 lượt quay mỗi Hiệp · +2 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +13% tổng thưởng suốt Hiệp · +2.86× Ký hiệu · +2.29× Mẫu hình · +13 May Mắn',
       },
       {
         count: 6,
         summary:
-          '+3 lượt quay mỗi Hiệp · +2 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +16% tổng thưởng suốt Hiệp · +7.20× Ký hiệu · +5.76× Mẫu hình · +20 May Mắn · +85% thưởng cuối',
+          '+3 lượt quay mỗi Hiệp · +2 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +21% tổng thưởng suốt Hiệp · +9.36× Ký hiệu · +7.49× Mẫu hình · +26 May Mắn · +111% thưởng cuối',
       },
       {
         count: 9,
         summary:
-          '+4 lượt quay mỗi Hiệp · +3 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +22% tổng thưởng suốt Hiệp · +15.50× Ký hiệu · +12.40× Mẫu hình · +34 May Mắn · +190% thưởng cuối',
+          '+4 lượt quay mỗi Hiệp · +3 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +29% tổng thưởng suốt Hiệp · +20.15× Ký hiệu · +16.12× Mẫu hình · +44 May Mắn · +247% thưởng cuối',
       },
       {
         count: 12,
         summary:
-          '+6 lượt quay mỗi Hiệp · +4 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +30% tổng thưởng suốt Hiệp · +28.00× Ký hiệu · +22.40× Mẫu hình · +50 May Mắn · +340% thưởng cuối',
+          '+6 lượt quay mỗi Hiệp · +4 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +39% tổng thưởng suốt Hiệp · +36.40× Ký hiệu · +29.12× Mẫu hình · +65 May Mắn · +442% thưởng cuối',
       },
       {
         count: 17,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 15 Bùa + Thần Chronos-Prime): +8 lượt quay mỗi Hiệp · +5 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +40% tổng thưởng suốt Hiệp · +54.0× Ký hiệu · +43.0× Mẫu hình · +70 May Mắn · +680% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 15 Bùa + Thần Chronos-Prime): +8 lượt quay mỗi Hiệp · +5 năng lượng Nút Đỏ · Kích hoạt Nút Đỏ cộng +52% tổng thưởng suốt Hiệp · +70.2× Ký hiệu · +55.9× Mẫu hình · +91 May Mắn · +884% thưởng cuối',
       },
     ],
   },
@@ -251,7 +251,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         count: 16,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 14 Bùa + Thần Plutus-Rex): Lãi +16% Xu cuối Hiệp · Giảm 35% giá XP & Đổi Cửa Hàng · +4 Ticket trả sớm · Két giữ tối đa 50% Nợ kỳ sau · +8 mọi Ký hiệu · +54.0× Ký hiệu · +43.0× Mẫu hình · +80 May Mắn · +600% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 14 Bùa + Thần Plutus-Rex): Lãi +16% Xu cuối Hiệp · Giảm 35% giá XP & Đổi Cửa Hàng · +4 Ticket trả sớm · Két giữ tối đa 50% Nợ kỳ sau · +8 mọi Ký hiệu · +58.0× Ký hiệu · +46.4× Mẫu hình · +80 May Mắn · +650% thưởng cuối',
       },
     ],
   },
@@ -275,17 +275,17 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       },
       {
         count: 8,
-        summary: '+32.00× Ký hiệu và +25.60× Mẫu hình · +52 May Mắn · +320% thưởng cuối · Chịu thêm 22% thuế',
+        summary: '+38.00× Ký hiệu và +30.40× Mẫu hình · +56 May Mắn · +400% thưởng cuối · Chịu thêm 22% thuế',
       },
       {
         count: 11,
-        summary: '+46.00× Ký hiệu và +37.00× Mẫu hình · +72 May Mắn · +480% thưởng cuối · Chịu thêm 28% thuế',
+        summary: '+62.00× Ký hiệu và +49.60× Mẫu hình · +78 May Mắn · +680% thưởng cuối · Chịu thêm 28% thuế',
       },
       {
         count: 15,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 13 Bùa + Thần Baal-Vex): +76.0× Ký hiệu và +60.0× Mẫu hình · +95 May Mắn · +720% thưởng cuối · Chịu thêm 35% thuế',
+          'MỐC TỐI THƯỢNG (Đủ 13 Bùa + Thần Baal-Vex): +112.0× Ký hiệu và +89.6× Mẫu hình · +108 May Mắn · +1400% thưởng cuối · Chịu thêm 35% thuế',
       },
     ],
   },
@@ -313,18 +313,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+4.2% tỉ lệ ra Số 6 (từ Kỳ hạn 10) · +32.0× Ký hiệu (+0.34× mỗi Số 6) · +25.6× Mẫu hình (+0.27× mỗi Số 6) · +58 May Mắn · +330% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          '+4.2% tỉ lệ ra Số 6 (từ Kỳ hạn 10) · +34.0× Ký hiệu (+0.36× mỗi Số 6) · +27.2× Mẫu hình (+0.29× mỗi Số 6) · +60 May Mắn · +380% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
       },
       {
         count: 10,
         summary:
-          '+5.5% tỉ lệ ra Số 6 (từ Kỳ hạn 10) · +46.0× Ký hiệu (+0.40× mỗi Số 6) · +36.8× Mẫu hình (+0.32× mỗi Số 6) · +76 May Mắn · +460% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          '+5.5% tỉ lệ ra Số 6 (từ Kỳ hạn 10) · +54.0× Ký hiệu (+0.46× mỗi Số 6) · +43.2× Mẫu hình (+0.37× mỗi Số 6) · +80 May Mắn · +600% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
       },
       {
         count: 13,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 11 Bùa + Thần Abaddon-666): +7.0% tỉ lệ Số 6 · +62.0× Ký hiệu (+0.50× mỗi Số 6, tối đa 80) · +49.6× Mẫu hình (+0.40× mỗi Số 6) · +95 May Mắn · +780% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
+          'MỐC TỐI THƯỢNG (Đủ 11 Bùa + Thần Abaddon-666): +7.0% tỉ lệ Số 6 · +82.0× Ký hiệu (+0.60× mỗi Số 6, tối đa 80) · +65.6× Mẫu hình (+0.48× mỗi Số 6) · +100 May Mắn · +1120% thưởng cuối · ĐẢO NGƯỢC 6-6-6',
       },
     ],
   },
@@ -347,18 +347,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 6,
         summary:
-          'Giảm 38% giá mua XP · Nhận thêm +6 XP mỗi Kỳ hạn · +10.5× Ký hiệu (+0.90× mỗi Cấp) · +8.40× Mẫu hình (+0.72× mỗi Cấp) · +2.5 May Mắn mỗi Cấp · +160% thưởng cuối',
+          'Giảm 38% giá mua XP · Nhận thêm +6 XP mỗi Kỳ hạn · +14.0× Ký hiệu (+1.15× mỗi Cấp) · +11.2× Mẫu hình (+0.92× mỗi Cấp) · +2.8 May Mắn mỗi Cấp · +220% thưởng cuối',
       },
       {
         count: 8,
         summary:
-          'Giảm 48% giá mua XP · Nhận thêm +9 XP mỗi Kỳ hạn · +20.0× Ký hiệu (+1.50× mỗi Cấp) · +16.0× Mẫu hình (+1.20× mỗi Cấp) · +3.8 May Mắn mỗi Cấp · +360% thưởng cuối',
+          'Giảm 48% giá mua XP · Nhận thêm +9 XP mỗi Kỳ hạn · +32.0× Ký hiệu (+2.20× mỗi Cấp) · +25.6× Mẫu hình (+1.76× mỗi Cấp) · +4.5 May Mắn mỗi Cấp · +600% thưởng cuối',
       },
       {
         count: 12,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 10 Bùa + Thần Thoth-AI): Giảm 60% giá mua XP · +14 XP mỗi Kỳ hạn · +30.0× Ký hiệu (+2.10× mỗi Cấp) · +24.0× Mẫu hình (+1.68× mỗi Cấp) · +5.0 May Mắn mỗi Cấp · +660% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 10 Bùa + Thần Thoth-AI): Giảm 60% giá mua XP · +14 XP mỗi Kỳ hạn · +78.0× Ký hiệu (+4.80× mỗi Cấp) · +62.4× Mẫu hình (+3.84× mỗi Cấp) · +6.8 May Mắn mỗi Cấp · +1900% thưởng cuối',
       },
     ],
   },
@@ -385,18 +385,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+16.0× Ký hiệu (+2.10× mỗi Lõi), +12.8× Mẫu hình (+1.68× mỗi Lõi), +22 May Mắn (+3.5 mỗi Lõi) · +6 giá trị mọi Ký hiệu · +280% thưởng cuối',
+          '+17.0× Ký hiệu (+2.20× mỗi Lõi), +13.6× Mẫu hình (+1.76× mỗi Lõi), +23 May Mắn (+3.6 mỗi Lõi) · +6 giá trị mọi Ký hiệu · +300% thưởng cuối',
       },
       {
         count: 10,
         summary:
-          '+24.0× Ký hiệu (+3.00× mỗi Lõi), +19.2× Mẫu hình (+2.40× mỗi Lõi), +32 May Mắn (+4 mỗi Lõi) · +10 giá trị mọi Ký hiệu · +440% thưởng cuối',
+          '+27.0× Ký hiệu (+3.20× mỗi Lõi), +21.6× Mẫu hình (+2.56× mỗi Lõi), +34 May Mắn (+4 mỗi Lõi) · +10 giá trị mọi Ký hiệu · +500% thưởng cuối',
       },
       {
         count: 13,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 11 Bùa + Thần Hermes-Core): +28.0× Ký hiệu (+3.10× mỗi Lõi), +22.4× Mẫu hình (+2.48× mỗi Lõi), +40 May Mắn (+4 mỗi Lõi) · +14 mọi Ký hiệu · +640% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 11 Bùa + Thần Hermes-Core): +36.0× Ký hiệu (+3.70× mỗi Lõi), +28.8× Mẫu hình (+2.96× mỗi Lõi), +44 May Mắn (+4.2 mỗi Lõi) · +15 mọi Ký hiệu · +840% thưởng cuối',
       },
     ],
   },
@@ -426,13 +426,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          'Tùy chọn bỏ qua Chéo-3 · +24.00× Ký hiệu · +19.20× Mẫu hình · +340% thưởng cuối · Mỗi lượt trượt cộng +32 May Mắn & +2.40× bùng nổ · 45% hoàn lượt · Giữ lại 60% chuỗi sau khi nổ',
+          'Tùy chọn bỏ qua Chéo-3 · +32.00× Ký hiệu · +25.60× Mẫu hình · +480% thưởng cuối · Mỗi lượt trượt cộng +34 May Mắn & +2.90× bùng nổ · 45% hoàn lượt · Giữ lại 60% chuỗi sau khi nổ',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Nyx-Shadow): +48.0× Ký hiệu · +38.4× Mẫu hình · +680% thưởng cuối · Mỗi lượt trượt +45 May Mắn & +4.00× bùng nổ · 55% hoàn lượt · Giữ 75% chuỗi',
+          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Nyx-Shadow): +76.0× Ký hiệu · +60.8× Mẫu hình · +1180% thưởng cuối · Mỗi lượt trượt +50 May Mắn & +4.80× bùng nổ · 55% hoàn lượt · Giữ 75% chuỗi',
       },
     ],
   },
@@ -460,18 +460,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+12.5× Ký hiệu, +10.0× Mẫu hình · Mỗi Tộc/Hệ kích hoạt cộng +2.80× Ký hiệu, +2.24× Mẫu hình, +5 May Mắn · +160% (+20% mỗi tộc) thưởng cuối',
+          '+18.0× Ký hiệu, +14.4× Mẫu hình · Mỗi Tộc/Hệ kích hoạt cộng +3.60× Ký hiệu, +2.88× Mẫu hình, +5 May Mắn · +240% (+30% mỗi tộc) thưởng cuối',
       },
       {
         count: 10,
         summary:
-          '+18.0× Ký hiệu, +14.4× Mẫu hình · Mỗi Tộc/Hệ kích hoạt cộng +3.80× Ký hiệu, +3.04× Mẫu hình, +5 May Mắn · +300% (+28% mỗi tộc) thưởng cuối',
+          '+28.0× Ký hiệu, +22.4× Mẫu hình · Mỗi Tộc/Hệ kích hoạt cộng +5.20× Ký hiệu, +4.16× Mẫu hình, +6 May Mắn · +500% (+45% mỗi tộc) thưởng cuối',
       },
       {
         count: 14,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 12 Bùa + Thần Orpheus-∞): +24.0× Ký hiệu, +19.2× Mẫu hình · Mỗi Tộc/Hệ kích hoạt (tối đa 7) cộng +4.00× Ký hiệu, +3.20× Mẫu hình, +6 May Mắn · +450% (+28% mỗi tộc) thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 12 Bùa + Thần Orpheus-∞): +45.0× Ký hiệu, +36.0× Mẫu hình · Mỗi Tộc/Hệ kích hoạt (tối đa 7) cộng +7.00× Ký hiệu, +5.60× Mẫu hình, +8 May Mắn · +920% (+65% mỗi tộc) thưởng cuối',
       },
     ],
   },
@@ -499,13 +499,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          'Tốc độ nhận điểm +129% (+16% mỗi kỳ giữ) · +26.0× Ký hiệu, +20.8× Mẫu hình, +44 May Mắn · Hào Quang: +0.70× Ký hiệu, +0.56× Mẫu hình, +3 May Mắn mỗi 100 điểm · +340% thưởng cuối',
+          'Tốc độ nhận điểm +129% (+16% mỗi kỳ giữ) · +40.0× Ký hiệu, +32.0× Mẫu hình, +50 May Mắn · Hào Quang: +1.00× Ký hiệu, +0.80× Mẫu hình, +3 May Mắn mỗi 100 điểm · +560% thưởng cuối',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Caishen-Vault): Tốc độ điểm +200% (+20% mỗi kỳ giữ) · +68.0× Ký hiệu, +54.4× Mẫu hình, +75 May Mắn · Hào Quang (tối đa 14 tầng): +1.10× Ký hiệu, +0.88× Mẫu hình, +4 May Mắn mỗi 100 điểm · +750% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Caishen-Vault): Tốc độ điểm +200% (+20% mỗi kỳ giữ) · +116.0× Ký hiệu, +92.8× Mẫu hình, +92 May Mắn · Hào Quang (tối đa 14 tầng): +1.75× Ký hiệu, +1.40× Mẫu hình, +5 May Mắn mỗi 100 điểm · +1750% thưởng cuối',
       },
     ],
   },
@@ -533,13 +533,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          'Giảm 30% giá Kho Ngoại Binh · +28.0× Ký hiệu, +22.4× Mẫu hình, +44 May Mắn · +350% thưởng cuối · Nhận +5 mỗi lượt trúng, +6 mẫu từ 4 ô, +14 cuối Hiệp, +34 hạ Boss, +30 trả sớm',
+          'Giảm 30% giá Kho Ngoại Binh · +21.0× Ký hiệu, +16.8× Mẫu hình, +36 May Mắn · +250% thưởng cuối · Nhận +5 mỗi lượt trúng, +6 mẫu từ 4 ô, +14 cuối Hiệp, +34 hạ Boss, +30 trả sớm',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Kraken-Black): Giảm 40% giá Kho Ngoại Binh · +55.0× Ký hiệu, +44.0× Mẫu hình, +75 May Mắn · +640% thưởng cuối · +7/trúng, +9/mẫu lớn, +20/Hiệp, +48/Boss, +40 trả sớm',
+          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Kraken-Black): Giảm 40% giá Kho Ngoại Binh · +36.0× Ký hiệu, +28.8× Mẫu hình, +56 May Mắn · +420% thưởng cuối · +7/trúng, +9/mẫu lớn, +20/Hiệp, +48/Boss, +40 trả sớm',
       },
     ],
   },
@@ -582,18 +582,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 7,
         summary:
-          'Ký hiệu Ban Phước nhận +15 trọng số · +9 Giá trị gốc · +38.00× Ký hiệu · +30.40× Mẫu hình · +58 May Mắn · +440% thưởng cuối',
+          'Ký hiệu Ban Phước nhận +14 trọng số · +9 Giá trị gốc · +33.00× Ký hiệu · +26.40× Mẫu hình · +54 May Mắn · +380% thưởng cuối',
       },
       {
         count: 8,
         summary:
-          'Ký hiệu Ban Phước nhận +17 trọng số · +11 Giá trị gốc · +52.00× Ký hiệu · +41.60× Mẫu hình · +72 May Mắn · +560% thưởng cuối',
+          'Ký hiệu Ban Phước nhận +16 trọng số · +10 Giá trị gốc · +44.00× Ký hiệu · +35.20× Mẫu hình · +65 May Mắn · +480% thưởng cuối',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Seraphiel): Ký hiệu Ban Phước nhận +20 trọng số · +14 Giá trị gốc · +68.0× Ký hiệu · +54.4× Mẫu hình · +85 May Mắn · +750% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Seraphiel): Ký hiệu Ban Phước nhận +18 trọng số · +12 Giá trị gốc · +58.0× Ký hiệu · +46.4× Mẫu hình · +75 May Mắn · +640% thưởng cuối',
       },
     ],
   },
@@ -616,13 +616,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 7,
         summary:
-          'Tung 2 Xúc Xắc (biến 2–12 ô thành Ký hiệu có tỉ lệ cao nhất) · +9.0× Ký hiệu, +7.20× Mẫu hình, +24 May Mắn · +120% thưởng cuối · +24.0 Giá trị & +40% thưởng JACKPOT',
+          'Tung 2 Xúc Xắc (biến 2–12 ô thành Ký hiệu có tỉ lệ cao nhất) · +9.0× Ký hiệu, +7.20× Mẫu hình, +24 May Mắn · +120% thưởng cuối · +20.0 Giá trị & +30% thưởng JACKPOT',
       },
       {
         count: 10,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Azathoth-D6): Tung 2 Xúc Xắc (mặt nhỏ nhất từ 2 trở lên, biến 4–12 ô; kết hợp Azathoth-D6 thành 3 viên) · +32.0× Ký hiệu, +26.0× Mẫu hình, +48 May Mắn · +480% thưởng cuối · +25.0 Giá trị & +28% thưởng JACKPOT',
+          'MỐC TỐI THƯỢNG (Đủ 8 Bùa + Thần Azathoth-D6): Tung 2 Xúc Xắc (mặt nhỏ nhất từ 2 trở lên, biến 4–12 ô; kết hợp Azathoth-D6 thành 3 viên) · +28.0× Ký hiệu, +22.4× Mẫu hình, +44 May Mắn · +440% thưởng cuối · +22.0 Giá trị & +24% thưởng JACKPOT',
       },
     ],
   },
@@ -650,13 +650,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 9,
         summary:
-          '+20 Khiên mỗi Kỳ hạn và +4 Khiên cuối Hiệp · +32 Máu tối đa · Mỗi 10 Máu hiện tại cộng +2.50× Ký hiệu, +2.00× Mẫu hình, +3.4 May Mắn · +340% thưởng cuối',
+          '+20 Khiên mỗi Kỳ hạn và +4 Khiên cuối Hiệp · +32 Máu tối đa · Mỗi 10 Máu hiện tại cộng +3.20× Ký hiệu, +2.56× Mẫu hình, +3.6 May Mắn · +480% thưởng cuối',
       },
       {
         count: 12,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 10 Bùa + Thần Aegis-Prime): +28 Khiên mỗi Kỳ hạn và +6 Khiên cuối Hiệp · +50 Máu tối đa · Mỗi 10 Máu hiện tại cộng +4.80× Ký hiệu, +3.84× Mẫu hình, +5.0 May Mắn · Giảm 15% sát thương Máu · +750% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 10 Bùa + Thần Aegis-Prime): +28 Khiên mỗi Kỳ hạn và +6 Khiên cuối Hiệp · +50 Máu tối đa · Mỗi 10 Máu hiện tại cộng +6.20× Ký hiệu, +4.96× Mẫu hình, +5.8 May Mắn · Giảm 15% sát thương Máu · +1180% thưởng cuối',
       },
     ],
   },
@@ -684,13 +684,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 8,
         summary:
-          '+20 Máu tối đa · Mỗi 10 Máu đã mất cộng +3.52× Ký hiệu, +2.82× Mẫu hình và +8 May Mắn · +288% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.13 tổng thưởng',
+          '+20 Máu tối đa · Mỗi 10 Máu đã mất cộng +4.20× Ký hiệu, +3.36× Mẫu hình và +8.8 May Mắn · +380% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.24 tổng thưởng',
       },
       {
         count: 11,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Vaelor-Huyết Đế): +20 Máu tối đa · Mỗi 10 Máu đã mất (tối đa 8 tầng) cộng +5.60× Ký hiệu, +4.48× Mẫu hình và +11.2 May Mắn · +600% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.16 tổng thưởng',
+          'MỐC TỐI THƯỢNG (Đủ 9 Bùa + Thần Vaelor-Huyết Đế): +20 Máu tối đa · Mỗi 10 Máu đã mất (tối đa 8 tầng) cộng +7.60× Ký hiệu, +6.08× Mẫu hình và +13.0 May Mắn · +1020% thưởng cuối · Khi Máu từ 40% trở xuống nhân thêm ×1.38 tổng thưởng',
       },
     ],
   },
@@ -713,13 +713,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 3,
         summary:
-          'Tăng mạnh Chữ L (+2.8 L-3, +7.4 L-4, +12.5 L-5) · +13.50× Ký hiệu · +14.50× Mẫu hình · +42 May Mắn · +1 lượt quay mỗi Hiệp · +260% thưởng cuối',
+          'Tăng mạnh Chữ L (+1.8 L-3, +4.5 L-4, +8.0 L-5) · +9.00× Ký hiệu · +9.50× Mẫu hình · +30 May Mắn · +1 lượt quay mỗi Hiệp · +180% thưởng cuối',
       },
       {
         count: 4,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (Đủ 3 Chiến Mã + Thần Thanatos-IV): +5.5 L-3, +13.9 L-4, +26.0 L-5 · +46.0× Ký hiệu · +44.0× Mẫu hình · +70 May Mắn · +2 lượt quay mỗi Hiệp · +800% thưởng cuối',
+          'MỐC TỐI THƯỢNG (Đủ 3 Chiến Mã + Thần Thanatos-IV): +2.8 L-3, +6.5 L-4, +12.0 L-5 · +22.0× Ký hiệu · +20.0× Mẫu hình · +42 May Mắn · +1 lượt quay mỗi Hiệp · +330% thưởng cuối',
       },
     ],
   },
@@ -740,20 +740,20 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   exorcist: {
     id: 'exorcist',
     name: 'Thánh Tẩy',
-    tagline: 'Tộc Độc Nhất — khắc tinh tuyệt đối của Số 6 và lời nguyền 6-6-6',
+    tagline: 'Tộc Độc Nhất — khắc tinh của Số 6 và lời nguyền 6-6-6',
     accentHex: '#FEF08A',
     unique: true,
     breakpoints: [
       {
         count: 1,
         summary:
-          '55% cơ hội tự xóa mọi ô Số 6 và đổi thành ký hiệu khác. Mỗi Số 6 bị xóa (tối đa 120) cộng vĩnh viễn +0.22× Hệ số Ký hiệu.',
+          '25% cơ hội tự xóa mọi ô Số 6 và đổi thành ký hiệu khác. Mỗi Số 6 bị xóa (tối đa 60) cộng vĩnh viễn +0.04× Hệ số Ký hiệu.',
       },
       {
         count: 3,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (1 Bùa + Thần Michaelis): Chặn 100% mọi ô Số 6 · Mỗi Số 6 bị xóa cộng +0.35× Ký hiệu và +0.28× Mẫu hình · +56.0× Ký hiệu, +45.0× Mẫu hình, +65 May Mắn · +800% thưởng cuối',
+          'MỐC TỐI THƯỢNG (1 Bùa + Thần Michaelis): Chặn 50% mỗi ô Số 6 (tổng 70% khi cộng dồn với Michaelis) · Mỗi Số 6 bị xóa (tối đa 60) cộng +0.08× Ký hiệu và +0.06× Mẫu hình · +14.0× Ký hiệu, +11.0× Mẫu hình, +20 May Mắn · +180% thưởng cuối',
       },
     ],
   },
@@ -773,7 +773,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
         count: 3,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (1 Bùa + Thần Lucifer-IX): ĐẢO NGƯỢC 6-6-6 tối thượng (+115%, trần 30% Nợ) · +5.0% tỉ lệ Số 6 (từ Kỳ hạn 10) · +75.0× Ký hiệu, +60.0× Mẫu hình, +75 May Mắn · +850% thưởng cuối',
+          'MỐC TỐI THƯỢNG (1 Bùa + Thần Lucifer-IX): ĐẢO NGƯỢC 6-6-6 tối thượng (+115%, trần 30% Nợ) · +5.0% tỉ lệ Số 6 (từ Kỳ hạn 10) · +104.0× Ký hiệu, +83.2× Mẫu hình, +90 May Mắn · +1440% thưởng cuối',
       },
     ],
   },
@@ -787,13 +787,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'Cộng thêm +1 mốc cho mọi Tộc/Hệ đa mốc mà bạn đã có ít nhất 3 Bùa (tối đa +1 mốc từ Bùa/Lõi, tổng +2 khi có Imperator-Ω) · Nhân ×1.14 tổng tiền thưởng cuối cùng.',
+          'Cộng thêm +1 mốc cho mọi Tộc/Hệ đa mốc mà bạn đã có ít nhất 3 Bùa (tối đa +1 mốc từ Bùa/Lõi, tổng +2 khi có Imperator-Ω với tộc từ 4 Bùa) · Nhân ×1.02 tổng tiền thưởng cuối cùng.',
       },
       {
         count: 3,
         capstone: true,
         summary:
-          'MỐC TỐI THƯỢNG (1 Bùa + Thần Imperator-Ω): Nhân ×1.18 tổng tiền thưởng cuối cùng · +38.0× Ký hiệu, +30.0× Mẫu hình, +75 May Mắn · +480% thưởng cuối',
+          'MỐC TỐI THƯỢNG (1 Bùa + Thần Imperator-Ω): Nhân ×1.04 tổng tiền thưởng cuối cùng · +2.0× Ký hiệu, +1.5× Mẫu hình, +10 May Mắn',
       },
     ],
   },

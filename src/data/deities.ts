@@ -263,7 +263,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Huy Hiệu Đen đã tiêu',
     powerName: 'Đại Bác Xúc Tu Phá Boss',
     powerSummary:
-      '+2 mốc Ngoại Binh. Vĩnh viễn phá 100% ô khóa của Boss, mỗi lượt quay biến 1 ô yếu nhất thành Số 7 hoặc Kim Cương, thưởng +2 Huy Hiệu Đen mỗi lượt thắng và ×1.18 thưởng khi đấu Boss.',
+      '+2 mốc Ngoại Binh. Vĩnh viễn phá 100% ô khóa của Boss, mỗi lượt quay biến 1 ô yếu nhất thành Số 7 hoặc Kim Cương, thưởng +2 Huy Hiệu Đen mỗi lượt thắng và ×1.10 thưởng khi đấu Boss.',
     animationStyle: 'kraken_cannon',
   },
   blessed: {
@@ -280,7 +280,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'mẫu Ban Phước',
     powerName: 'Cột Thánh Quang Giáng Thế',
     powerSummary:
-      '+2 mốc Ban Phước. Mỗi lượt quay biến 1 ô ngẫu nhiên thành Ký hiệu Ban Phước, cộng +4 giá trị gốc cho ký hiệu đó và nhân ×1.20 mọi mẫu hình của nó.',
+      '+2 mốc Ban Phước. Mỗi lượt quay biến 1 ô ngẫu nhiên thành Ký hiệu Ban Phước, cộng +3 giá trị gốc cho ký hiệu đó và nhân ×1.12 mọi mẫu hình của nó.',
     animationStyle: 'seraphiel_beam',
   },
   doomsday_dice: {
@@ -348,7 +348,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Số 6 bị chặn',
     powerName: 'Thánh Hỏa Hóa Thất',
     powerSummary:
-      '+2 mốc Thánh Tẩy. Chặn 100% mọi ô Số 6, biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.25× Ký hiệu mỗi ô (tối đa 120) và nhân ×1.20 tổng thưởng cuối.',
+      '+2 mốc Thánh Tẩy. Tăng thêm 40% khả năng chặn ô Số 6 (tổng 70% mỗi ô khi đủ Mốc Tối Thượng), biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.06× Ký hiệu mỗi ô (tối đa 60) và nhân ×1.04 tổng thưởng cuối.',
     animationStyle: 'michaelis_purge',
   },
   archfiend: {
@@ -382,7 +382,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Kỳ hạn vượt',
     powerName: 'Chiếu Chỉ Tối Thượng',
     powerSummary:
-      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có ít nhất 2 Bùa, biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất mỗi lượt và nhân ×1.10 tổng thưởng cuối.',
+      '+2 mốc Đế Vương. Cộng +1 mốc cho mọi Tộc/Hệ đa mốc đang có ít nhất 4 Bùa và mỗi lượt có 30% cơ hội biến ô giữa bảng (Hàng 2, Cột 3) thành ký hiệu dễ ghép mẫu nhất.',
     animationStyle: 'imperator_crown',
   },
   four_horsemen: {
@@ -400,7 +400,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'mẫu Chữ L',
     powerName: 'Vó Ngựa Khải Huyền',
     powerSummary:
-      '+1 mốc Tứ Mã. Mỗi lượt quay khắc 1 hình Chữ L-4 (4 ô) thành Kim Cương hoặc Số 7 trên bảng, và nhân ×1.22 thưởng mọi mẫu hình Chữ L.',
+      '+1 mốc Tứ Mã. Mỗi lượt quay khắc 1 hình Chữ L-4 (4 ô) thành Kim Cương hoặc Số 7 trên bảng, và nhân ×1.10 thưởng mọi mẫu hình Chữ L.',
     animationStyle: 'horsemen_charge',
   },
   beast_tamer: {
@@ -418,7 +418,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'XP Thần Thú',
     powerName: 'Phá Giới Hạn Thần Thú',
     powerSummary:
-      'Không cộng mốc tộc. Cộng thẳng +26.0× Ký hiệu, +20.0× Mẫu hình, +40 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.20 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +2.5× Ký hiệu, +2.0× Mẫu hình và +22% tổng thưởng cuối (tối đa +51× KH, +40× MH và ×3.20).',
+      'Không cộng mốc tộc. Cộng thẳng +15.0× Ký hiệu, +12.0× Mẫu hình, +28 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.15 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +1.5× Ký hiệu, +1.2× Mẫu hình và +10% tổng thưởng cuối (tối đa +30× KH, +24× MH và ×2.00).',
     animationStyle: 'beast_roar',
   },
 };
