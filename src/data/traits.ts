@@ -10,7 +10,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          '+1 Giá trị gốc Trái Cây · +2 trọng số xuất hiện · +0.35× Ký hiệu · +0.28× Mẫu hình',
+          '+1.2 Giá trị gốc Trái Cây · +2.4 trọng số xuất hiện · +0.42× Ký hiệu · +0.34× Mẫu hình',
       },
       {
         count: 4,
@@ -54,12 +54,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          '+2 Giá trị gốc Chuông, Kim Cương, Rương, Số 7 (+2 trọng số) · +0.65× Ký hiệu · +0.52× Mẫu hình',
+          '+2.5 Giá trị gốc Chuông, Kim Cương, Rương, Số 7 (+3 trọng số) · +0.81× Ký hiệu · +0.65× Mẫu hình',
       },
       {
         count: 4,
         summary:
-          '+4 Giá trị gốc nhóm Kho Báu (+4 trọng số) · +3.00× Ký hiệu · +2.40× Mẫu hình · +12 May Mắn',
+          '+5 Giá trị gốc nhóm Kho Báu (+5 trọng số) · +3.75× Ký hiệu · +3.00× Mẫu hình · +15 May Mắn',
       },
       {
         count: 6,
@@ -225,7 +225,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          'Lãi +2.5% Xu cuối Hiệp · Giảm 6% phí Đổi Cửa Hàng · Két giữ tối đa 18% Nợ kỳ sau · +0.70× Ký hiệu · +0.56× Mẫu hình',
+          'Lãi +2.5% Xu cuối Hiệp · Giảm 6% phí Đổi Cửa Hàng · Két giữ tối đa 20% Nợ kỳ sau · +0.70× Ký hiệu · +0.56× Mẫu hình',
       },
       {
         count: 4,
@@ -552,7 +552,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'Chọn 1 Ký hiệu Ban Phước: +2 trọng số xuất hiện · +1 Giá trị gốc · +0.35× Ký hiệu và +0.28× Mẫu hình',
+          'Chọn 1 Ký hiệu Ban Phước: +3 trọng số xuất hiện · +1 Giá trị gốc · +0.35× Ký hiệu và +0.28× Mẫu hình',
       },
       {
         count: 2,
@@ -767,7 +767,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 1,
         summary:
-          'Miễn nhiễm sát thương và không mất tiền khi dính 6-6-6. Ngược lại, thưởng ngay +80% tổng tiền đã quay trong Hiệp (tối đa 22% Mục tiêu nợ, giảm 50%/25% nếu lặp lại trong cùng Hiệp) và +1 Ticket.',
+          'Giảm 50% sát thương Máu và không mất tiền khi dính 6-6-6 (không miễn nhiễm sát thương). Ngược lại, thưởng ngay +80% tổng tiền đã quay trong Hiệp (tối đa 22% Mục tiêu nợ, giảm 50%/25% nếu lặp lại trong cùng Hiệp) và +1 Ticket.',
       },
       {
         count: 3,

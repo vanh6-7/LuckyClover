@@ -1658,28 +1658,18 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   ]);
 
   const isDoomsdayBadgeRevealed = useMemo(() => {
-    if (
-      isSpinning ||
-      isBeastEating ||
-      isBeastSkill ||
-      !lastResult?.doomsdayConvertedCells?.length
-    ) {
+    if (isSpinning || !lastResult?.doomsdayConvertedCells?.length) {
       return false;
     }
-    if (isTransforming) {
-      return (
-        activePreEffectIndex > doomsdayStepIdx ||
-        (activePreEffectIndex === doomsdayStepIdx && spinFxStage === 'morphed')
-      );
-    }
-    return isScoringOrSettled;
+    const isWaitingForDoomsdayMorph =
+      isTransforming &&
+      activePreEffectIndex === doomsdayStepIdx &&
+      spinFxStage === 'pre_glow';
+    return !isWaitingForDoomsdayMorph;
   }, [
     isSpinning,
-    isBeastEating,
-    isBeastSkill,
     lastResult,
     isTransforming,
-    isScoringOrSettled,
     activePreEffectIndex,
     doomsdayStepIdx,
     spinFxStage,
@@ -2166,6 +2156,17 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
             strokeColor: '#422006',
             size: 'md',
             delayMs: 120,
+          });
+        }
+        if ((lastResult.sixHpDamage ?? 0) > 0) {
+          floatingTexts.push({
+            nx: 0.5,
+            ny: 0.72,
+            text: `-${lastResult.sixHpDamage} MÁU`,
+            color: '#FB7185',
+            strokeColor: '#4C0519',
+            size: 'md',
+            delayMs: 180,
           });
         }
       } else if ((lastResult.sixHpDamage ?? 0) > 0) {
@@ -3742,7 +3743,11 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                       }`}
                     >
                       {lastResult?.reversed666
-                        ? `ĐẢO NGƯỢC 6-6-6 · Miễn -${stats.sixSixSixHpDamage} Máu · +${formatMoney(
+                        ? `ĐẢO NGƯỢC 6-6-6 · ${
+                            (lastResult.sixHpDamage ?? 0) > 0
+                              ? `Mất -${lastResult.sixHpDamage} Máu (giảm 50%)`
+                              : `Miễn -${stats.sixSixSixHpDamage} Máu`
+                          } · +${formatMoney(
                             Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
                           )} Φ`
                         : lastResult &&
@@ -3758,9 +3763,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {!lastResult?.reversed666 && (
+                  {(!lastResult?.reversed666 || (lastResult?.sixHpDamage ?? 0) > 0) && (
                     <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
-                      -{lastResult?.sixHpDamage || stats.sixSixSixHpDamage} MÁU
+                      -{lastResult?.reversed666 ? lastResult.sixHpDamage : (lastResult?.sixHpDamage || stats.sixSixSixHpDamage)} MÁU
                     </span>
                   )}
                   {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (

@@ -168,7 +168,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['orchard', 'clockwork'],
-    description: '+0.30× Ký hiệu, +0.15× Mẫu hình và tăng tỉ lệ ra Chanh (+6 trọng số). Nút Đỏ: Triệu hồi Chanh (+16 trọng số) suốt Hiệp này.',
+    description: '+0.30× Ký hiệu, +0.15× Mẫu hình, +6 May Mắn và tăng tỉ lệ ra Chanh (+6 trọng số). Nút Đỏ: Triệu hồi Chanh (+16 trọng số) suốt Hiệp này.',
     redButton: { maxEnergy: 2, effectText: 'Triệu hồi Chanh (+16 trọng số) cả Hiệp' },
     iconKey: 'lemon',
   },
@@ -326,7 +326,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['contraband', 'gilded'],
-    description: '+0.3× Ký hiệu, +1 Huy Hiệu Đen mỗi lượt quay trúng và +3 Huy Hiệu Đen cuối Hiệp.',
+    description: '+0.6× Ký hiệu, +1 Huy Hiệu Đen mỗi lượt quay trúng và +3 Huy Hiệu Đen cuối Hiệp.',
     iconKey: 'smuggler',
   },
   {
@@ -1026,7 +1026,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'legendary',
     cost: 20,
     traits: ['archfiend', 'hex666'],
-    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Đảo ngược hoàn toàn 6-6-6 thành thưởng +80% tiền hiệp (tối đa 22% Mục tiêu nợ, giảm dần nếu lặp trong Hiệp) và +1 Ticket. Cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10, +2.5× Ký hiệu và +1.5× Mẫu hình.',
+    description: 'Kích hoạt Tộc Độc Nhất Chúa Tể Lục Ấn: Giảm 50% sát thương Máu từ 6-6-6 (thay vì miễn nhiễm) và đảo ngược mất tiền thành thưởng +80% tiền hiệp (tối đa 22% Mục tiêu nợ, giảm dần nếu lặp trong Hiệp) kèm +1 Ticket. Cộng +2% tỉ lệ Số 6 từ Kỳ hạn 10, +2.5× Ký hiệu và +1.5× Mẫu hình.',
     iconKey: 'lucifer',
   },
   {
@@ -1251,7 +1251,7 @@ export const CHARMS: CharmDef[] = [
     cost: 1,
     hpCost: 18,
     traits: ['four_horsemen'],
-    description: 'Chiến Mã đơn hệ mua bằng 1 Ticket và 18 Máu. Cộng +0.35× Ký hiệu, +0.45× Mẫu hình, +0.4 giá trị Góc L-3 và +0.8 giá trị Chữ L-4.',
+    description: 'Chiến Mã đơn hệ mua bằng 1 Ticket và 18 Máu. Cộng +0.28× Ký hiệu, +0.36× Mẫu hình, +0.32 giá trị Góc L-3 và +0.64 giá trị Chữ L-4.',
     iconKey: 'horse_pestilence',
   },
   {

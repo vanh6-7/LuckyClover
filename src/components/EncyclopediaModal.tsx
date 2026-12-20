@@ -1277,7 +1277,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                       Trần Két là gì? (Giới hạn Xu mang sang kỳ sau)
                     </span>
                     <span className="font-mono-num text-[11px] text-amber-200/90">
-                      Mặc định: 15% Nợ kỳ kế tiếp (tối thiểu 2× phí gói 7 lượt)
+                      Mặc định: 20% Nợ kỳ kế tiếp (tối thiểu 2× phí gói 7 lượt)
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-300">
@@ -1285,13 +1285,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({
                     mang sang kỳ mới tối đa bằng mức <strong className="text-amber-200">Trần Két</strong>{' '}
                     (phần dư vượt mức sẽ bị thu hồi). Ví dụ: nếu Nợ kỳ sau là{' '}
                     <strong className="font-mono-num text-slate-100">1.000 Φ</strong> với Trần Két{' '}
-                    <strong className="font-mono-num text-amber-200">15%</strong>, bạn giữ được tối
-                    đa <strong className="font-mono-num text-emerald-300">150 Φ</strong>; nếu trả
+                    <strong className="font-mono-num text-amber-200">20%</strong>, bạn giữ được tối
+                    đa <strong className="font-mono-num text-emerald-300">200 Φ</strong>; nếu trả
                     nợ sớm sau Hiệp 1 (<strong className="font-mono-num text-amber-300">+6% Két</strong>{' '}
-                    → tổng <strong className="font-mono-num">21%</strong>), bạn mang sang được tới{' '}
-                    <strong className="font-mono-num text-emerald-300">210 Φ</strong>.{' '}
+                    → tổng <strong className="font-mono-num">26%</strong>), bạn mang sang được tới{' '}
+                    <strong className="font-mono-num text-emerald-300">260 Φ</strong>.{' '}
                     <span className="text-cyan-300 font-semibold">
-                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 18% / 26% / 36% / 46% / 48% / 50%!)
+                      (Tộc Thương Buôn giúp nới Trần Két gốc lên tới 20% / 26% / 36% / 46% / 48% / 50%!)
                     </span>
                   </p>
                 </div>

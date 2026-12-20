@@ -66,7 +66,7 @@ const RARITY_UNLOCK_HINT: Record<Rarity, string> = {
   uncommon: 'Cấp 1+',
   rare: 'Cấp 2+',
   epic: 'Cấp 4+',
-  legendary: 'Cấp 6+',
+  legendary: 'Cấp 8+',
 };
 
 export const LeftRail: React.FC<LeftRailProps> = React.memo(({

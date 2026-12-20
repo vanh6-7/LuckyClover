@@ -11,18 +11,18 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 65, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
   { level: 3, slots: 4, xpToNext: 14, xpBuyCost: 200, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
   { level: 4, slots: 5, xpToNext: 22, xpBuyCost: 400, odds: { common: 28, uncommon: 32, rare: 28, epic: 12, legendary: 0 } },
-  { level: 5, slots: 6, xpToNext: 32, xpBuyCost: 1000, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
-  { level: 6, slots: 7, xpToNext: 44, xpBuyCost: 3200, odds: { common: 17, uncommon: 25, rare: 39, epic: 18, legendary: 1 } },
-  { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 10500, odds: { common: 13, uncommon: 23, rare: 42, epic: 20, legendary: 2 } },
-  { level: 8, slots: 9, xpToNext: 74, xpBuyCost: 34000, odds: { common: 11, uncommon: 20, rare: 44, epic: 22, legendary: 3 } },
-  { level: 9, slots: 10, xpToNext: 92, xpBuyCost: 110000, odds: { common: 10, uncommon: 18, rare: 44, epic: 24, legendary: 4 } },
-  { level: 10, slots: 11, xpToNext: 112, xpBuyCost: 360000, odds: { common: 9, uncommon: 16, rare: 44, epic: 26, legendary: 5 } },
-  { level: 11, slots: 12, xpToNext: 136, xpBuyCost: 1200000, odds: { common: 8, uncommon: 14, rare: 43, epic: 29, legendary: 6 } },
-  { level: 12, slots: 13, xpToNext: 164, xpBuyCost: 3200000, odds: { common: 6, uncommon: 14, rare: 42, epic: 30, legendary: 8 } },
-  { level: 13, slots: 14, xpToNext: 196, xpBuyCost: 7000000, odds: { common: 5, uncommon: 12, rare: 41, epic: 32, legendary: 10 } },
-  { level: 14, slots: 15, xpToNext: 236, xpBuyCost: 13500000, odds: { common: 4, uncommon: 10, rare: 39, epic: 34, legendary: 13 } },
-  { level: 15, slots: 16, xpToNext: 280, xpBuyCost: 26000000, odds: { common: 3, uncommon: 9, rare: 36, epic: 36, legendary: 16 } },
-  { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 2, uncommon: 8, rare: 34, epic: 36, legendary: 20 } },
+  { level: 5, slots: 6, xpToNext: 32, xpBuyCost: 1200, odds: { common: 22, uncommon: 28, rare: 35, epic: 15, legendary: 0 } },
+  { level: 6, slots: 7, xpToNext: 44, xpBuyCost: 5000, odds: { common: 17, uncommon: 25, rare: 40, epic: 18, legendary: 0 } },
+  { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 15000, odds: { common: 13, uncommon: 23, rare: 44, epic: 20, legendary: 0 } },
+  { level: 8, slots: 9, xpToNext: 74, xpBuyCost: 50000, odds: { common: 11, uncommon: 20, rare: 45, epic: 23, legendary: 1 } },
+  { level: 9, slots: 10, xpToNext: 92, xpBuyCost: 150000, odds: { common: 10, uncommon: 18, rare: 45, epic: 25, legendary: 2 } },
+  { level: 10, slots: 11, xpToNext: 112, xpBuyCost: 500000, odds: { common: 9, uncommon: 16, rare: 45, epic: 27, legendary: 3 } },
+  { level: 11, slots: 12, xpToNext: 136, xpBuyCost: 1600000, odds: { common: 8, uncommon: 14, rare: 44, epic: 30, legendary: 4 } },
+  { level: 12, slots: 13, xpToNext: 164, xpBuyCost: 4300000, odds: { common: 6, uncommon: 14, rare: 43, epic: 32, legendary: 5 } },
+  { level: 13, slots: 14, xpToNext: 200, xpBuyCost: 9000000, odds: { common: 5, uncommon: 12, rare: 42, epic: 34, legendary: 7 } },
+  { level: 14, slots: 15, xpToNext: 250, xpBuyCost: 27000000, odds: { common: 4, uncommon: 10, rare: 40, epic: 37, legendary: 9 } },
+  { level: 15, slots: 16, xpToNext: 300, xpBuyCost: 52000000, odds: { common: 3, uncommon: 9, rare: 38, epic: 39, legendary: 11 } },
+  { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 2, uncommon: 8, rare: 36, epic: 41, legendary: 13 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
 
@@ -751,13 +751,13 @@ const DEBT_TABLE: number[] = [
   175000,         // D12 (Boss 10)
   330000,         // D13 (Boss 11)
   600000,         // D14 (Boss 12)
-  950000,         // D15 (Boss 13)
-  1600000,        // D16 (Boss 14)
-  2700000,        // D17 (Boss 15)
-  4400000,        // D18 (Boss 16)
-  7200000,        // D19 (Boss 17)
-  11500000,       // D20 (Boss 18)
-  17500000,       // D21 (Boss 19)
+  1100000,         // D15 (Boss 13)
+  1800000,        // D16 (Boss 14)
+  3000000,        // D17 (Boss 15)
+  6000000,        // D18 (Boss 16)
+  10000000,        // D19 (Boss 17)
+  15000000,       // D20 (Boss 18)
+  19000000,       // D21 (Boss 19)
   26500000,       // D22 (Boss 20)
   39500000,       // D23 (Boss 21)
   58000000,       // D24 (Boss 22)
@@ -781,28 +781,28 @@ const DEBT_TABLE: number[] = [
   1400000000,     // D42 (Boss 40)
   1540000000,     // D43 (Boss 41)
   1700000000,     // D44 (Boss 42)
-  1870000000,     // D45 (Boss 43)
-  2060000000,     // D46 (Boss 44)
-  2270000000,     // D47 (Boss 45)
-  2500000000,     // D48 (Boss 46)
-  3000000000,     // D49 (Boss 47)
-  3450000000,     // D50 (Boss 48)
-  4000000000,     // D51 (Boss 49)
-  4450000000,     // D52 (Boss 50 — Final Boss!)
+  1900000000,     // D45 (Boss 43)
+  2200000000,     // D46 (Boss 44)
+  2300000000,     // D47 (Boss 45)
+  2800000000,     // D48 (Boss 46)
+  3200000000,     // D49 (Boss 47)
+  3800000000,     // D50 (Boss 48)
+  4400000000,     // D51 (Boss 49)
+  4800000000,     // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
   1,            // D1  
-  2.4,            // D2  
-  5.5,            // D3  
-  12,             // D4  
-  25,             // D5  
-  50,             // D6  
-  100,            // D7  (300 / 700)
-  185,            // D8  (555 / 1.295)
-  360,            // D9
-  680,            // D10
-  1250,           // D11
+  2,            // D2  
+  3,            // D3  
+  9,             // D4  
+  18,             // D5  
+  36,             // D6  
+  75,            // D7  (300 / 700)
+  150,            // D8  (555 / 1.295)
+  320,            // D9
+  600,            // D10
+  1200,           // D11
   2250,           // D12
   3900,           // D13
   6800,           // D14

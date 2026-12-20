@@ -362,7 +362,7 @@ export interface DeityProgress {
   aegisShieldGained: number; // aegis (1200)
   bloodfuryHpLost: number; // bloodfury (450)
   horsemenLPatternsHit: number; // four_horsemen (450)
-  beastXpGained: number; // beast_tamer (2800)
+  beastXpGained: number; // beast_tamer (3200)
   exorcistSixesPurged: number; // exorcist (165)
   archfiend666Reversed: number; // archfiend (14)
   sovereignDeadlinesCleared: number; // sovereign (27)
@@ -547,6 +547,7 @@ export interface ComputedStats {
   sixBlockChance: number;
   sixWipeLossRate: number;
   reverse666: boolean;
+  full666DamageImmunity: boolean;
   sixPayoutPerSymbol: number;
   xpBonusPerDeadline: number;
   finalPayoutMultiplier: number;

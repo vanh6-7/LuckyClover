@@ -413,12 +413,12 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     traitBonus: 0,
     questTitle: 'Khế Ước Tiến Hóa',
     questDescription:
-      'Kích hoạt Luyện Thú (1) và nuôi Thần Thú tích lũy tổng cộng 2.800 XP từ việc ăn ký hiệu trong ván.',
-    questTarget: 2800,
+      'Kích hoạt Luyện Thú (1) và nuôi Thần Thú tích lũy tổng cộng 3.200 XP từ việc ăn ký hiệu trong ván.',
+    questTarget: 3200,
     questUnit: 'XP Thần Thú',
     powerName: 'Phá Giới Hạn Thần Thú',
     powerSummary:
-      'Không cộng mốc tộc. Cộng thẳng +26.0× Ký hiệu, +20.0× Mẫu hình, +40 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.35 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +2.5× Ký hiệu, +2.0× Mẫu hình và +22% tổng thưởng cuối (tối đa +51× KH, +40× MH và ×3.20).',
+      'Không cộng mốc tộc. Cộng thẳng +26.0× Ký hiệu, +20.0× Mẫu hình, +40 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.20 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +2.5× Ký hiệu, +2.0× Mẫu hình và +22% tổng thưởng cuối (tối đa +51× KH, +40× MH và ×3.20).',
     animationStyle: 'beast_roar',
   },
 };

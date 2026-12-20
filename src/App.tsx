@@ -1423,8 +1423,8 @@ export default function App() {
       // Handle 6-6-6 Strike economy & HP atomically (audio/shake/damage FX fire on scoring beat!)
       let sixSixSixToast: string | null = null;
       let sixSixSixWipeAmount = 0;
-      const is666HpDamage = result.triggered666 && !result.reversed666;
-      const effective666Dmg = result.sixHpDamage || stats.sixSixSixHpDamage;
+      const effective666Dmg = result.sixHpDamage ?? 0;
+      const is666HpDamage = result.triggered666 && effective666Dmg > 0;
       const projected666HpLoss = Math.max(0, effective666Dmg - shieldRef.current);
       const willBeFatal666 =
         is666HpDamage && hpRef.current - projected666HpLoss <= 0;
@@ -1479,7 +1479,11 @@ export default function App() {
             diminishingFactor < 1
               ? ` (${Math.round(diminishingFactor * 100)}% lần ${reversalIdx + 1})`
               : '';
-          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6${dimNote} · Miễn sát thương Máu & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Ticket.`;
+          const archfiendDmgNote =
+            effective666Dmg > 0
+              ? `Chịu ${effective666Dmg} sát thương (giảm 50%)`
+              : 'Miễn sát thương Máu';
+          sixSixSixToast = `${hasLuciferDeity ? 'LUCIFER-IX ' : ''}ĐẢO NGƯỢC 6-6-6${dimNote} · ${archfiendDmgNote} & nhận ngay +${formatMoney(reversalGain)} Φ · +${result.sixBonusTickets} Ticket.`;
         } else {
           // Thủy Long Vương's Tidal Pool release is 100% IMMUNE to 6-6-6 coin wipe!
           const immuneTidalRelease = beastEv?.tidalPoolReleased ?? 0;
@@ -1642,30 +1646,60 @@ export default function App() {
             : s.beastFormsEvolved,
       }));
 
-      // Stage Rhythmic Pre-Scoring Effect Choreography (Doomsday rolls linger longer for clear readability)
+      // Stage Rhythmic Pre-Scoring Effect Choreography:
+      // Doomsday Dice runs FIRST (before Beast eating & skills); all other Deities run AFTER Beast skills.
       type PreStep =
-        | { kind: 'deity'; category: EffectMusicCategory; isDoomsday: boolean }
-        | { kind: 'doomsday'; category: 'doomsday'; isDoomsday: true };
+        | { kind: 'deity'; index: number; category: EffectMusicCategory; isDoomsday: boolean }
+        | { kind: 'doomsday'; index: number; category: 'doomsday'; isDoomsday: true };
 
-      const preSteps: PreStep[] = [];
-      if (result.deityEffects && result.deityEffects.length > 0) {
-        for (const eff of result.deityEffects) {
-          preSteps.push({
-            kind: 'deity',
-            category: getEffectMusicCategory(eff.traitId),
-            isDoomsday: eff.traitId === 'doomsday_dice',
-          });
-        }
-      }
-      const hasAzathothStep = Boolean(
-        result.deityEffects?.some((e) => e.traitId === 'doomsday_dice')
+      const allDeityEffs = result.deityEffects ?? [];
+      const azathothDeityIdx = allDeityEffs.findIndex(
+        (e) => e.traitId === 'doomsday_dice'
       );
       const hasDoomsdayConv = Boolean(
         result.doomsdayConvertedCells && result.doomsdayConvertedCells.length > 0
       );
-      if (hasDoomsdayConv && !hasAzathothStep) {
-        preSteps.push({ kind: 'doomsday', category: 'doomsday', isDoomsday: true });
+      const doomsdayLeadStep: PreStep | null =
+        azathothDeityIdx >= 0
+          ? {
+              kind: 'deity',
+              index: azathothDeityIdx,
+              category: 'doomsday',
+              isDoomsday: true,
+            }
+          : hasDoomsdayConv
+            ? {
+                kind: 'doomsday',
+                index: allDeityEffs.length,
+                category: 'doomsday',
+                isDoomsday: true,
+              }
+            : null;
+
+      const postBeastDeitySteps: PreStep[] = [];
+      for (let idx = 0; idx < allDeityEffs.length; idx++) {
+        const eff = allDeityEffs[idx];
+        if (eff.traitId === 'doomsday_dice') continue;
+        postBeastDeitySteps.push({
+          kind: 'deity',
+          index: idx,
+          category: getEffectMusicCategory(eff.traitId),
+          isDoomsday: false,
+        });
       }
+
+      const postDoomsdayGrid =
+        hasDoomsdayConv && result.doomsdayTargetSymbol
+          ? preGrid.map((rowArr, r) =>
+              rowArr.map((sym, c) =>
+                result.doomsdayConvertedCells?.some(
+                  (dc) => dc.row === r && dc.col === c
+                )
+                  ? result.doomsdayTargetSymbol!
+                  : sym
+              )
+            )
+          : preGrid;
 
       const buildBeastSummaryToast = (): string | null => {
         if (!beastEv) return null;
@@ -1770,12 +1804,61 @@ export default function App() {
         if (result.triggered666) {
           setSpinFxStage('settled');
           if (result.reversed666) {
+            let reversedDmgOverride: string | null = null;
+            if (effective666Dmg > 0) {
+              const dmgRes = triggerHpDamage(
+                effective666Dmg,
+                '666',
+                `Đảo ngược 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
+              );
+              if (dmgRes.isLethal) {
+                audioEngine.playSixSixSix();
+                setRoundInProgress(false);
+                setSpinsLeft(0);
+                setGameOverDetails({
+                  reason: 'six_six_six',
+                  hpLoss: dmgRes.actualHpLoss,
+                });
+                showToast(
+                  `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Máu — Sinh lực chạm 0/${maxHp}!`
+                );
+                scheduleTimer(() => {
+                  audioEngine.playGameOver();
+                  updateBestRun({
+                    highestDeadline: deadline,
+                    highestBossDefeated: bossesDefeatedRef.current,
+                  });
+                  recordCareerStats((s) => ({
+                    ...s,
+                    totalGameOvers: s.totalGameOvers + 1,
+                    diedTo666: true,
+                    diedAtDeadline52:
+                      s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
+                  }));
+                  setIsResolvingFatalDamage(false);
+                  setPhase('GAME_OVER');
+                }, fastMode ? 550 : 900);
+                return;
+              }
+              reversedDmgOverride =
+                dmgRes.actualHpLoss === 0 && dmgRes.shieldAbsorbed > 0
+                  ? `Khiên chặn trọn ${dmgRes.shieldAbsorbed} ST (giảm 50%, còn ${dmgRes.nextShield} Khiên)`
+                  : dmgRes.shieldAbsorbed > 0
+                    ? `Khiên chặn ${dmgRes.shieldAbsorbed}, mất ${dmgRes.actualHpLoss} Máu (giảm 50%, còn ${dmgRes.nextHp}/${maxHp} HP)`
+                    : `Mất ${dmgRes.actualHpLoss} Máu (giảm 50%, còn ${dmgRes.nextHp}/${maxHp} HP)`;
+            }
             setShakeMachine(true);
             scheduleTimer(() => setShakeMachine(false), 380);
             audioEngine.playSixReversed();
             if (sixSixSixToast) {
+              const displayToast = reversedDmgOverride
+                ? sixSixSixToast.replace(
+                    `Chịu ${effective666Dmg} sát thương (giảm 50%)`,
+                    reversedDmgOverride
+                  )
+                : sixSixSixToast;
               showToast(
-                `${sixSixSixToast}${interest > 0 ? ` · Lãi hiệp +${formatMoney(interest)} Φ` : ''}`
+                `${displayToast}${interest > 0 ? ` · Lãi hiệp +${formatMoney(interest)} Φ` : ''}`
               );
             }
             finalizeRoundEnd(false);
@@ -1905,46 +1988,19 @@ export default function App() {
         }, maxSteps * stepMs + 140);
       };
 
-      const runPreStepsAndScoring = (startingGrid: SymbolId[][]) => {
-        if (preSteps.length > 0) {
+      const runPostBeastDeityStepsAndScoring = (startingGrid: SymbolId[][]) => {
+        if (postBeastDeitySteps.length > 0) {
           setGrid(startingGrid);
 
-          // If Doomsday Dice is a separate step AFTER Deity, hold Doomsday cell flips until its own beat!
-          const hasLateDoomsdayStep =
-            preSteps.length > 1 &&
-            preSteps[preSteps.length - 1].kind === 'doomsday' &&
-            Boolean(result.doomsdayConvertedCells?.length);
-          const midGrid = hasLateDoomsdayStep
-            ? settledGrid.map((rowArr, r) =>
-                rowArr.map((sym, c) =>
-                  result.doomsdayConvertedCells?.some((dc) => dc.row === r && dc.col === c)
-                    ? startingGrid[r][c]
-                    : sym
-                )
-              )
-            : settledGrid;
-
           let cursorMs = 0;
-          preSteps.forEach((step, k) => {
+          postBeastDeitySteps.forEach((step, k) => {
             const stepStartMs = cursorMs;
-            const stepChargeMs = step.isDoomsday
-              ? fastMode
-                ? 400
-                : 680
-              : fastMode
-                ? 95
-                : 180;
-            const stepBeatMs = step.isDoomsday
-              ? fastMode
-                ? 960
-                : 1780
-              : fastMode
-                ? 420
-                : 1000;
+            const stepChargeMs = fastMode ? 95 : 180;
+            const stepBeatMs = fastMode ? 420 : 1000;
             cursorMs += stepBeatMs;
 
             const runPreGlow = () => {
-              setActivePreEffectIndex(k);
+              setActivePreEffectIndex(step.index);
               setSpinFxStage('pre_glow');
               audioEngine.playEffectCharge(step.category, k);
             };
@@ -1956,7 +2012,7 @@ export default function App() {
             }
 
             scheduleTimer(() => {
-              setGrid(k === preSteps.length - 1 ? settledGrid : midGrid);
+              setGrid(settledGrid);
               setSpinFxStage('morphed');
               if (step.kind === 'deity') {
                 setDeitySurgeSeq((s) => s + 1);
@@ -2087,7 +2143,7 @@ export default function App() {
         }
       }
 
-      const runBeastSkillsThenPreSteps = () => {
+      const runBeastSkillsThenPreSteps = (boardBeforeBeast: SymbolId[][]) => {
         if (
           beastEv &&
           beastEv.eatenCells.length === 0 &&
@@ -2114,14 +2170,14 @@ export default function App() {
 
         if (beastSkillQueue.length === 0 || !beastEv) {
           setBeastSkillFx(null);
-          runPreStepsAndScoring(preGrid);
+          runPostBeastDeityStepsAndScoring(boardBeforeBeast);
           return;
         }
 
         const chargeMs = fastMode ? 360 : 640;
         const resolveMs = fastMode ? 480 : 920;
         const stepTotalMs = chargeMs + resolveMs;
-        let workingGrid = preGrid.map((rowArr) => [...rowArr]);
+        let workingGrid = boardBeforeBeast.map((rowArr) => [...rowArr]);
 
         beastSkillQueue.forEach((step, idx) => {
           const startAt = idx * stepTotalMs;
@@ -2173,63 +2229,92 @@ export default function App() {
         const finalPostSkillGrid = workingGrid.map((rowArr) => [...rowArr]);
         scheduleTimer(() => {
           setBeastSkillFx(null);
-          runPreStepsAndScoring(finalPostSkillGrid);
+          runPostBeastDeityStepsAndScoring(finalPostSkillGrid);
         }, beastSkillQueue.length * stepTotalMs);
       };
 
-      // Phase 1: Thần Thú ăn ký hiệu lẻ TRƯỚC KHI thi triển chiêu thức & tính điểm
-      if (beastEv && beastEv.eatenCells.length > 0) {
-        const beastWasEvolved = Boolean(beastState.evolved);
-        const flightItems = beastEv.eatenCells.map((cell, i) => ({
-          row: cell.row,
-          col: cell.col,
-          symbolId: beastEv.eatenSymbols?.[i] ?? preGrid[cell.row][cell.col],
-          accentHex: beastEv.accentHex,
-        }));
-        const timings = getBeastEatTimings(flightItems.length, fastMode);
-
-        setGrid(preGrid);
-        setSpinFxStage('beast_eating');
-        setBeastFeedingFlightActive(true);
-        setBeastFlightFx((prev) => ({
-          seq: (prev?.seq ?? 0) + 1,
-          items: flightItems,
-        }));
-
-        scheduleTimer(() => {
-          audioEngine.playBeastBite(
-            beastEv.beastId,
-            beastWasEvolved,
-            beastState.dragonForm
-          );
-        }, timings.biteDelayMs);
-
-        scheduleTimer(() => {
-          if (result.nextBeastState) {
-            setBeastState(result.nextBeastState);
-          }
-          setBeastChompFx((prev) => ({
-            seq: prev.seq + 1,
-            xp: beastEv.xpGained,
+      // Phase 1: Thần Thú ăn ký hiệu lẻ (SAU Xúc Xắc Tận Thế, TRƯỚC chiêu thức & các vị Thần khác)
+      const runBeastEatingPhase = (boardBeforeBeast: SymbolId[][]) => {
+        setActivePreEffectIndex(-1);
+        if (beastEv && beastEv.eatenCells.length > 0) {
+          const beastWasEvolved = Boolean(beastState.evolved);
+          const flightItems = beastEv.eatenCells.map((cell, i) => ({
+            row: cell.row,
+            col: cell.col,
+            symbolId: beastEv.eatenSymbols?.[i] ?? boardBeforeBeast[cell.row][cell.col],
             accentHex: beastEv.accentHex,
           }));
-          audioEngine.playBeastChomp(
-            beastEv.beastId,
-            beastWasEvolved,
-            beastState.dragonForm
-          );
-          if (beastEv.justEvolved) {
-            audioEngine.playBeastEvolve();
-          }
-        }, timings.arrivalMs);
+          const timings = getBeastEatTimings(flightItems.length, fastMode);
+
+          setGrid(boardBeforeBeast);
+          setSpinFxStage('beast_eating');
+          setBeastFeedingFlightActive(true);
+          setBeastFlightFx((prev) => ({
+            seq: (prev?.seq ?? 0) + 1,
+            items: flightItems,
+          }));
+
+          scheduleTimer(() => {
+            audioEngine.playBeastBite(
+              beastEv.beastId,
+              beastWasEvolved,
+              beastState.dragonForm
+            );
+          }, timings.biteDelayMs);
+
+          scheduleTimer(() => {
+            if (result.nextBeastState) {
+              setBeastState(result.nextBeastState);
+            }
+            setBeastChompFx((prev) => ({
+              seq: prev.seq + 1,
+              xp: beastEv.xpGained,
+              accentHex: beastEv.accentHex,
+            }));
+            audioEngine.playBeastChomp(
+              beastEv.beastId,
+              beastWasEvolved,
+              beastState.dragonForm
+            );
+            if (beastEv.justEvolved) {
+              audioEngine.playBeastEvolve();
+            }
+          }, timings.arrivalMs);
+
+          scheduleTimer(() => {
+            setBeastFeedingFlightActive(false);
+            setBeastFlightFx(null);
+            runBeastSkillsThenPreSteps(boardBeforeBeast);
+          }, timings.totalPhaseMs);
+        } else {
+          runBeastSkillsThenPreSteps(boardBeforeBeast);
+        }
+      };
+
+      // Phase 0: Xúc Xắc Tận Thế tung & chuyển hóa ô TRƯỚC KHI Thần Thú ăn và dùng chiêu
+      if (doomsdayLeadStep) {
+        const diceChargeMs = fastMode ? 400 : 680;
+        const diceBeatMs = fastMode ? 960 : 1780;
+
+        setGrid(preGrid);
+        setActivePreEffectIndex(doomsdayLeadStep.index);
+        setSpinFxStage('pre_glow');
+        audioEngine.playEffectCharge(doomsdayLeadStep.category, 0);
 
         scheduleTimer(() => {
-          setBeastFeedingFlightActive(false);
-          setBeastFlightFx(null);
-          runBeastSkillsThenPreSteps();
-        }, timings.totalPhaseMs);
+          setGrid(postDoomsdayGrid);
+          setSpinFxStage('morphed');
+          if (doomsdayLeadStep.kind === 'deity') {
+            setDeitySurgeSeq((s) => s + 1);
+          }
+          audioEngine.playRhythmicEffect(doomsdayLeadStep.category, 0);
+        }, diceChargeMs);
+
+        scheduleTimer(() => {
+          runBeastEatingPhase(postDoomsdayGrid);
+        }, diceBeatMs);
       } else {
-        runBeastSkillsThenPreSteps();
+        runBeastEatingPhase(preGrid);
       }
     }, settleTotalMs);
   }, [

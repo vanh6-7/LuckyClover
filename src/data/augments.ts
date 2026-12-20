@@ -175,8 +175,8 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Thức Ăn Thượng Hạng',
     tier: 'silver',
     description:
-      'Mỗi ô Thần Thú đã ăn cộng thêm +0.003× Ký hiệu và +0.002× Mẫu hình, tặng +1 XP thưởng mỗi lượt Thần Thú ăn, nhân ×1.40 hệ số nhả Xu của Thần Thú và cộng +0.35× Ký hiệu gốc.',
-    detail: '+0.003× Ký hiệu & +0.002× Mẫu hình/ô ăn · +1 XP/lượt ăn · ×1.4 Xu nhả',
+      'Mỗi ô Thần Thú đã ăn cộng thêm +0.003× Ký hiệu và +0.002× Mẫu hình, tặng +1 XP thưởng mỗi lượt Thần Thú ăn, nhân ×1.15 hệ số nhả Xu của Thần Thú và cộng +0.35× Ký hiệu gốc.',
+    detail: '+0.003× Ký hiệu & +0.002× Mẫu hình/ô ăn · +1 XP/lượt ăn · ×1.15 Xu nhả',
     iconKey: 'beasttreat',
   },
 
@@ -346,8 +346,8 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Cộng Sinh Thần Thú',
     tier: 'gold',
     description:
-      'Mở ngay +1 Ô Bùa, tăng +25% tốc độ tăng XP cho Thần Thú, mỗi Cấp Thần Thú cộng thêm +0.40× Ký hiệu, +0.32× Mẫu hình và +2 May Mắn, đồng thời nhân ×1.65 hệ số nhả Xu của Thần Thú.',
-    detail: '+1 Ô Bùa · +25% XP Thú · +0.40× Ký hiệu, +0.32× Mẫu hình & +2 May Mắn/cấp',
+      'Mở ngay +1 Ô Bùa, tăng +25% tốc độ tăng XP cho Thần Thú, mỗi Cấp Thần Thú cộng thêm +0.40× Ký hiệu, +0.32× Mẫu hình và +2 May Mắn, đồng thời nhân ×1.25 hệ số nhả Xu của Thần Thú.',
+    detail: '+1 Ô Bùa · +25% XP Thú · +0.40× KH, +0.32× MH & +2 May Mắn/cấp · ×1.25 Xu nhả',
     iconKey: 'beastsymbiosis',
   },
 
@@ -565,8 +565,8 @@ export const AUGMENTS: AugmentDef[] = [
     name: 'Chúa Tể Luyện Thú',
     tier: 'prismatic',
     description:
-      'Mỗi Cấp Thần Thú cộng thêm +0.75× Ký hiệu, +0.60× Mẫu hình và +4 May Mắn, tăng +40% tốc độ XP Thú, nhân ×2.10 hệ số nhả Xu của Thần Thú và +2 lượt quay mỗi Hiệp. Nếu Thần Thú đã tiến hóa, nhân ×1.16 tổng thưởng cuối.',
-    detail: '+0.75× KH, +0.60× MH, +4 May Mắn/cấp · +40% XP · ×2.1 Xu · ×1.16 Tiến Hóa',
+      'Mỗi Cấp Thần Thú cộng thêm +0.75× Ký hiệu, +0.60× Mẫu hình và +4 May Mắn, tăng +40% tốc độ XP Thú, nhân ×1.40 hệ số nhả Xu của Thần Thú và +2 lượt quay mỗi Hiệp. Nếu Thần Thú đã tiến hóa, nhân ×1.16 tổng thưởng cuối.',
+    detail: '+0.75× KH, +0.60× MH, +4 May Mắn/cấp · +40% XP · ×1.40 Xu · ×1.16 Tiến Hóa',
     iconKey: 'beastoverlord',
   },
 ];

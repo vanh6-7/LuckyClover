@@ -446,7 +446,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   
   let endOfRoundInterestRate = 0.015; // 1.5%
   let endOfRoundInterestCap = Math.max(10, Math.round(deadlineDebt * 0.03));
-  let vaultCarryoverRatio = 0.15; // 15%
+  let vaultCarryoverRatio = 0.20; // 20%
   
   let spinTaxRate = blackMarketBuffs.taxPenalty;
   let extraTicketOnBigPatternChance = 0;
@@ -460,6 +460,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let sixNonBlockProb = 1.0;
   let sixWipeReduction = 0;
   let reverse666 = false;
+  let full666DamageImmunity = false;
   let sixPayoutPerSymbol = 0;
   let xpBonusPerDeadline = 0;
   let traitFinalBonus = blackMarketBuffs.finalMultBonus;
@@ -534,7 +535,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   let beastXpBonusFlat = 0;
   let beastXpMult = 1.0;
   let beastSpitCoinsMult = 1.0;
-  let beastSpitPercent = 0.2;
+  let beastSpitPercent = 0.04;
   let beastSpitLevelMult = 1.0;
   let beastPerEatSymScale = 0;
   let beastPerEatPatScale = 0;
@@ -549,9 +550,9 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   
   const orchardTier = getTraitTier('orchard');
   if (orchardTier === 0) {
-    symbolValues.lemon += 1; symbolValues.cherry += 1; symbolValues.clover += 1;
-    symbolWeights.lemon += 2; symbolWeights.cherry += 2; symbolWeights.clover += 2;
-    symbolMult += 0.35; patternMult += 0.28;
+    symbolValues.lemon += 1.2; symbolValues.cherry += 1.2; symbolValues.clover += 1.2;
+    symbolWeights.lemon += 2.4; symbolWeights.cherry += 2.4; symbolWeights.clover += 2.4;
+    symbolMult += 0.42; patternMult += 0.34;
   } else if (orchardTier === 1) {
     symbolValues.lemon += 2; symbolValues.cherry += 2; symbolValues.clover += 2;
     symbolWeights.lemon += 4; symbolWeights.cherry += 4; symbolWeights.clover += 4;
@@ -580,13 +581,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const gildedTier = getTraitTier('gilded');
   if (gildedTier === 0) {
-    symbolValues.bell += 2; symbolValues.diamond += 2; symbolValues.chest += 2; symbolValues.seven += 2;
-    symbolWeights.bell += 2; symbolWeights.diamond += 2; symbolWeights.chest += 2; symbolWeights.seven += 2;
-    symbolMult += 0.65; patternMult += 0.52;
+    symbolValues.bell += 2.5; symbolValues.diamond += 2.5; symbolValues.chest += 2.5; symbolValues.seven += 2.5;
+    symbolWeights.bell += 3; symbolWeights.diamond += 3; symbolWeights.chest += 3; symbolWeights.seven += 3;
+    symbolMult += 0.81; patternMult += 0.65;
   } else if (gildedTier === 1) {
-    symbolValues.bell += 4; symbolValues.diamond += 4; symbolValues.chest += 4; symbolValues.seven += 4;
-    symbolWeights.bell += 4; symbolWeights.diamond += 4; symbolWeights.chest += 4; symbolWeights.seven += 4;
-    symbolMult += 3.0; patternMult += 2.4; luck += 12;
+    symbolValues.bell += 5; symbolValues.diamond += 5; symbolValues.chest += 5; symbolValues.seven += 5;
+    symbolWeights.bell += 5; symbolWeights.diamond += 5; symbolWeights.chest += 5; symbolWeights.seven += 5;
+    symbolMult += 3.75; patternMult += 3.0; luck += 15;
   } else if (gildedTier === 2) {
     symbolValues.bell += 8; symbolValues.diamond += 8; symbolValues.chest += 8; symbolValues.seven += 8;
     symbolWeights.bell += 6; symbolWeights.diamond += 7; symbolWeights.chest += 8; symbolWeights.seven += 10;
@@ -691,7 +692,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   if (tycoonTier === 0) {
     endOfRoundInterestRate += 0.025;
     endOfRoundInterestCap = Math.max(endOfRoundInterestCap, 400, Math.round(deadlineDebt * 0.025));
-    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.18);
+    vaultCarryoverRatio = Math.max(vaultCarryoverRatio, 0.20);
     rerollDiscount += 0.06;
     symbolMult += 0.70;
     patternMult += 0.56;
@@ -799,6 +800,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternMult += 14.4 + Math.min(80, sixSeenTotal) * 0.21;
     luck += 42;
     reverse666 = true;
+    full666DamageImmunity = true;
     sixPayoutPerSymbol += Math.max(140, Math.round(deadlineDebt * 0.01));
     traitFinalBonus += 2.0;
   } else if (hex666Tier === 3) {
@@ -807,6 +809,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternMult += 25.6 + Math.min(80, sixSeenTotal) * 0.27;
     luck += 58;
     reverse666 = true;
+    full666DamageImmunity = true;
     sixPayoutPerSymbol += Math.max(280, Math.round(deadlineDebt * 0.016));
     traitFinalBonus += 3.3;
   } else if (hex666Tier === 4) {
@@ -815,6 +818,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternMult += 36.8 + Math.min(80, sixSeenTotal) * 0.32;
     luck += 76;
     reverse666 = true;
+    full666DamageImmunity = true;
     sixPayoutPerSymbol += Math.max(500, Math.round(deadlineDebt * 0.024));
     traitFinalBonus += 4.6;
   } else if (hex666Tier >= 5) {
@@ -823,6 +827,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternMult += 49.6 + Math.min(80, sixSeenTotal) * 0.40;
     luck += 95;
     reverse666 = true;
+    full666DamageImmunity = true;
     sixPayoutPerSymbol += Math.max(900, Math.round(deadlineDebt * 0.035));
     traitFinalBonus += 7.8;
   }
@@ -1023,7 +1028,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const blessedTierIdx = getTraitTier('blessed');
   if (blessedTierIdx === 0) {
-    blessedTier = 1; symbolWeights[blessedSymbol] += 2; symbolValues[blessedSymbol] += 1; symbolMult += 0.35; patternMult += 0.28;
+    blessedTier = 1; symbolWeights[blessedSymbol] += 3; symbolValues[blessedSymbol] += 1; symbolMult += 0.35; patternMult += 0.28;
   } else if (blessedTierIdx === 1) {
     blessedTier = 2; symbolWeights[blessedSymbol] += 4; symbolValues[blessedSymbol] += 2; symbolMult += 1.30; patternMult += 1.04;
   } else if (blessedTierIdx === 2) {
@@ -1146,8 +1151,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   const archfiendTier = getTraitTier('archfiend');
   if (archfiendTier === 0) {
     reverse666 = true;
+    // Mốc 1 Chúa Tể Lục Ấn: giảm 50% sát thương 666 thay vì miễn nhiễm
   } else if (archfiendTier >= 1) {
     reverse666 = true;
+    full666DamageImmunity = true;
     if (deadline >= 10) sixChancePercent += 5.0;
     symbolMult += 75.0;
     patternMult += 60.0;
@@ -1173,6 +1180,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         symbolWeights.lemon += 6;
         symbolMult += 0.30;
         patternMult += 0.15;
+        luck += 6;
         break;
       case 'cherry_picture':
         symbolWeights.cherry += 6;
@@ -1244,7 +1252,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         tributeFlatPerSpin += 3;
         break;
       case 'smuggler_coin':
-        symbolMult += 0.3;
+        symbolMult += 0.6;
         contrabandPerWinTokens += 1;
         contrabandEndRoundTokens += 3;
         break;
@@ -1774,10 +1782,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         hasHeartOfCrimsonAbyss = true;
         break;
       case 'pale_warhorse':
-        symbolMult += 0.35;
-        patternMult += 0.45;
-        patternValues.l_corner += 0.4;
-        patternValues.l_small += 0.8;
+        symbolMult += 0.28;
+        patternMult += 0.36;
+        patternValues.l_corner += 0.32;
+        patternValues.l_small += 0.64;
         break;
       case 'crimson_warhorse':
         symbolMult += 2.20;
@@ -1940,6 +1948,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         if (deadline >= 10) sixChancePercent += 3.5;
         symbolMult += 3.60;
         reverse666 = true;
+        full666DamageImmunity = true;
         break;
       case 'prismatic_demon_lord_seal':
         if (deadline >= 10) sixChancePercent += 4.5;
@@ -2109,7 +2118,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         aegisCharmPatPer10 += 0.14;
         break;
       case 'silver_beast_treat':
-        beastSpitCoinsMult *= 1.40;
+        beastSpitCoinsMult *= 1.15;
         beastXpBonusFlat += 1;
         beastPerEatSymScale += 0.003;
         beastPerEatPatScale += 0.002;
@@ -2136,7 +2145,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'gold_beast_symbiosis':
         extraCharmSlots += 1;
         beastXpMult += 0.25;
-        beastSpitCoinsMult *= 1.65;
+        beastSpitCoinsMult *= 1.25;
         beastPerLvSymScale += 0.40;
         beastPerLvPatScale += 0.32;
         beastPerLvLuckScale += 2;
@@ -2165,7 +2174,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'prismatic_beast_overlord':
         bonusSpinsPerRound += 2;
         beastXpMult += 0.40;
-        beastSpitCoinsMult *= 2.10;
+        beastSpitCoinsMult *= 1.40;
         beastPerLvSymScale += 0.75;
         beastPerLvPatScale += 0.60;
         beastPerLvLuckScale += 4;
@@ -2219,7 +2228,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       symbolValues.clover += beastState.permanentCloverBonus;
     }
 
-    beastSpitLevelMult = 1.0 + (beastState.level - 1) * 0.15;
+    beastSpitLevelMult = 1.0 + (beastState.level - 1) * 0.05;
   }
 
   // 6. Apply Red Button & Consumable round buffs
@@ -2257,6 +2266,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
   if (unlockedDeitySet.has('hex666')) {
     reverse666 = true;
+    full666DamageImmunity = true;
     if (deadline >= 10) sixChancePercent += 2.0;
   }
   if (unlockedDeitySet.has('scholar')) {
@@ -2310,6 +2320,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   }
   if (unlockedDeitySet.has('archfiend')) {
     reverse666 = true;
+    full666DamageImmunity = true;
     if (deadline >= 10) sixChancePercent += 3.0;
   }
   if (unlockedDeitySet.has('sovereign')) {
@@ -2321,7 +2332,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     patternMult += 20.0;
     luck += 40;
     beastXpMult *= 2.0;
-    beastSpitCoinsMult *= 1.35;
+    beastSpitCoinsMult *= 1.20;
     if (beastState && beastState.level > BEAST_MAX_BASE_LEVEL) {
       beastOvercapLevels = Math.min(
         BEAST_DEITY_MAX_LEVEL - BEAST_MAX_BASE_LEVEL,
@@ -2636,6 +2647,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     sixBlockChance,
     sixWipeLossRate,
     reverse666,
+    full666DamageImmunity,
     sixPayoutPerSymbol,
     xpBonusPerDeadline,
     finalPayoutMultiplier,
@@ -3191,18 +3203,120 @@ export function evaluateSpin(
   const bossModType = activeBoss?.modifierType;
   const bossModPow = activeBoss?.modifierPower ?? 0;
 
-  // --- BEAST TAMER EATING PHASE (Calculated BEFORE Deity/Doomsday morphs to match UI Phase 1 order) ---
-  let finalBeastEv: BeastSpinEvent | undefined = undefined;
-  let nextBeastState = beastState ? { ...beastState } : undefined;
-  const blazingSevenCells: PatternCoord[] = [];
-  let eatenMask = 0;
+  // --- DOOMSDAY DICE PHASE (Runs BEFORE Beast eating & skills so converted cells participate cleanly) ---
+  const ambushTierForSpin =
+    stats.activeTraits.find((t) => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+
   let frozenMask = 0;
   for (let i = 0; i < frozenCells.length; i++) {
     frozenMask |= 1 << (frozenCells[i].row * 5 + frozenCells[i].col);
   }
+  const baseBlockedMorphMask = lockedMask | frozenMask;
 
-  const ambushTierForSpin =
-    stats.activeTraits.find((t) => t.trait.id === 'ambush')?.activeTierIndex ?? -1;
+  let doomsdayDiceRolls: number[] | undefined;
+  let doomsdayTargetSymbol: CoreSymbolId | undefined;
+  let doomsdayConvertedCells: PatternCoord[] | undefined;
+
+  if (stats.doomsdayDiceTier > 0 && stats.doomsdayDiceCount > 0) {
+    let existingPatternMask = 0;
+    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
+      const entry = COMPILED_PATTERNS[pIdx];
+      const patternId = entry.patternId;
+
+      if (stats.fourHorsemenActive) {
+        if (!entry.isL && patternId !== 'jackpot') continue;
+      } else {
+        if (entry.isL) continue;
+      }
+
+      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
+      if (ambushTierForSpin >= 1 && patternId === 'vert') continue;
+      if (stats.ambushSuppressDiag && patternId === 'diag') continue;
+
+      if (bossModType === 'disable_basic_patterns') {
+        if (patternId === 'hor_s' || patternId === 'vert') continue;
+        if (bossModPow >= 2 && (patternId === 'diag' || patternId === 'l_corner')) continue;
+      }
+      if (bossModType === 'rotating_sovereign' && currentRound === 2 && (patternId === 'hor_s' || patternId === 'vert')) {
+        continue;
+      }
+      const instances = entry.instances;
+      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
+        const inst = instances[instIdx];
+        const sIdx = _flatSymScratch[inst.c0];
+        if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
+          existingPatternMask |= inst.mask;
+        }
+      }
+    }
+
+    const rolls: number[] = [];
+    let rollSum = 0;
+    const minFace = stats.doomsdayMinFace;
+    const faceSpan = 6 - minFace + 1;
+    for (let d = 0; d < stats.doomsdayDiceCount; d++) {
+      const face = stats.doomsdayForceMaxRoll
+        ? 6
+        : minFace + Math.floor(Math.random() * faceSpan);
+      rolls.push(face);
+      rollSum += face;
+    }
+
+    const targetSym = stats.doomsdayTopSymbol;
+    const targetSymIdx = CORE_SYMBOL_INDEX[targetSym];
+    const convertBudget = rollSum + stats.doomsdayExtraCells;
+
+    const eligibleIndices: number[] = [];
+    for (let cellIdx = 0; cellIdx < 15; cellIdx++) {
+      const bit = 1 << cellIdx;
+      if ((baseBlockedMorphMask & bit) !== 0) continue;
+      if ((existingPatternMask & bit) !== 0) continue;
+      const sIdx = _flatSymScratch[cellIdx];
+      if (sIdx > 6) continue;
+      if (sIdx === targetSymIdx) continue;
+      eligibleIndices.push(cellIdx);
+    }
+
+    for (let i = eligibleIndices.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = eligibleIndices[i];
+      eligibleIndices[i] = eligibleIndices[j];
+      eligibleIndices[j] = tmp;
+    }
+
+    const toConvert = Math.min(convertBudget, eligibleIndices.length);
+    const converted: PatternCoord[] = [];
+    for (let i = 0; i < toConvert; i++) {
+      const cellIdx = eligibleIndices[i];
+      const r = (cellIdx / 5) | 0;
+      const c = cellIdx % 5;
+      setCellSym(r, c, targetSym);
+      converted.push({ row: r, col: c });
+    }
+
+    doomsdayDiceRolls = rolls;
+    doomsdayTargetSymbol = targetSym;
+    doomsdayConvertedCells = converted;
+
+    if (hasDeity('doomsday_dice')) {
+      const d = DEITIES.doomsday_dice;
+      deityEffects.push({
+        traitId: 'doomsday_dice',
+        deityName: d.name,
+        powerName: d.powerName,
+        accentHex: d.accentHex,
+        animationStyle: d.animationStyle,
+        summary: `Tung ${rolls.length}d6 [${rolls.join('+')}] → đổi ${converted.length} ô ${SYMBOLS[targetSym].shortName}!`,
+        affectedCells: converted,
+      });
+    }
+  }
+
+  // --- BEAST TAMER EATING PHASE (Runs AFTER Doomsday Dice, BEFORE other Deity morphs) ---
+  let finalBeastEv: BeastSpinEvent | undefined = undefined;
+  let nextBeastState = beastState ? { ...beastState } : undefined;
+  const blazingSevenCells: PatternCoord[] = [];
+  let eatenMask = 0;
 
   if (stats.beastTamerActive && nextBeastState && nextBeastState.beastId) {
     let existingPatternMask = 0;
@@ -4013,105 +4127,6 @@ export function evaluateSpin(
     }
   }
 
-  let doomsdayDiceRolls: number[] | undefined;
-  let doomsdayTargetSymbol: CoreSymbolId | undefined;
-  let doomsdayConvertedCells: PatternCoord[] | undefined;
-
-  if (stats.doomsdayDiceTier > 0 && stats.doomsdayDiceCount > 0) {
-    let existingPatternMask = 0;
-    for (let pIdx = 0; pIdx < COMPILED_PATTERNS.length; pIdx++) {
-      const entry = COMPILED_PATTERNS[pIdx];
-      const patternId = entry.patternId;
-      
-      if (stats.fourHorsemenActive) {
-        if (!entry.isL && patternId !== 'jackpot') continue;
-      } else {
-        if (entry.isL) continue;
-      }
-      
-      if (stats.ambushSuppressHorS && patternId === 'hor_s') continue;
-      if (ambushTierForSpin >= 1 && patternId === 'vert') continue;
-      if (stats.ambushSuppressDiag && patternId === 'diag') continue;
-
-      if (bossModType === 'disable_basic_patterns') {
-        if (patternId === 'hor_s' || patternId === 'vert') continue;
-        if (bossModPow >= 2 && (patternId === 'diag' || patternId === 'l_corner')) continue;
-      }
-      if (bossModType === 'rotating_sovereign' && currentRound === 2 && (patternId === 'hor_s' || patternId === 'vert')) {
-        continue;
-      }
-      const instances = entry.instances;
-      for (let instIdx = 0; instIdx < instances.length; instIdx++) {
-        const inst = instances[instIdx];
-        const sIdx = _flatSymScratch[inst.c0];
-        if (sIdx <= 6 && (_symMaskScratch[sIdx] & inst.mask) === inst.mask) {
-          existingPatternMask |= inst.mask;
-        }
-      }
-    }
-
-    const rolls: number[] = [];
-    let rollSum = 0;
-    const minFace = stats.doomsdayMinFace;
-    const faceSpan = 6 - minFace + 1;
-    for (let d = 0; d < stats.doomsdayDiceCount; d++) {
-      const face = stats.doomsdayForceMaxRoll
-        ? 6
-        : minFace + Math.floor(Math.random() * faceSpan);
-      rolls.push(face);
-      rollSum += face;
-    }
-
-    const targetSym = stats.doomsdayTopSymbol;
-    const targetSymIdx = CORE_SYMBOL_INDEX[targetSym];
-    const convertBudget = rollSum + stats.doomsdayExtraCells;
-
-    const eligibleIndices: number[] = [];
-    for (let cellIdx = 0; cellIdx < 15; cellIdx++) {
-      const bit = 1 << cellIdx;
-      if ((blockedMorphMask & bit) !== 0) continue;
-      if ((existingPatternMask & bit) !== 0) continue;
-      const sIdx = _flatSymScratch[cellIdx];
-      if (sIdx > 6) continue;
-      if (sIdx === targetSymIdx) continue;
-      eligibleIndices.push(cellIdx);
-    }
-
-    for (let i = eligibleIndices.length - 1; i > 0; i--) {
-      const j = (Math.random() * (i + 1)) | 0;
-      const tmp = eligibleIndices[i];
-      eligibleIndices[i] = eligibleIndices[j];
-      eligibleIndices[j] = tmp;
-    }
-
-    const toConvert = Math.min(convertBudget, eligibleIndices.length);
-    const converted: PatternCoord[] = [];
-    for (let i = 0; i < toConvert; i++) {
-      const cellIdx = eligibleIndices[i];
-      const r = (cellIdx / 5) | 0;
-      const c = cellIdx % 5;
-      setCellSym(r, c, targetSym);
-      converted.push({ row: r, col: c });
-    }
-
-    doomsdayDiceRolls = rolls;
-    doomsdayTargetSymbol = targetSym;
-    doomsdayConvertedCells = converted;
-
-    if (hasDeity('doomsday_dice')) {
-      const d = DEITIES.doomsday_dice;
-      deityEffects.push({
-        traitId: 'doomsday_dice',
-        deityName: d.name,
-        powerName: d.powerName,
-        accentHex: d.accentHex,
-        animationStyle: d.animationStyle,
-        summary: `Tung ${rolls.length}d6 [${rolls.join('+')}] → đổi ${converted.length} ô ${SYMBOLS[targetSym].shortName}!`,
-        affectedCells: converted,
-      });
-    }
-  }
-
   const multCommon =
     stats.symbolMult *
     stats.patternMult *
@@ -4690,7 +4705,13 @@ export function evaluateSpin(
     triggered666,
     reversed666,
     sixLossPercent: triggered666 ? stats.sixWipeLossRate : 0,
-    sixHpDamage: triggered666 && !reversed666 ? stats.sixSixSixHpDamage : 0,
+    sixHpDamage: triggered666
+      ? !reversed666
+        ? stats.sixSixSixHpDamage
+        : stats.full666DamageImmunity
+          ? 0
+          : Math.max(1, Math.round(stats.sixSixSixHpDamage * 0.5))
+      : 0,
     sixBonusPayout,
     sixBonusTickets,
     ambushBurstMultiplier: matches.length > 0 ? ambushBurstMultiplier : 1,
