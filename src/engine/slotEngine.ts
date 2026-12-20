@@ -1111,13 +1111,13 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       maxHp += 12;
     } else if (bloodfuryTierIdx === 2) {
       maxHp += 15;
-      traitFinalBonus += 1.6;
+      traitFinalBonus += 1.12;
     } else if (bloodfuryTierIdx === 3) {
       maxHp += 20;
-      traitFinalBonus += 3.6;
+      traitFinalBonus += 2.88;
     } else if (bloodfuryTierIdx >= 4) {
       maxHp += 20;
-      traitFinalBonus += 7.5;
+      traitFinalBonus += 6.0;
     }
   }
 
@@ -2415,25 +2415,25 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     bloodfuryMissingHpBonusPat += bfTraitStacks * 0.18;
     luck += bfTraitStacks * 1.26;
   } else if (bloodfuryTierIdx === 1) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.84;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.67;
-    luck += bfTraitStacks * 3.2;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 0.63;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 0.50;
+    luck += bfTraitStacks * 2.4;
     if (hpRatio <= 0.6) bonusSpinsPerRound += 1;
   } else if (bloodfuryTierIdx === 2) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 2.20;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 1.76;
-    luck += bfTraitStacks * 7;
-    if (hpRatio <= 0.4) externalFinalMult *= 1.12;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 1.54;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 1.23;
+    luck += bfTraitStacks * 4.9;
+    if (hpRatio <= 0.4) externalFinalMult *= 1.08;
   } else if (bloodfuryTierIdx === 3) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 4.40;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 3.52;
-    luck += bfTraitStacks * 10;
-    if (hpRatio <= 0.4) externalFinalMult *= 1.16;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 3.52;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 2.82;
+    luck += bfTraitStacks * 8;
+    if (hpRatio <= 0.4) externalFinalMult *= 1.13;
   } else if (bloodfuryTierIdx >= 4) {
-    bloodfuryMissingHpBonusSym += bfTraitStacks * 7.00;
-    bloodfuryMissingHpBonusPat += bfTraitStacks * 5.60;
-    luck += bfTraitStacks * 14;
-    if (hpRatio <= 0.4) externalFinalMult *= 1.20;
+    bloodfuryMissingHpBonusSym += bfTraitStacks * 5.60;
+    bloodfuryMissingHpBonusPat += bfTraitStacks * 4.48;
+    luck += bfTraitStacks * 11.2;
+    if (hpRatio <= 0.4) externalFinalMult *= 1.16;
   }
   bloodfuryMissingHpBonusSym += bfCharmSymPer10 * bfTraitStacks;
   bloodfuryMissingHpBonusPat += bfCharmPatPer10 * bfTraitStacks;
