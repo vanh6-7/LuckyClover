@@ -30,6 +30,7 @@ import {
   LayoutGrid,
   List,
   AlertTriangle,
+  Target,
 } from 'lucide-react';
 
 interface RightRailProps {
@@ -50,6 +51,7 @@ interface RightRailProps {
   beastIdleCryFx?: { seq: number; text: string; accentHex: string } | null;
   discoveredCharmIds?: string[];
   awakenedDeityIds?: string[];
+  pinnedShopTraits?: TraitId[];
   disabled: boolean;
   onBuyCharm: (slotUid: string) => void;
   onSellCharm: (ownedUid: string) => void;
@@ -102,6 +104,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   beastIdleCryFx = null,
   discoveredCharmIds = [],
   awakenedDeityIds = [],
+  pinnedShopTraits = [],
   disabled,
   onBuyCharm,
   onSellCharm,
@@ -125,6 +128,10 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
   const awakenedDeitySet = useMemo(
     () => new Set(awakenedDeityIds),
     [awakenedDeityIds]
+  );
+  const pinnedShopTraitSet = useMemo(
+    () => new Set(pinnedShopTraits),
+    [pinnedShopTraits]
   );
 
   // Map current trait count for instant Shop Synergy Hologram previews
@@ -708,7 +715,9 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
               Cửa Hàng Bùa (8 Ô)
             </h2>
             <div className="text-[10px] text-slate-400">
-              Mua bằng Ticket / Máu · Đổi bằng Xu (D)
+              {pinnedShopTraits.length > 0
+                ? `Đang lọc mục tiêu: ${pinnedShopTraits.map((t) => TRAITS[t]?.name).filter(Boolean).join(', ')}`
+                : 'Mua bằng Ticket / Máu · Đổi bằng Xu (D)'}
             </div>
           </div>
 
@@ -938,6 +947,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
               </div>
             );
 
+            const matchesPinnedTrait = def.traits.some((tId) =>
+              pinnedShopTraitSet.has(tId)
+            );
+            const isUncollected = !isDiscovered;
+
             return (
               <HologramAnchor
                 key={slot.uid}
@@ -947,7 +961,9 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                     ? 'emerald'
                     : hasHpCost
                       ? 'crimson'
-                      : rarityToHoloTone(def.rarity)
+                      : matchesPinnedTrait
+                        ? 'amber'
+                        : rarityToHoloTone(def.rarity)
                 }
                 widthClass="w-80"
                 content={shopHolo}
@@ -956,9 +972,11 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   className={`rounded-lg border ${
                     unlocksTraitMilestone
                       ? 'border-emerald-400/65 bg-gradient-to-r from-emerald-950/35 to-[#0F1826]'
-                      : hasHpCost
-                        ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#0F1826]'
-                        : `${rarityMeta.borderClass} bg-[#0F1826]`
+                      : matchesPinnedTrait
+                        ? 'border-amber-300/80 ring-1 ring-amber-300/40 bg-gradient-to-r from-amber-950/35 to-[#0F1826]'
+                        : hasHpCost
+                          ? 'border-rose-500/45 bg-gradient-to-r from-rose-950/25 to-[#0F1826]'
+                          : `${rarityMeta.borderClass} bg-[#0F1826]`
                   } p-2 transition-all hover:bg-[#152236]`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -973,6 +991,14 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           <span className="truncate text-xs font-bold text-slate-100">
                             {def.name}
                           </span>
+                          {matchesPinnedTrait && (
+                            <span
+                              className="inline-flex items-center text-amber-300 shrink-0"
+                              title="Khớp Tộc/Hệ mục tiêu đã ghim"
+                            >
+                              <Target className="h-3 w-3" />
+                            </span>
+                          )}
                           {unlocksTraitMilestone && (
                             <Sparkles className="h-3 w-3 text-emerald-300 shrink-0" />
                           )}
@@ -986,12 +1012,12 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                               Đã có
                             </span>
                           )}
-                          {!showCharmInfo && (
+                          {isUncollected && (
                             <span
-                              className="font-mono-num text-[10px] font-bold text-amber-300"
-                              title="Chức năng ẩn — Chưa từng mua Bùa này"
+                              className="rounded border border-amber-400/50 bg-amber-950/60 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-amber-200"
+                              title="Chưa từng sở hữu — giúp hoàn thành thành tựu sưu tầm Tộc/Hệ"
                             >
-                              · ?
+                              Chưa sưu tầm
                             </span>
                           )}
                         </div>

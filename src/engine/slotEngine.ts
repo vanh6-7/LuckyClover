@@ -129,6 +129,9 @@ export function createEmptyBlackMarketBuffs(): BlackMarketBuffs {
     taxPenalty: 0,
     sixRiskPenalty: 0,
     smuggledMapPurchases: 0,
+    smuggledMapSymbolPurchases: 0,
+    smuggledMapPatternPurchases: 0,
+    smuggledMapLuckPurchases: 0,
     anchorPurchases: 0,
     vaultPurchases: 0,
     traitBonusCounts: {},
@@ -1261,7 +1264,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         patternMult += 0.25;
         break; // Active skill handled in App.tsx
       case 'tuning_fork':
-        symbolMult += 0.25 + activeTraitCount * 0.12;
+        symbolMult += 0.5 + activeTraitCount * 0.12;
         break;
       case 'offering_bowl':
         symbolMult += 0.35;
@@ -1370,9 +1373,10 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         break;
       case 'corsair_compass':
         contrabandPerWinTokens += 1;
-        symbolMult += 0.40;
-        patternMult += 0.45;
-        contrabandDiscount += 0.10;
+        symbolMult += 0.48;
+        patternMult += 0.54;
+        luck += 6;
+        contrabandDiscount += 0.12;
         break;
       case 'tribute_lantern':
         symbolMult += 0.45;

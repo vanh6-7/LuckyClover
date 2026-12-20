@@ -26,7 +26,7 @@ import {
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { TraitPixelAvatar } from './PixelAvatars';
 import { HologramAnchor } from './HologramPopover';
-import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff } from 'lucide-react';
+import { ArrowUpCircle, Sparkles, Gift, Anchor, BookOpen, Lock, Crown, Cpu, Layers, Pin, PinOff, Target } from 'lucide-react';
 
 interface LeftRailProps {
   level: number;
@@ -52,6 +52,8 @@ interface LeftRailProps {
   awakenedDeityIds?: string[];
   pinnedDeityId?: TraitId | null;
   onTogglePinDeity?: (traitId: TraitId) => void;
+  pinnedShopTraits?: TraitId[];
+  onTogglePinShopTrait?: (traitId: TraitId) => void;
   pulsingTraits?: Partial<Record<TraitId, number>>;
   beastState?: BeastState;
   ambushSuppressDiagToggle?: boolean;
@@ -93,6 +95,8 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
   awakenedDeityIds = [],
   pinnedDeityId = null,
   onTogglePinDeity,
+  pinnedShopTraits = [],
+  onTogglePinShopTrait,
   pulsingTraits = {},
   beastState,
   ambushSuppressDiagToggle = false,
@@ -1147,6 +1151,31 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {onTogglePinShopTrait && (() => {
+                          const isShopPinned = pinnedShopTraits.includes(item.trait.id);
+                          return (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onTogglePinShopTrait(item.trait.id);
+                              }}
+                              title={
+                                isShopPinned
+                                  ? `Bỏ đánh dấu ${item.trait.name} trong Cửa Hàng`
+                                  : `Đánh dấu ${item.trait.name} để làm nổi bật Bùa trong Cửa Hàng`
+                              }
+                              aria-label={`Đánh dấu ${item.trait.name} trong Cửa Hàng`}
+                              className={`flex h-5 w-5 items-center justify-center rounded border transition-colors cursor-pointer ${
+                                isShopPinned
+                                  ? 'border-cyan-300/85 bg-cyan-500/25 text-cyan-200'
+                                  : 'border-slate-700/70 bg-[#080E18] text-slate-500 hover:border-cyan-400/50 hover:text-cyan-300'
+                              }`}
+                            >
+                              <Target className="h-2.5 w-2.5" />
+                            </button>
+                          );
+                        })()}
                         {/* Target Deity Pin/Lock button to prevent accidentally summoning the wrong God */}
                         {unlockedDeities.length === 0 && onTogglePinDeity && (
                           <button

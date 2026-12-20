@@ -47,6 +47,21 @@ import {
   loadAchievementSave,
   saveAchievementSave,
 } from './data/achievements';
+import {
+  buildBackupPayload,
+  clearRunHistory,
+  clearSavedRun,
+  downloadBackupJson,
+  loadPinnedTraits,
+  loadRunHistory,
+  loadSavedRun,
+  MAX_RUN_HISTORY_ENTRIES,
+  parseAndApplyBackupJson,
+  saveActiveRun,
+  savePinnedTraits,
+  saveRunHistory,
+} from './data/runStorage';
+import { RunHistoryModal } from './components/RunHistoryModal';
 import { BLACK_MARKET_ITEMS, CHARMS, CHARM_MAP } from './data/charms';
 import {
   FINAL_CAMPAIGN_DEADLINE,
@@ -106,6 +121,7 @@ import {
   BlackMarketBuffs,
   ContrabandWeaponState,
   CoreSymbolId,
+  DeadlineRunStat,
   DeityProgress,
   DragonEvolution,
   FrozenCell,
@@ -113,6 +129,8 @@ import {
   GamePhase,
   OwnedCharm,
   PatternCoord,
+  RunHistoryEntry,
+  SavedRunSnapshot,
   ShopSlot,
   SpinFxStage,
   SpinResult,
@@ -134,6 +152,7 @@ import {
   Shield,
   Trophy,
   Trash2,
+  History,
 } from 'lucide-react';
 
 const BEST_RUN_STORAGE_KEY = 'ham_co_bon_la_best_run_v2';
@@ -343,8 +362,21 @@ export default function App() {
     null
   );
   const [showAchievements, setShowAchievements] = useState(false);
+  const [showRunHistory, setShowRunHistory] = useState(false);
   const [showTrueVictory, setShowTrueVictory] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [runHistory, setRunHistory] = useState<RunHistoryEntry[]>(() =>
+    loadRunHistory()
+  );
+  const [savedRun, setSavedRun] = useState<SavedRunSnapshot | null>(() =>
+    loadSavedRun()
+  );
+  const [pinnedShopTraits, setPinnedShopTraits] = useState<TraitId[]>(() =>
+    loadPinnedTraits()
+  );
+  const [lastFinishedRun, setLastFinishedRun] = useState<RunHistoryEntry | null>(
+    null
+  );
   const [achievementSave, setAchievementSave] = useState<AchievementSaveState>(() =>
     loadAchievementSave()
   );
@@ -360,6 +392,17 @@ export default function App() {
   const runHadUnpaidDebtRef = useRef(false);
   const runConsecutiveUnpaidRef = useRef(0);
   const deadlineSpinsUsedRef = useRef(0);
+  const deadlineCoinsEarnedRef = useRef(0);
+  const deadlineStatsRef = useRef<DeadlineRunStat[]>([]);
+  const runStartedAtRef = useRef<number>(Date.now());
+  const runCoinsEarnedRef = useRef(0);
+  const runWinningSpinsRef = useRef(0);
+  const runDrySpinsRef = useRef(0);
+  const runTributeCashoutsRef = useRef(0);
+  const runBlackCoinsSpentRef = useRef(0);
+  const runRecordedRef = useRef(false);
+  const runStartBestDeadlineRef = useRef(bestRun.highestDeadline);
+  const runStartBestSpinRef = useRef(bestRun.highestSingleSpin);
 
   const [muted, setMuted] = useState(false);
   const [recentToast, setRecentToast] = useState<string | null>(null);
@@ -968,15 +1011,30 @@ export default function App() {
     setBeastSkillFx(null);
     setEncyclopediaTab(null);
     setShowAchievements(false);
+    setShowRunHistory(false);
     setShowTrueVictory(false);
     setShowResetConfirm(false);
+    setLastFinishedRun(null);
     runTookHpDamageRef.current = false;
     runHadUnpaidDebtRef.current = false;
     runConsecutiveUnpaidRef.current = 0;
     deadlineSpinsUsedRef.current = 0;
+    deadlineCoinsEarnedRef.current = 0;
+    deadlineStatsRef.current = [];
+    runStartedAtRef.current = Date.now();
+    runCoinsEarnedRef.current = 0;
+    runWinningSpinsRef.current = 0;
+    runDrySpinsRef.current = 0;
+    runTributeCashoutsRef.current = 0;
+    runBlackCoinsSpentRef.current = 0;
+    runRecordedRef.current = false;
   }, [clearAllTimers, clearTraitEffects]);
 
   const startNewGame = useCallback(() => {
+    clearSavedRun();
+    setSavedRun(null);
+    runStartBestDeadlineRef.current = bestRun.highestDeadline;
+    runStartBestSpinRef.current = bestRun.highestSingleSpin;
     resetRunStates();
     recordCareerStats((s) => ({
       ...s,
@@ -987,10 +1045,132 @@ export default function App() {
     setPhase('PLAYING');
     audioEngine.ensureBgmPlaying();
     audioEngine.playBuy();
-  }, [resetRunStates, recordCareerStats]);
+  }, [resetRunStates, recordCareerStats, bestRun.highestDeadline, bestRun.highestSingleSpin]);
+
+  const resumeSavedRun = useCallback(() => {
+    const snap = loadSavedRun();
+    if (!snap) {
+      setSavedRun(null);
+      return;
+    }
+    clearAllTimers();
+    clearTraitEffects();
+    setCoins(snap.coins);
+    coinsRef.current = snap.coins;
+    setTickets(snap.tickets);
+    setHp(snap.hp);
+    hpRef.current = snap.hp;
+    setShield(snap.shield);
+    shieldRef.current = snap.shield;
+    setLevel(snap.level);
+    setXp(snap.xp);
+    setDeadline(snap.deadline);
+    setBossesDefeatedCount(snap.bossesDefeatedCount);
+    bossesDefeatedRef.current = snap.bossesDefeatedCount;
+    setGameOverDetails(null);
+    setIsResolvingFatalDamage(false);
+    setRoundsUsed(snap.roundsUsed);
+    setRoundInProgress(snap.roundInProgress);
+    setSpinsLeft(snap.spinsLeft);
+    setRoundEarnedCoins(snap.roundEarnedCoins);
+    roundEarnedRef.current = snap.roundEarnedCoins;
+    setGrid(snap.grid);
+    setLockedCells(snap.lockedCells ?? []);
+    setIsSpinning(false);
+    setSettledCols(5);
+    setLastResult(null);
+    setSpinFxStage('idle');
+    setActivePreEffectIndex(-1);
+    setHighlightedMatchIndex(-1);
+    setShakeMachine(false);
+    setOwnedCharms(snap.ownedCharms ?? []);
+    setShopSlots(snap.shopSlots ?? rollShop(snap.level, snap.ownedCharms ?? []));
+    setShopLocked(Boolean(snap.shopLocked));
+    setRerollsThisDeadline(snap.rerollsThisDeadline ?? 0);
+    setAugmentIds(snap.augmentIds ?? []);
+    setAugmentChoices(snap.augmentChoices ?? []);
+    setAugmentRerolled(snap.augmentRerolled ?? [false, false, false]);
+    setPendingNextDeadline(snap.pendingNextDeadline ?? null);
+    setRoundBuffs(snap.roundBuffs ?? createEmptyRoundBuffs());
+    setRedButtonUsedThisRound(Boolean(snap.redButtonUsedThisRound));
+    setEmergencyCreditUses(snap.emergencyCreditUses ?? 0);
+    setLastDeadlineWasEarly(Boolean(snap.lastDeadlineWasEarly));
+    setDrySpinStreak(snap.drySpinStreak ?? 0);
+    setSixSeenTotal(snap.sixSeenTotal ?? 0);
+    setSixBlockedTotal(snap.sixBlockedTotal ?? 0);
+    setSixSixSixCount(snap.sixSixSixCount ?? 0);
+    setTotalSpins(snap.totalSpins ?? 0);
+    setHighestSingleSpin(snap.highestSingleSpin ?? 0);
+    setJackpotsHit(snap.jackpotsHit ?? 0);
+    setTributePoints(snap.tributePoints ?? 0);
+    setTributeStreak(snap.tributeStreak ?? 0);
+    setTributeBonusSymMult(snap.tributeBonusSymMult ?? 0);
+    setTributeBonusPatMult(snap.tributeBonusPatMult ?? 0);
+    setTributeBonusSlots(snap.tributeBonusSlots ?? 0);
+    setTributeClaimedThisDeadline(Boolean(snap.tributeClaimedThisDeadline));
+    setBlackCoins(snap.blackCoins ?? 0);
+    setBlackMarketBuffs({
+      ...createEmptyBlackMarketBuffs(),
+      ...(snap.blackMarketBuffs ?? {}),
+      traitBonusCounts: snap.blackMarketBuffs?.traitBonusCounts ?? {},
+    });
+    setContrabandWeapons(snap.contrabandWeapons ?? createEmptyContrabandWeapons());
+    setBlessedSymbol(snap.blessedSymbol ?? 'clover');
+    setDeityProgress({
+      ...createEmptyDeityProgress(),
+      ...(snap.deityProgress ?? {}),
+    });
+    setUnlockedDeities(snap.unlockedDeities ?? []);
+    setFeaturedDeity(snap.featuredDeity ?? null);
+    setPinnedDeityId(snap.pinnedDeityId ?? null);
+    setAmbushSuppressDiagToggle(Boolean(snap.ambushSuppressDiagToggle));
+    setBeastState(snap.beastState ?? createEmptyBeastState());
+    setFrozenCells(snap.frozenCells ?? []);
+    setEatenCellsDisplay([]);
+    setPendingDragonEvolution(false);
+    setLastFinishedRun(null);
+
+    runStartedAtRef.current = snap.runStartedAt || Date.now();
+    runCoinsEarnedRef.current = snap.runCoinsEarned ?? 0;
+    runWinningSpinsRef.current = snap.runWinningSpins ?? 0;
+    runDrySpinsRef.current = snap.runDrySpins ?? 0;
+    runTributeCashoutsRef.current = snap.runTributeCashouts ?? 0;
+    runBlackCoinsSpentRef.current = snap.runBlackCoinsSpent ?? 0;
+    runTookHpDamageRef.current = Boolean(snap.runTookHpDamage);
+    runHadUnpaidDebtRef.current = Boolean(snap.runHadUnpaidDebt);
+    runConsecutiveUnpaidRef.current = snap.runConsecutiveUnpaid ?? 0;
+    deadlineSpinsUsedRef.current = snap.deadlineSpinsUsed ?? 0;
+    deadlineCoinsEarnedRef.current = snap.deadlineCoinsEarned ?? 0;
+    deadlineStatsRef.current = Array.isArray(snap.deadlineStats)
+      ? snap.deadlineStats
+      : [];
+    runRecordedRef.current = false;
+    runStartBestDeadlineRef.current = bestRun.highestDeadline;
+    runStartBestSpinRef.current = bestRun.highestSingleSpin;
+
+    setRecentToast(`Đã khôi phục ván chơi tại Kỳ hạn ${snap.deadline} (Lv.${snap.level}).`);
+    setPhase(snap.phase);
+    audioEngine.ensureBgmPlaying();
+    audioEngine.playBuy();
+  }, [clearAllTimers, clearTraitEffects, bestRun.highestDeadline, bestRun.highestSingleSpin]);
+
+  const handleTogglePinShopTrait = useCallback((traitId: TraitId) => {
+    setPinnedShopTraits((prev) => {
+      const next = prev.includes(traitId)
+        ? prev.filter((id) => id !== traitId)
+        : [...prev, traitId];
+      savePinnedTraits(next);
+      return next;
+    });
+  }, []);
 
   const handleResetAllProgress = useCallback(() => {
     resetRunStates();
+    clearSavedRun();
+    setSavedRun(null);
+    setRunHistory(clearRunHistory());
+    setPinnedShopTraits([]);
+    savePinnedTraits([]);
     const emptySave = clearAchievementSave();
     achievementSaveRef.current = emptySave;
     enqueuedAchievementIdsRef.current = new Set();
@@ -1039,6 +1219,7 @@ export default function App() {
           : prev
       );
       deadlineSpinsUsedRef.current = 0;
+      deadlineCoinsEarnedRef.current = 0;
 
       // Carried-over Shield decays by 50% when entering a new Deadline BEFORE new deadline Shield is granted
       const nextShieldCap = shieldCapOverride ?? maxShieldRef.current;
@@ -1594,6 +1775,11 @@ export default function App() {
               ? 'cat'
               : null
           : null;
+
+      runCoinsEarnedRef.current += earnedThisSpin;
+      deadlineCoinsEarnedRef.current += earnedThisSpin;
+      if (result.matches.length > 0) runWinningSpinsRef.current += 1;
+      else runDrySpinsRef.current += 1;
 
       recordCareerStats((s) => ({
         ...s,
@@ -2716,6 +2902,17 @@ export default function App() {
     );
     runConsecutiveUnpaidRef.current = 0;
 
+    deadlineStatsRef.current = [
+      ...deadlineStatsRef.current,
+      {
+        deadline,
+        coinsEarned: deadlineCoinsEarnedRef.current,
+        spinsUsed: deadlineSpinsUsedRef.current,
+        early: wasEarly,
+        bossId: defeatedBossId,
+      },
+    ];
+
     if (deadline === FINAL_CAMPAIGN_DEADLINE) {
       const wonCapstones = stats.activeTraits
         .filter(
@@ -2901,7 +3098,7 @@ export default function App() {
       } else if (aug.id === 'prismatic_mythic_forge') {
         setTickets((t) => t + 8);
       } else if (aug.id === 'silver_smuggler_stash') {
-        setBlackCoins((b) => b + 20);
+        setBlackCoins((b) => b + 100);
       } else if (aug.id === 'prismatic_black_armada') {
         setBlackCoins((b) => b + 80);
       } else if (aug.id === 'prismatic_tribute_overflow') {
@@ -3343,6 +3540,11 @@ export default function App() {
     }
 
     const cashedOutPoints = tributePoints;
+    runTributeCashoutsRef.current += 1;
+    if (preview.coins > 0) {
+      runCoinsEarnedRef.current += preview.coins;
+      deadlineCoinsEarnedRef.current += preview.coins;
+    }
     recordCareerStats((s) => ({
       ...s,
       totalTributeCashouts: s.totalTributeCashouts + 1,
@@ -3403,7 +3605,9 @@ export default function App() {
       if (item.id === 'bm_overdrive' && contrabandWeapons.roundOverdriveActive) return;
       if (item.id === 'bm_boss_breaker' && contrabandWeapons.bossBreakerActive) return;
       if (item.id === 'bm_silver_bullets' && contrabandWeapons.silverBulletsActive) return;
-      if (item.id === 'bm_smuggled_map' && blackMarketBuffs.smuggledMapPurchases >= 10) return;
+      if (item.id === 'bm_smuggled_map_symbol' && (blackMarketBuffs.smuggledMapSymbolPurchases ?? 0) >= 10) return;
+      if (item.id === 'bm_smuggled_map_pattern' && (blackMarketBuffs.smuggledMapPatternPurchases ?? 0) >= 10) return;
+      if (item.id === 'bm_smuggled_map_luck' && (blackMarketBuffs.smuggledMapLuckPurchases ?? 0) >= 10) return;
       if (item.id === 'bm_iron_anchor' && blackMarketBuffs.anchorPurchases >= 3) return;
       if (item.id === 'bm_admiral_pact' && blackMarketBuffs.vaultPurchases >= 2) return;
       if (item.id === 'bm_trait_emblem' && (!selectedTraitId || !TRAITS[selectedTraitId])) return;
@@ -3436,14 +3640,28 @@ export default function App() {
         case 'bm_silver_bullets':
           setContrabandWeapons((prev) => ({ ...prev, silverBulletsActive: true }));
           break;
-        case 'bm_smuggled_map':
+        case 'bm_smuggled_map_symbol':
           setBlackMarketBuffs((prev) => ({
             ...prev,
             symbolMultBonus: Math.round((prev.symbolMultBonus + 0.64) * 100) / 100,
+            taxPenalty: Math.round((prev.taxPenalty + 0.01) * 1000) / 1000,
+            smuggledMapSymbolPurchases: (prev.smuggledMapSymbolPurchases ?? 0) + 1,
+          }));
+          break;
+        case 'bm_smuggled_map_pattern':
+          setBlackMarketBuffs((prev) => ({
+            ...prev,
             patternMultBonus: Math.round((prev.patternMultBonus + 0.72) * 100) / 100,
+            taxPenalty: Math.round((prev.taxPenalty + 0.01) * 1000) / 1000,
+            smuggledMapPatternPurchases: (prev.smuggledMapPatternPurchases ?? 0) + 1,
+          }));
+          break;
+        case 'bm_smuggled_map_luck':
+          setBlackMarketBuffs((prev) => ({
+            ...prev,
             luckBonus: Math.round((prev.luckBonus + 4.8) * 10) / 10,
             taxPenalty: Math.round((prev.taxPenalty + 0.01) * 1000) / 1000,
-            smuggledMapPurchases: prev.smuggledMapPurchases + 1,
+            smuggledMapLuckPurchases: (prev.smuggledMapLuckPurchases ?? 0) + 1,
           }));
           break;
         case 'bm_iron_anchor':
@@ -3491,6 +3709,7 @@ export default function App() {
           break;
       }
 
+      runBlackCoinsSpentRef.current += effectiveCost;
       recordCareerStats((s) => ({
         ...s,
         totalBlackCoinsSpent: s.totalBlackCoinsSpent + effectiveCost,
@@ -3520,7 +3739,9 @@ export default function App() {
       stats.redButtonBonusCharges,
       blackCoins,
       contrabandWeapons,
-      blackMarketBuffs.smuggledMapPurchases,
+      blackMarketBuffs.smuggledMapSymbolPurchases,
+      blackMarketBuffs.smuggledMapPatternPurchases,
+      blackMarketBuffs.smuggledMapLuckPurchases,
       blackMarketBuffs.anchorPurchases,
       blackMarketBuffs.vaultPurchases,
       ownedCharms,
@@ -3664,6 +3885,16 @@ export default function App() {
         ? `Thiếu ${penalty.missingPercentLabel} nợ Boss Chung Kết! ${dmgDesc} — Tái đấu Kỳ hạn ${deadline} với 0 Φ.`
         : `Chịu phạt thiếu ${penalty.missingPercentLabel} nợ · ${dmgDesc}. Bước sang Kỳ hạn ${nextDeadlineNum} với 0 Φ.`
     );
+    deadlineStatsRef.current = [
+      ...deadlineStatsRef.current,
+      {
+        deadline,
+        coinsEarned: deadlineCoinsEarnedRef.current,
+        spinsUsed: deadlineSpinsUsedRef.current,
+        early: false,
+        bossId: deadlineConfig.boss?.id,
+      },
+    ];
     enterDeadline(nextDeadlineNum, updatedCharms, level, stats.shieldPerDeadline);
   }, [
     isSpinBusy,
@@ -4269,13 +4500,287 @@ export default function App() {
     [coins, deadlineConfig.debt, hp, maxHp, shield, stats.hpDamageReduction]
   );
 
+  // Record completed run to Run History & clear mid-run auto-save once when reaching VICTORY / GAME_OVER
+  useEffect(() => {
+    if (phase !== 'VICTORY' && phase !== 'GAME_OVER') return;
+    if (runRecordedRef.current) return;
+    runRecordedRef.current = true;
+    clearSavedRun();
+    setSavedRun(null);
+
+    const victory = phase === 'VICTORY';
+    const dStats = [...deadlineStatsRef.current];
+    if (!victory && (deadlineCoinsEarnedRef.current > 0 || deadlineSpinsUsedRef.current > 0)) {
+      const alreadyHasCurrent = dStats.some((s) => s.deadline === deadline);
+      if (!alreadyHasCurrent) {
+        dStats.push({
+          deadline,
+          coinsEarned: deadlineCoinsEarnedRef.current,
+          spinsUsed: deadlineSpinsUsedRef.current,
+          early: false,
+          bossId: deadlineConfig.boss?.id,
+        });
+      }
+    }
+
+    const activeTraitsSnap = stats.activeTraits
+      .filter((t) => t.activeTierIndex >= 0)
+      .sort((a, b) => b.count - a.count)
+      .map((t) => ({
+        traitId: t.trait.id,
+        count: t.count,
+        isCapstone:
+          t.activeTierIndex === t.trait.breakpoints.length - 1 &&
+          Boolean(t.trait.breakpoints[t.activeTierIndex]?.capstone),
+      }));
+
+    const entry: RunHistoryEntry = {
+      id: `run-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      endedAt: Date.now(),
+      victory,
+      deadlineReached: deadline,
+      bossesDefeated: victory ? TOTAL_BOSSES : bossesDefeatedCount,
+      level,
+      finalHp: hp,
+      maxHp,
+      coinsEarned: runCoinsEarnedRef.current,
+      totalSpins,
+      winningSpins: runWinningSpinsRef.current,
+      drySpins: runDrySpinsRef.current,
+      highestSingleSpin,
+      jackpotsHit,
+      sixSixSixCount,
+      sixBlockedCount: sixBlockedTotal,
+      tributeCashouts: runTributeCashoutsRef.current,
+      blackCoinsSpent: runBlackCoinsSpentRef.current,
+      durationMs: Math.max(0, Date.now() - runStartedAtRef.current),
+      defeatReason: victory ? undefined : gameOverDetails?.reason,
+      missingPercentLabel: victory ? undefined : gameOverDetails?.missingPercentLabel,
+      guardianDeityId: unlockedDeities[0],
+      activeTraits: activeTraitsSnap,
+      charms: ownedCharms.map((c) => ({ charmId: c.charmId, stacks: c.stacks })),
+      augmentIds: [...augmentIds],
+      deadlineStats: dStats,
+      isNewDeadlineRecord:
+        deadline > 1 && deadline > runStartBestDeadlineRef.current,
+      isNewSpinRecord:
+        highestSingleSpin > 0 && highestSingleSpin > runStartBestSpinRef.current,
+    };
+
+    setLastFinishedRun(entry);
+    setRunHistory((prev) => {
+      const next = [entry, ...prev].slice(0, MAX_RUN_HISTORY_ENTRIES);
+      saveRunHistory(next);
+      return next;
+    });
+  }, [
+    phase,
+    deadline,
+    deadlineConfig.boss?.id,
+    bossesDefeatedCount,
+    level,
+    hp,
+    maxHp,
+    totalSpins,
+    highestSingleSpin,
+    jackpotsHit,
+    sixSixSixCount,
+    sixBlockedTotal,
+    gameOverDetails,
+    unlockedDeities,
+    stats.activeTraits,
+    ownedCharms,
+    augmentIds,
+  ]);
+
+  // Debounced mid-run auto-save during safe phases
+  useEffect(() => {
+    if (
+      (phase !== 'PLAYING' && phase !== 'BOSS_INTRO' && phase !== 'AUGMENT_PICK') ||
+      isSpinBusy ||
+      isResolvingFatalDamage
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const snap: SavedRunSnapshot = {
+        version: 1,
+        savedAt: Date.now(),
+        phase,
+        coins,
+        tickets,
+        hp,
+        shield,
+        level,
+        xp,
+        deadline,
+        bossesDefeatedCount,
+        roundsUsed,
+        roundInProgress,
+        spinsLeft,
+        roundEarnedCoins,
+        grid,
+        lockedCells,
+        ownedCharms,
+        shopSlots,
+        shopLocked,
+        rerollsThisDeadline,
+        augmentIds,
+        augmentChoices,
+        augmentRerolled,
+        pendingNextDeadline,
+        roundBuffs,
+        redButtonUsedThisRound,
+        emergencyCreditUses,
+        lastDeadlineWasEarly,
+        drySpinStreak,
+        sixSeenTotal,
+        sixBlockedTotal,
+        sixSixSixCount,
+        totalSpins,
+        highestSingleSpin,
+        jackpotsHit,
+        tributePoints,
+        tributeStreak,
+        tributeBonusSymMult,
+        tributeBonusPatMult,
+        tributeBonusSlots,
+        tributeClaimedThisDeadline,
+        blackCoins,
+        blackMarketBuffs,
+        contrabandWeapons,
+        blessedSymbol,
+        deityProgress,
+        unlockedDeities,
+        featuredDeity,
+        pinnedDeityId,
+        ambushSuppressDiagToggle,
+        beastState,
+        frozenCells,
+        runStartedAt: runStartedAtRef.current,
+        runCoinsEarned: runCoinsEarnedRef.current,
+        runWinningSpins: runWinningSpinsRef.current,
+        runDrySpins: runDrySpinsRef.current,
+        runTributeCashouts: runTributeCashoutsRef.current,
+        runBlackCoinsSpent: runBlackCoinsSpentRef.current,
+        runTookHpDamage: runTookHpDamageRef.current,
+        runHadUnpaidDebt: runHadUnpaidDebtRef.current,
+        runConsecutiveUnpaid: runConsecutiveUnpaidRef.current,
+        deadlineSpinsUsed: deadlineSpinsUsedRef.current,
+        deadlineCoinsEarned: deadlineCoinsEarnedRef.current,
+        deadlineStats: deadlineStatsRef.current,
+      };
+      saveActiveRun(snap);
+      setSavedRun(snap);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [
+    phase,
+    isSpinBusy,
+    isResolvingFatalDamage,
+    coins,
+    tickets,
+    hp,
+    shield,
+    level,
+    xp,
+    deadline,
+    bossesDefeatedCount,
+    roundsUsed,
+    roundInProgress,
+    spinsLeft,
+    roundEarnedCoins,
+    grid,
+    lockedCells,
+    ownedCharms,
+    shopSlots,
+    shopLocked,
+    rerollsThisDeadline,
+    augmentIds,
+    augmentChoices,
+    augmentRerolled,
+    pendingNextDeadline,
+    roundBuffs,
+    redButtonUsedThisRound,
+    emergencyCreditUses,
+    lastDeadlineWasEarly,
+    drySpinStreak,
+    sixSeenTotal,
+    sixBlockedTotal,
+    sixSixSixCount,
+    totalSpins,
+    highestSingleSpin,
+    jackpotsHit,
+    tributePoints,
+    tributeStreak,
+    tributeBonusSymMult,
+    tributeBonusPatMult,
+    tributeBonusSlots,
+    tributeClaimedThisDeadline,
+    blackCoins,
+    blackMarketBuffs,
+    contrabandWeapons,
+    blessedSymbol,
+    deityProgress,
+    unlockedDeities,
+    featuredDeity,
+    pinnedDeityId,
+    ambushSuppressDiagToggle,
+    beastState,
+    frozenCells,
+  ]);
+
+  const handleExportBackup = useCallback(() => {
+    const payload = buildBackupPayload(
+      bestRun,
+      achievementSaveRef.current,
+      runHistory,
+      loadSavedRun(),
+      pinnedShopTraits
+    );
+    downloadBackupJson(payload);
+    showToast('Đã xuất file sao lưu tiến độ (.json).');
+  }, [bestRun, runHistory, pinnedShopTraits, showToast]);
+
+  const handleImportBackup = useCallback(
+    (rawText: string) => {
+      const res = parseAndApplyBackupJson(rawText);
+      if ('error' in res) {
+        showToast(res.error);
+        return;
+      }
+      saveBestRun(res.payload.bestRun);
+      setBestRun(res.payload.bestRun);
+      achievementSaveRef.current = res.payload.achievements;
+      enqueuedAchievementIdsRef.current = new Set(
+        Object.keys(res.payload.achievements.unlocked)
+      );
+      setAchievementSave(res.payload.achievements);
+      setRunHistory(res.payload.runHistory);
+      setSavedRun(res.payload.activeRun);
+      setPinnedShopTraits(res.payload.pinnedTraits);
+      audioEngine.playLevelUp();
+      showToast('Đã khôi phục toàn bộ tiến độ, thành tựu và lịch sử ván chơi!');
+    },
+    [showToast]
+  );
+
+  const handleClearRunHistory = useCallback(() => {
+    setRunHistory(clearRunHistory());
+    showToast('Đã xóa lịch sử ván chơi.');
+  }, [showToast]);
+
   if (phase === 'TITLE_MENU') {
     return (
       <>
         <TitleScreen
           onStart={startNewGame}
+          onResume={resumeSavedRun}
+          savedRun={savedRun}
           onOpenEncyclopedia={() => setEncyclopediaTab('rules')}
           onOpenAchievements={() => setShowAchievements(true)}
+          onOpenHistory={() => setShowRunHistory(true)}
+          runHistoryCount={runHistory.length}
           onRequestResetProgress={() => setShowResetConfirm(true)}
           achievementsUnlocked={unlockedAchievementCount}
           achievementsTotal={totalAchievementCount}
@@ -4284,6 +4789,7 @@ export default function App() {
           disableKeyboard={
             encyclopediaTab !== null ||
             showAchievements ||
+            showRunHistory ||
             showTrueVictory ||
             showResetConfirm
           }
@@ -4304,8 +4810,21 @@ export default function App() {
           onClose={() => setShowAchievements(false)}
           save={achievementSave}
           onOpenTrueVictory={() => setShowTrueVictory(true)}
+          onOpenHistory={() => {
+            setShowAchievements(false);
+            setShowRunHistory(true);
+          }}
           onRequestResetProgress={() => setShowResetConfirm(true)}
         />
+        {showRunHistory && (
+          <RunHistoryModal
+            entries={runHistory}
+            onClose={() => setShowRunHistory(false)}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onClearHistory={handleClearRunHistory}
+          />
+        )}
         <TrueVictoryModal
           isOpen={showTrueVictory}
           onClose={() => setShowTrueVictory(false)}
@@ -4595,6 +5114,16 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => setShowRunHistory(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0C1420] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-emerald-400/60 hover:text-emerald-200 cursor-pointer whitespace-nowrap shrink-0"
+            title="Lịch Sử Ván Chơi & Sao Lưu"
+          >
+            <History className="h-3.5 w-3.5 text-emerald-300" />
+            <span className="hidden xl:inline">Lịch Sử</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setEncyclopediaTab('patterns')}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0C1420] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-amber-400/60 hover:text-amber-200 cursor-pointer whitespace-nowrap shrink-0"
             title="Bảng Mẫu Hình (Phím P)"
@@ -4666,6 +5195,8 @@ export default function App() {
             awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
             pinnedDeityId={pinnedDeityId}
             onTogglePinDeity={handleTogglePinDeity}
+            pinnedShopTraits={pinnedShopTraits}
+            onTogglePinShopTrait={handleTogglePinShopTrait}
             pulsingTraits={pulsingTraits}
             beastState={beastState}
             ambushSuppressDiagToggle={ambushSuppressDiagToggle}
@@ -4744,6 +5275,7 @@ export default function App() {
             stats={stats}
             discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
             awakenedDeityIds={achievementSave.stats.awakenedDeityIds}
+            pinnedShopTraits={pinnedShopTraits}
             disabled={isSpinBusy}
             onBuyCharm={handleBuyCharm}
             onSellCharm={handleSellCharm}
@@ -4871,6 +5403,16 @@ export default function App() {
           augmentIds={augmentIds}
           unlockedDeities={unlockedDeities}
           gameOverDetails={gameOverDetails}
+          runCoinsEarned={lastFinishedRun?.coinsEarned ?? runCoinsEarnedRef.current}
+          winningSpins={lastFinishedRun?.winningSpins ?? runWinningSpinsRef.current}
+          sixBlockedCount={lastFinishedRun?.sixBlockedCount ?? sixBlockedTotal}
+          tributeCashouts={lastFinishedRun?.tributeCashouts ?? runTributeCashoutsRef.current}
+          blackCoinsSpent={lastFinishedRun?.blackCoinsSpent ?? runBlackCoinsSpentRef.current}
+          durationMs={lastFinishedRun?.durationMs ?? 0}
+          deadlineStats={lastFinishedRun?.deadlineStats ?? deadlineStatsRef.current}
+          isNewDeadlineRecord={lastFinishedRun?.isNewDeadlineRecord ?? false}
+          isNewSpinRecord={lastFinishedRun?.isNewSpinRecord ?? false}
+          onOpenHistory={() => setShowRunHistory(true)}
           onRestart={startNewGame}
         />
       )}
@@ -5015,8 +5557,21 @@ export default function App() {
         onClose={() => setShowAchievements(false)}
         save={achievementSave}
         onOpenTrueVictory={() => setShowTrueVictory(true)}
+        onOpenHistory={() => {
+          setShowAchievements(false);
+          setShowRunHistory(true);
+        }}
         onRequestResetProgress={() => setShowResetConfirm(true)}
       />
+      {showRunHistory && (
+        <RunHistoryModal
+          entries={runHistory}
+          onClose={() => setShowRunHistory(false)}
+          onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
+          onClearHistory={handleClearRunHistory}
+        />
+      )}
       <TrueVictoryModal
         isOpen={showTrueVictory}
         onClose={() => setShowTrueVictory(false)}

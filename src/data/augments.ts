@@ -102,8 +102,8 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'silver_smuggler_stash',
     name: 'Kho Hàng Buôn Lậu',
     tier: 'silver',
-    description: 'Nhận ngay +20 Huy Hiệu Đen (dùng trong Kho Ngoại Binh) và +20% tốc độ tích Điểm Phúc Lộc.',
-    detail: '+20 Huy Hiệu Đen · +20% Điểm Phúc Lộc',
+    description: 'Nhận ngay +100 Huy Hiệu Đen (dùng trong Kho Ngoại Binh) và +20% tốc độ tích Điểm Phúc Lộc.',
+    detail: '+100 Huy Hiệu Đen · +20% Điểm Phúc Lộc',
     iconKey: 'contraband',
   },
   {

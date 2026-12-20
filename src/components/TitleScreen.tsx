@@ -2,16 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { TOTAL_BOSSES } from '../data/deadlines';
 import { formatMoney } from '../engine/slotEngine';
 import { audioEngine } from '../engine/audio';
-import { BestRunRecord } from '../types/game';
+import { BestRunRecord, SavedRunSnapshot } from '../types/game';
 import { CoinPhiIcon, SymbolSvg } from './SymbolIcons';
-import { BookOpen, Crown, Play, Trash2, Trophy } from 'lucide-react';
+import { BookOpen, Crown, History, Play, RotateCcw, Trash2, Trophy } from 'lucide-react';
 import backdropUrl from '../assets/images/title_vault_backdrop_1797299004104.jpg';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TitleScreenProps {
   onStart: () => void;
+  onResume?: () => void;
+  savedRun?: SavedRunSnapshot | null;
   onOpenEncyclopedia: () => void;
   onOpenAchievements: () => void;
+  onOpenHistory?: () => void;
+  runHistoryCount?: number;
   onRequestResetProgress?: () => void;
   achievementsUnlocked: number;
   achievementsTotal: number;
@@ -348,8 +352,12 @@ const PixelSparkStar: React.FC<{
 
 export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
   onStart,
+  onResume,
+  savedRun = null,
   onOpenEncyclopedia,
   onOpenAchievements,
+  onOpenHistory,
+  runHistoryCount = 0,
   onRequestResetProgress,
   achievementsUnlocked,
   achievementsTotal,
@@ -695,20 +703,36 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
             Mắc kẹt dưới căn hầm neon với món nợ chất chồng và cỗ máy quay 3×5. Thu thập Bùa, đánh thức các Tộc Hệ và vượt qua {TOTAL_BOSSES} kẻ gác ngục trước khi cạn sinh lực.
           </p>
 
-          {/* Balanced Action Dock: Dominant Primary Start CTA + Symmetrical Secondary Row */}
+          {/* Balanced Action Dock: Dominant Primary Start/Resume CTA + Symmetrical Secondary Row */}
           <div className="mt-7 flex w-full max-w-2xl flex-col items-center gap-3.5">
-            <button
-              type="button"
-              onClick={onStart}
-              style={{ ['--key-edge' as string]: '#0E5D70' }}
-              className="arcade-key-3d group relative inline-flex min-h-[54px] min-w-[260px] sm:min-w-[300px] items-center justify-center gap-3 rounded-xl border-2 border-cyan-200/90 bg-gradient-to-b from-[#67E8F9] via-[#22D3EE] to-[#0891B2] px-9 py-3.5 font-display text-base sm:text-[17px] font-bold tracking-wide text-[#04121B] shadow-[0_0_32px_rgba(34,211,238,0.42)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-300 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Play className="h-4.5 w-4.5 fill-[#04121B] transition-transform duration-150 group-hover:translate-x-0.5" />
-              <span>Bắt Đầu Ván Mới</span>
-              <span className="ml-1 border-l border-[#04121B]/25 pl-2.5 font-mono-num text-xs font-bold opacity-80">
-                Enter
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {savedRun && onResume && (
+                <button
+                  type="button"
+                  onClick={onResume}
+                  style={{ ['--key-edge' as string]: '#14532D' }}
+                  className="arcade-key-3d group relative inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-xl border-2 border-emerald-200/90 bg-gradient-to-b from-[#6EE7B7] via-[#10B981] to-[#059669] px-7 py-3.5 font-display text-base sm:text-[17px] font-bold tracking-wide text-[#041D13] shadow-[0_0_28px_rgba(16,185,129,0.42)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-emerald-300 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="h-4.5 w-4.5 transition-transform duration-150 group-hover:-rotate-12" />
+                  <span>Tiếp Tục KH {savedRun.deadline}</span>
+                  <span className="ml-0.5 border-l border-[#041D13]/25 pl-2.5 font-mono-num text-xs font-bold opacity-85">
+                    Lv.{savedRun.level} · {savedRun.hp} HP
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onStart}
+                style={{ ['--key-edge' as string]: '#0E5D70' }}
+                className="arcade-key-3d group relative inline-flex min-h-[54px] min-w-[230px] sm:min-w-[260px] items-center justify-center gap-3 rounded-xl border-2 border-cyan-200/90 bg-gradient-to-b from-[#67E8F9] via-[#22D3EE] to-[#0891B2] px-8 py-3.5 font-display text-base sm:text-[17px] font-bold tracking-wide text-[#04121B] shadow-[0_0_32px_rgba(34,211,238,0.42)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-300 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Play className="h-4.5 w-4.5 fill-[#04121B] transition-transform duration-150 group-hover:translate-x-0.5" />
+                <span>{savedRun ? 'Ván Mới' : 'Bắt Đầu Ván Mới'}</span>
+                <span className="ml-1 border-l border-[#04121B]/25 pl-2.5 font-mono-num text-xs font-bold opacity-80">
+                  Enter
+                </span>
+              </button>
+            </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
               <button
@@ -735,6 +759,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = React.memo(({
                   {achievementsUnlocked}/{achievementsTotal} ({achievementPct}%)
                 </span>
               </button>
+
+              {onOpenHistory && (
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg border border-emerald-400/35 bg-[#0A1320]/88 px-4.5 py-2.5 text-sm font-medium text-emerald-100 transition-colors duration-150 hover:border-emerald-300/80 hover:bg-[#0D211C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <History className="h-4 w-4 text-emerald-300" />
+                  <span>Lịch Sử</span>
+                  {runHistoryCount > 0 && (
+                    <span className="font-mono-num text-xs text-emerald-300/95">
+                      {runHistoryCount}
+                    </span>
+                  )}
+                </button>
+              )}
 
               <PWAInstallButton />
 

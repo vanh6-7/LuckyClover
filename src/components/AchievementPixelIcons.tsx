@@ -1,10 +1,16 @@
 import React from 'react';
 import { ACHIEVEMENT_SPRITES_A, type PixelSprite16 } from '../data/achievementSpritesA';
 import { ACHIEVEMENT_SPRITES_B } from '../data/achievementSpritesB';
+import { TRAIT_SPRITES } from '../data/traitSprites';
+
+const COLLECT_TRAIT_SPRITES: Record<string, PixelSprite16> = Object.fromEntries(
+  Object.entries(TRAIT_SPRITES).map(([traitId, spec]) => [`collect_trait_${traitId}`, spec])
+);
 
 export const ACHIEVEMENT_SPRITE_MAP: Record<string, PixelSprite16> = {
   ...ACHIEVEMENT_SPRITES_A,
   ...ACHIEVEMENT_SPRITES_B,
+  ...COLLECT_TRAIT_SPRITES,
 };
 
 interface CompiledSpritePath {

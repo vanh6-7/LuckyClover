@@ -12,14 +12,29 @@ import {
   ActiveTraitState,
   AugmentDef,
   BossDef,
+  DeadlineRunStat,
   GameOverDetails,
   OwnedCharm,
   TraitId,
 } from '../types/game';
-import { RefreshCw, ShieldAlert, Trophy, Skull, X, AlertOctagon, Heart, Crown, Trash2 } from 'lucide-react';
+import { formatRunDuration } from '../data/runStorage';
+import {
+  RefreshCw,
+  ShieldAlert,
+  Trophy,
+  Skull,
+  X,
+  AlertOctagon,
+  Heart,
+  Crown,
+  Trash2,
+  Clock,
+  History,
+} from 'lucide-react';
 import { AugmentCoreIcon, SymbolSvg } from './SymbolIcons';
 import { BossPixelAvatar } from './BossPixelAvatars';
 import { CharmPixelAvatar, TraitPixelAvatar } from './PixelAvatars';
+import { DeadlinePayoutChart } from './RunHistoryModal';
 
 /* ===================== AUGMENT PICK MODAL ===================== */
 interface AugmentModalProps {
@@ -221,6 +236,16 @@ interface EndGameModalProps {
   augmentIds?: string[];
   unlockedDeities?: TraitId[];
   gameOverDetails?: GameOverDetails | null;
+  runCoinsEarned?: number;
+  winningSpins?: number;
+  sixBlockedCount?: number;
+  tributeCashouts?: number;
+  blackCoinsSpent?: number;
+  durationMs?: number;
+  deadlineStats?: DeadlineRunStat[];
+  isNewDeadlineRecord?: boolean;
+  isNewSpinRecord?: boolean;
+  onOpenHistory?: () => void;
   onRestart: () => void;
 }
 
@@ -240,8 +265,19 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
   augmentIds = [],
   unlockedDeities = [],
   gameOverDetails = null,
+  runCoinsEarned = 0,
+  winningSpins = 0,
+  sixBlockedCount = 0,
+  tributeCashouts = 0,
+  blackCoinsSpent = 0,
+  durationMs = 0,
+  deadlineStats = [],
+  isNewDeadlineRecord = false,
+  isNewSpinRecord = false,
+  onOpenHistory,
   onRestart,
 }) => {
+  const hitRate = totalSpins > 0 ? Math.round((winningSpins / totalSpins) * 100) : 0;
   const defeatTitle =
     gameOverDetails?.reason === 'six_six_six'
       ? 'Gục Ngã Trước 6-6-6'
@@ -292,6 +328,27 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
             : defeatSubtitle}
         </p>
 
+        {(isNewDeadlineRecord || isNewSpinRecord || durationMs > 0) && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+            {durationMs > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090F18] px-2 py-0.5 font-mono-num text-slate-300">
+                <Clock className="h-3 w-3 text-cyan-300" />
+                {formatRunDuration(durationMs)}
+              </span>
+            )}
+            {isNewDeadlineRecord && (
+              <span className="rounded-md border border-amber-400/50 bg-amber-950/50 px-2 py-0.5 font-bold text-amber-200">
+                Kỷ lục Kỳ hạn mới
+              </span>
+            )}
+            {isNewSpinRecord && (
+              <span className="rounded-md border border-emerald-400/50 bg-emerald-950/50 px-2 py-0.5 font-bold text-emerald-200">
+                Kỷ lục Thưởng lượt mới
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Core Run KPIs */}
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-left text-xs">
           <div className="rounded-xl border border-amber-400/25 bg-[#090F18] p-2.5">
@@ -328,12 +385,36 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#090F18] p-2.5">
-            <div className="text-[10px] text-slate-400">Số lần 6-6-6</div>
+            <div className="text-[10px] text-slate-400">Số lần 6-6-6 · Chặn 6</div>
             <div className="mt-0.5 font-mono-num text-sm font-bold text-rose-300">
-              {sixSixSixCount}
+              {sixSixSixCount} · {sixBlockedCount}
+            </div>
+          </div>
+          <div className="rounded-xl border border-amber-400/20 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Tổng Xu kiếm ván này</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-amber-300 truncate">
+              {formatMoney(runCoinsEarned)} Φ
+            </div>
+          </div>
+          <div className="rounded-xl border border-cyan-400/20 bg-[#090F18] p-2.5">
+            <div className="text-[10px] text-slate-400">Tỉ lệ trúng</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-cyan-300">
+              {hitRate}% ({winningSpins}/{totalSpins})
+            </div>
+          </div>
+          <div className="rounded-xl border border-orange-400/20 bg-[#090F18] p-2.5 col-span-2 sm:col-span-1">
+            <div className="text-[10px] text-slate-400">Đập Hòm · HHĐ tiêu</div>
+            <div className="mt-0.5 font-mono-num text-sm font-bold text-orange-300">
+              {tributeCashouts} · {blackCoinsSpent}
             </div>
           </div>
         </div>
+
+        {deadlineStats.length > 0 && (
+          <div className="mt-4 text-left">
+            <DeadlinePayoutChart stats={deadlineStats} compact />
+          </div>
+        )}
 
         {/* Run Summary Build Card (Screenshot-friendly Showcase) */}
         <div className="mt-4 rounded-xl border border-cyan-400/25 bg-[#070D16]/95 p-3.5 text-left space-y-3">
@@ -461,11 +542,21 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5">
+        <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+          {onOpenHistory && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-[#0A1320] px-5 py-3 text-sm font-display font-bold text-cyan-100 hover:border-cyan-300 hover:bg-[#102033] cursor-pointer whitespace-nowrap"
+            >
+              <History className="h-4 w-4 text-cyan-300" />
+              <span>Xem Lịch Sử</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onRestart}
-            className="w-full rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 py-3 text-sm font-display font-bold text-[#04121B] hover:brightness-110 cursor-pointer"
+            className="flex-1 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 py-3 text-sm font-display font-bold text-[#04121B] hover:brightness-110 cursor-pointer"
           >
             Chơi Lại Ván Mới
           </button>

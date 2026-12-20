@@ -450,7 +450,9 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
     const isTraitEmblem = item.id === 'bm_trait_emblem';
 
     let boughtCount = 0;
-    if (item.id === 'bm_smuggled_map') boughtCount = buffs.smuggledMapPurchases;
+    if (item.id === 'bm_smuggled_map_symbol') boughtCount = buffs.smuggledMapSymbolPurchases ?? 0;
+    if (item.id === 'bm_smuggled_map_pattern') boughtCount = buffs.smuggledMapPatternPurchases ?? 0;
+    if (item.id === 'bm_smuggled_map_luck') boughtCount = buffs.smuggledMapLuckPurchases ?? 0;
     if (item.id === 'bm_iron_anchor') boughtCount = buffs.anchorPurchases;
     if (item.id === 'bm_admiral_pact') boughtCount = buffs.vaultPurchases;
     if (item.id === 'bm_gilded_cannon' && hasCannon) boughtCount = 1;

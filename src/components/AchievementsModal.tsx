@@ -13,13 +13,14 @@ import { CHARMS } from '../data/charms';
 import { DEITY_LIST, maskDeityNamesInText } from '../data/deities';
 import { formatMoney } from '../engine/slotEngine';
 import { AchievementPixelIcon } from './AchievementPixelIcons';
-import { Crown, Search, Trash2, Trophy, X } from 'lucide-react';
+import { Crown, History, Search, Trash2, Trophy, X } from 'lucide-react';
 
 interface AchievementsModalProps {
   isOpen: boolean;
   onClose: () => void;
   save: AchievementSaveState;
   onOpenTrueVictory: () => void;
+  onOpenHistory?: () => void;
   onRequestResetProgress?: () => void;
 }
 
@@ -224,6 +225,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
   save,
   onOpenTrueVictory,
   onRequestResetProgress,
+  onOpenHistory,
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -351,6 +353,17 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {onOpenHistory && (
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-950/45 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-300 hover:bg-cyan-900/55 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                  title="Mở Lịch Sử Ván Chơi & Xuất/Nhập Sao Lưu"
+                >
+                  <History className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>Lịch Sử &amp; Sao Lưu</span>
+                </button>
+              )}
               {onRequestResetProgress && (
                 <button
                   type="button"

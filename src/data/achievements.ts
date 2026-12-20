@@ -313,6 +313,19 @@ const TOTAL_AUGMENTS_TARGET = AUGMENTS.length;
 const TOTAL_DEITIES_TARGET = DEITY_LIST.length;
 const TOTAL_TRAITS_TARGET = TRAIT_LIST.length;
 
+const CHARM_IDS_BY_TRAIT: Record<TraitId, string[]> = (() => {
+  const map = {} as Record<TraitId, string[]>;
+  for (const t of TRAIT_LIST) {
+    map[t.id] = [];
+  }
+  for (const c of CHARMS) {
+    for (const tId of c.traits) {
+      map[tId].push(c.id);
+    }
+  }
+  return map;
+})();
+
 const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   // =========================================================================
   // 1. QUAY & MẪU HÌNH (SPINS & PATTERNS — 15)
@@ -1503,6 +1516,159 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
       category: 'traits',
       difficulty: cfg.difficulty,
       check: (s) => s.wonRunCapstoneTraitIds.includes(cfg.traitId),
+    };
+  }),
+
+  // =========================================================================
+  // 6b. SƯU TẦM TRỌN BỘ BÙA THEO TỘC/HỆ (23)
+  // =========================================================================
+  ...(
+    [
+      {
+        traitId: 'orchard',
+        title: 'Nhà Vườn Bách Quả',
+        quote: 'Mọi quả chanh, anh đào và cỏ bốn lá trong hầm đều mang tên bạn.',
+      },
+      {
+        traitId: 'gilded',
+        title: 'Kho Báu Midas',
+        quote: 'Không sót một đồng vàng hay vương miện nào chưa từng qua tay bạn.',
+      },
+      {
+        traitId: 'geometer',
+        title: 'Thư Viện Hình Học',
+        quote: 'Đủ bộ thước compa, lăng kính và đồ hình — góc nào cũng tính ra Xu.',
+      },
+      {
+        traitId: 'fortune',
+        title: 'Từ Điển Vận May',
+        quote: 'Toàn bộ bùa may rủi đã quy tụ — xác suất đứng về phía bạn.',
+      },
+      {
+        traitId: 'clockwork',
+        title: 'Bảo Tàng Cơ Khí',
+        quote: 'Mọi bánh răng, đồng hồ và lò xo cổ đại đều đã vào đúng khớp.',
+      },
+      {
+        traitId: 'tycoon',
+        title: 'Bộ Sưu Tập Phố Wall',
+        quote: 'Từ sổ cái đến ấn tỷ phú — tủ trưng bày ngập mùi tiền tươi.',
+      },
+      {
+        traitId: 'cursed',
+        title: 'Thư Khố Huyết Ước',
+        quote: 'Mọi khế ước nguyền rủa đều đã ký tên, máu thì tính sau.',
+      },
+      {
+        traitId: 'hex666',
+        title: 'Bộ Ấn Lục Tà',
+        quote: 'Cầm đủ toàn bộ bùa 666 mà chưa hóa tro là cả một kỳ tích.',
+      },
+      {
+        traitId: 'scholar',
+        title: 'Thư Viện Đại Học Hầm Ngầm',
+        quote: 'Đọc nát mọi giáo trình trong hầm, chỉ chờ bằng tiến sĩ danh dự.',
+      },
+      {
+        traitId: 'alchemist',
+        title: 'Tủ Thuốc Giả Kim',
+        quote: 'Bình nào cũng đã nếm thử, lõi nào cũng đã trộn qua.',
+      },
+      {
+        traitId: 'ambush',
+        title: 'Kho Ám Khí Phục Kích',
+        quote: 'Im lặng gom đủ toàn bộ đồ nghề chờ thời bung một cú chí mạng.',
+      },
+      {
+        traitId: 'harmony',
+        title: 'Dàn Nhạc Giao Hưởng',
+        quote: 'Đủ mọi nhạc cụ và âm thoa — chỉ cần gõ nhịp là nổ tiền.',
+      },
+      {
+        traitId: 'tribute',
+        title: 'Tế Đàn Phúc Lộc Viên Mãn',
+        quote: 'Bát hương, đèn lồng, rương cống vật — không thiếu một món lễ nào.',
+      },
+      {
+        traitId: 'contraband',
+        title: 'Kho Hàng Lậu Đầy Đủ',
+        quote: 'Từ đồng xu hải tặc đến đại bác cấm — hải quan nhìn xong cũng ngất.',
+      },
+      {
+        traitId: 'blessed',
+        title: 'Thánh Điện Ban Phước',
+        quote: 'Đủ bộ nhang trầm, dải lụa và chuông thánh — ký hiệu nào cũng sáng rực.',
+      },
+      {
+        traitId: 'doomsday_dice',
+        title: 'Hộp Xúc Xắc Tận Thế',
+        quote: 'Tất cả những viên xúc xắc nguy hiểm nhất hầm đã nằm gọn trong túi.',
+      },
+      {
+        traitId: 'aegis',
+        title: 'Kho Khí Tài Thánh Giáp',
+        quote: 'Mọi tấm khiên và giáp cổ đều đã thử qua lửa đạn Boss cuối.',
+      },
+      {
+        traitId: 'bloodfury',
+        title: 'Binh Khí Cuồng Huyết',
+        quote: 'Món nào cũng dính chút máu — nhưng càng chảy máu càng giàu.',
+      },
+      {
+        traitId: 'four_horsemen',
+        title: 'Triệu Hồi Tam Kỵ Sĩ',
+        quote: 'Cả ba chiến mã Khải Huyền đã cùng tụ họp dưới trướng bạn.',
+      },
+      {
+        traitId: 'beast_tamer',
+        title: 'Sổ Tay Thuần Thú',
+        quote: 'Hươu Con, Mèo Máy, Rồng Con — đủ bộ thần thú trấn giữ hầm ngầm!',
+      },
+      {
+        traitId: 'exorcist',
+        title: 'Người Giữ Ấn Thánh Tẩy',
+        quote: 'Thánh vật độc nhất vô nhị đã nằm trong tay nhà trừ tà.',
+      },
+      {
+        traitId: 'archfiend',
+        title: 'Sở Hữu Ấn Ma Vương',
+        quote: 'Bùa độc bản của Chúa Tể Lục Ấn đã thần phục trước bạn.',
+      },
+      {
+        traitId: 'sovereign',
+        title: 'Chủ Nhân Ấn Đế Vương',
+        quote: 'Vật phẩm tối thượng tượng trưng cho ngôi vương Hầm Cỏ Bốn Lá.',
+      },
+    ] as Array<{
+      traitId: TraitId;
+      title: string;
+      quote: string;
+    }>
+  ).map((cfg): AchievementDef => {
+    const trait = TRAITS[cfg.traitId];
+    const reqIds = CHARM_IDS_BY_TRAIT[cfg.traitId] ?? [];
+    const target = reqIds.length;
+    const difficulty: AchievementDifficulty =
+      target >= 11 ? 'very_hard' : 'hard';
+    return {
+      id: `collect_trait_${cfg.traitId}`,
+      title: cfg.title,
+      description:
+        target === 1
+          ? `Từng sở hữu Bùa độc bản duy nhất của Tộc ${trait.name}.`
+          : `Từng sở hữu toàn bộ ${target} Bùa thuộc Tộc ${trait.name} qua các ván chơi.`,
+      quote: cfg.quote,
+      category: 'traits',
+      difficulty,
+      check: (s) =>
+        target > 0 && reqIds.every((id) => s.discoveredCharmIds.includes(id)),
+      progress: (s) => {
+        let current = 0;
+        for (let i = 0; i < reqIds.length; i++) {
+          if (s.discoveredCharmIds.includes(reqIds[i])) current += 1;
+        }
+        return { current, target };
+      },
     };
   }),
 

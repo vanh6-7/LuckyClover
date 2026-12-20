@@ -1,3 +1,5 @@
+import type { ActiveRoundBuffs } from '../engine/slotEngine';
+
 export type SymbolId =
   | 'lemon'
   | 'cherry'
@@ -495,6 +497,9 @@ export interface BlackMarketBuffs {
   taxPenalty: number;
   sixRiskPenalty: number;
   smuggledMapPurchases: number;
+  smuggledMapSymbolPurchases?: number;
+  smuggledMapPatternPurchases?: number;
+  smuggledMapLuckPurchases?: number;
   anchorPurchases: number;
   vaultPurchases: number;
   traitBonusCounts?: Partial<Record<TraitId, number>>;
@@ -675,3 +680,122 @@ export interface GameOverDetails {
   missingDebt?: number;
   missingPercentLabel?: string;
 }
+
+export interface DeadlineRunStat {
+  deadline: number;
+  coinsEarned: number;
+  spinsUsed: number;
+  early: boolean;
+  bossId?: string;
+}
+
+export interface RunHistoryTraitSnap {
+  traitId: TraitId;
+  count: number;
+  isCapstone: boolean;
+}
+
+export interface RunHistoryCharmSnap {
+  charmId: string;
+  stacks: number;
+}
+
+export interface RunHistoryEntry {
+  id: string;
+  endedAt: number;
+  victory: boolean;
+  deadlineReached: number;
+  bossesDefeated: number;
+  level: number;
+  finalHp: number;
+  maxHp: number;
+  coinsEarned: number;
+  totalSpins: number;
+  winningSpins: number;
+  drySpins: number;
+  highestSingleSpin: number;
+  jackpotsHit: number;
+  sixSixSixCount: number;
+  sixBlockedCount: number;
+  tributeCashouts: number;
+  blackCoinsSpent: number;
+  durationMs: number;
+  defeatReason?: 'six_six_six' | 'unpaid_debt';
+  missingPercentLabel?: string;
+  guardianDeityId?: TraitId;
+  activeTraits: RunHistoryTraitSnap[];
+  charms: RunHistoryCharmSnap[];
+  augmentIds: string[];
+  deadlineStats: DeadlineRunStat[];
+  isNewDeadlineRecord?: boolean;
+  isNewSpinRecord?: boolean;
+}
+
+export interface SavedRunSnapshot {
+  version: number;
+  savedAt: number;
+  phase: 'PLAYING' | 'BOSS_INTRO' | 'AUGMENT_PICK';
+  coins: number;
+  tickets: number;
+  hp: number;
+  shield: number;
+  level: number;
+  xp: number;
+  deadline: number;
+  bossesDefeatedCount: number;
+  roundsUsed: number;
+  roundInProgress: boolean;
+  spinsLeft: number;
+  roundEarnedCoins: number;
+  grid: SymbolId[][];
+  lockedCells: PatternCoord[];
+  ownedCharms: OwnedCharm[];
+  shopSlots: ShopSlot[];
+  shopLocked: boolean;
+  rerollsThisDeadline: number;
+  augmentIds: string[];
+  augmentChoices: AugmentDef[];
+  augmentRerolled: boolean[];
+  pendingNextDeadline: number | null;
+  roundBuffs: ActiveRoundBuffs;
+  redButtonUsedThisRound: boolean;
+  emergencyCreditUses: number;
+  lastDeadlineWasEarly: boolean;
+  drySpinStreak: number;
+  sixSeenTotal: number;
+  sixBlockedTotal: number;
+  sixSixSixCount: number;
+  totalSpins: number;
+  highestSingleSpin: number;
+  jackpotsHit: number;
+  tributePoints: number;
+  tributeStreak: number;
+  tributeBonusSymMult: number;
+  tributeBonusPatMult: number;
+  tributeBonusSlots: number;
+  tributeClaimedThisDeadline: boolean;
+  blackCoins: number;
+  blackMarketBuffs: BlackMarketBuffs;
+  contrabandWeapons: ContrabandWeaponState;
+  blessedSymbol: CoreSymbolId;
+  deityProgress: DeityProgress;
+  unlockedDeities: TraitId[];
+  featuredDeity: TraitId | null;
+  pinnedDeityId: TraitId | null;
+  ambushSuppressDiagToggle: boolean;
+  beastState: BeastState;
+  frozenCells: FrozenCell[];
+  runStartedAt: number;
+  runCoinsEarned: number;
+  runWinningSpins: number;
+  runDrySpins: number;
+  runTributeCashouts: number;
+  runBlackCoinsSpent: number;
+  runTookHpDamage: boolean;
+  runHadUnpaidDebt: boolean;
+  runConsecutiveUnpaid: number;
+  deadlineSpinsUsed: number;
+  deadlineCoinsEarned: number;
+  deadlineStats: DeadlineRunStat[];
+}
+
