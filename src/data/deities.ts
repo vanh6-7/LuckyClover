@@ -173,7 +173,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     handMotion: 'float',
     questTitle: 'Đỉnh Cao Học Viện',
     questDescription:
-      'Kích hoạt Học Giả mốc (4) trở lên và đạt Cấp Độ 14/16 trở lên trong ván.',
+      'Kích hoạt Học Giả mốc (4) trở lên và đạt Cấp Độ 14/17 trở lên trong ván.',
     questTarget: 14,
     questUnit: 'Cấp độ',
     powerName: 'Thăng Hoa Tri Thức',

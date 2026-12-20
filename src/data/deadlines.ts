@@ -1,28 +1,30 @@
 import { AugmentTier, BossDef, DeadlineConfig, LevelConfig } from '../types/game';
 
 /**
- * Hardcore Level 1..16 Progression Curve:
- * - Total XP needed Lv.1 -> Lv.16 = 1,718 XP (~447 passive XP across D1..D51 + ~1,271 bought XP)
- * - xpBuyCost scales cleanly with the 52-deadline debt curve so disciplined min-maxers
- *   reach Level 16 precisely in the final few deadlines (D49..D51).
+ * Hardcore Level 1..17 Progression Curve:
+ * - Total XP needed Lv.1 -> Lv.17 = 2,616 XP (~447 passive XP across D1..D51 + ~2,169 bought XP)
+ * - Legendary charms unlock at Level 8 (1%), where both XP thresholds and XP buy costs
+ *   steepen progressively so players cannot rush high levels & Legendaries too early.
+ * - Max odds at Level 17: 35% Epic, 15% Legendary (18 base charm slots).
  */
 export const LEVEL_CONFIGS: LevelConfig[] = [
-  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 28, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
-  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 65, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
-  { level: 3, slots: 4, xpToNext: 12, xpBuyCost: 250, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
-  { level: 4, slots: 5, xpToNext: 24, xpBuyCost: 800, odds: { common: 34, uncommon: 33, rare: 33, epic: 0, legendary: 0 } },
-  { level: 5, slots: 6, xpToNext: 36, xpBuyCost: 2500, odds: { common: 33, uncommon: 33, rare: 32, epic: 2, legendary: 0 } },
-  { level: 6, slots: 7, xpToNext: 44, xpBuyCost: 5000, odds: { common: 32, uncommon: 32, rare: 31, epic: 5, legendary: 0 } },
-  { level: 7, slots: 8, xpToNext: 58, xpBuyCost: 30000, odds: { common: 31, uncommon: 31, rare: 30, epic: 8, legendary: 0 } },
-  { level: 8, slots: 9, xpToNext: 72, xpBuyCost: 100000, odds: { common: 30, uncommon: 29, rare: 29, epic: 11, legendary: 1 } },
-  { level: 9, slots: 10, xpToNext: 96, xpBuyCost: 300000, odds: { common: 28, uncommon: 28, rare: 28, epic: 14, legendary: 2 } },
-  { level: 10, slots: 11, xpToNext: 120, xpBuyCost: 1100000, odds: { common: 27, uncommon: 27, rare: 26, epic: 17, legendary: 3 } },
-  { level: 11, slots: 12, xpToNext: 152, xpBuyCost: 2300000, odds: { common: 26, uncommon: 25, rare: 25, epic: 20, legendary: 4 } },
-  { level: 12, slots: 13, xpToNext: 192, xpBuyCost: 5200000, odds: { common: 24, uncommon: 24, rare: 24, epic: 23, legendary: 5 } },
-  { level: 13, slots: 14, xpToNext: 240, xpBuyCost: 13500000, odds: { common: 23, uncommon: 22, rare: 22, epic: 26, legendary: 7 } },
-  { level: 14, slots: 15, xpToNext: 300, xpBuyCost: 42000000, odds: { common: 21, uncommon: 21, rare: 20, epic: 29, legendary: 9 } },
-  { level: 15, slots: 16, xpToNext: 360, xpBuyCost: 95000000, odds: { common: 19, uncommon: 19, rare: 19, epic: 32, legendary: 11 } },
-  { level: 16, slots: 17, xpToNext: 0, xpBuyCost: 0, odds: { common: 18, uncommon: 17, rare: 17, epic: 35, legendary: 13 } },
+  { level: 1, slots: 2, xpToNext: 4, xpBuyCost: 24, odds: { common: 76, uncommon: 24, rare: 0, epic: 0, legendary: 0 } },
+  { level: 2, slots: 3, xpToNext: 8, xpBuyCost: 60, odds: { common: 58, uncommon: 32, rare: 10, epic: 0, legendary: 0 } },
+  { level: 3, slots: 4, xpToNext: 16, xpBuyCost: 220, odds: { common: 42, uncommon: 36, rare: 22, epic: 0, legendary: 0 } },
+  { level: 4, slots: 5, xpToNext: 28, xpBuyCost: 750, odds: { common: 34, uncommon: 33, rare: 33, epic: 0, legendary: 0 } },
+  { level: 5, slots: 6, xpToNext: 40, xpBuyCost: 2400, odds: { common: 33, uncommon: 33, rare: 32, epic: 2, legendary: 0 } },
+  { level: 6, slots: 7, xpToNext: 56, xpBuyCost: 7500, odds: { common: 32, uncommon: 32, rare: 31, epic: 5, legendary: 0 } },
+  { level: 7, slots: 8, xpToNext: 76, xpBuyCost: 36000, odds: { common: 31, uncommon: 31, rare: 30, epic: 8, legendary: 0 } },
+  { level: 8, slots: 9, xpToNext: 104, xpBuyCost: 165000, odds: { common: 30, uncommon: 29, rare: 29, epic: 11, legendary: 1 } },
+  { level: 9, slots: 10, xpToNext: 136, xpBuyCost: 550000, odds: { common: 29, uncommon: 28, rare: 28, epic: 13, legendary: 2 } },
+  { level: 10, slots: 11, xpToNext: 172, xpBuyCost: 1850000, odds: { common: 27, uncommon: 27, rare: 27, epic: 16, legendary: 3 } },
+  { level: 11, slots: 12, xpToNext: 212, xpBuyCost: 4400000, odds: { common: 26, uncommon: 25, rare: 26, epic: 19, legendary: 4 } },
+  { level: 12, slots: 13, xpToNext: 256, xpBuyCost: 9500000, odds: { common: 24, uncommon: 24, rare: 25, epic: 22, legendary: 5 } },
+  { level: 13, slots: 14, xpToNext: 300, xpBuyCost: 18000000, odds: { common: 23, uncommon: 22, rare: 24, epic: 24, legendary: 7 } },
+  { level: 14, slots: 15, xpToNext: 348, xpBuyCost: 36000000, odds: { common: 21, uncommon: 21, rare: 22, epic: 27, legendary: 9 } },
+  { level: 15, slots: 16, xpToNext: 400, xpBuyCost: 68000000, odds: { common: 20, uncommon: 20, rare: 19, epic: 30, legendary: 11 } },
+  { level: 16, slots: 17, xpToNext: 460, xpBuyCost: 120000000, odds: { common: 18, uncommon: 18, rare: 18, epic: 33, legendary: 13 } },
+  { level: 17, slots: 18, xpToNext: 0, xpBuyCost: 0, odds: { common: 17, uncommon: 17, rare: 16, epic: 35, legendary: 15 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
 
@@ -731,119 +733,121 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
 }
 
 /**
- * Hand-Calibrated Hardcore Debt Curve across all 52 Campaign Deadlines:
- * - Smooth exponential ramp across Acts I–VIII calibrated tightly against the rebalanced
- *   23-trait endgame band (~12B–32B over 3 rounds at D52), making Boss #50 (12.0B) clearable
- *   by every disciplined build with real late-game tension.
+ * Hand-Calibrated 5-Phase Hardcore Debt Curve (D1..D52 -> 18.0B):
+ * - Phase 1 (D1–D10): Forgiving early curve (~80% R1 early payoff + D2 7-spin buffer at D1,
+ *   ~99% R2 payoff; gradually tightening D2–D10 without coin income overwhelming debt).
+ * - Phase 2 (D11–D35): Elevated danger & slower level/Legendary pacing; misplays risk fatal loss.
+ * - Phase 3 (D36–D47): Just tight enough to finish max-level setup & assemble core board.
+ * - Phase 4 (D48–D52): Ultra-high-stakes endgame climax culminating at 18.0B Boss #50.
  */
 const DEBT_TABLE: number[] = [
-  80,            // D1
-  300,            // D2
-  700,            // D3  (Boss 1)
-  1200,           // D4  (Boss 2)
+  60,             // D1  (~80% R1 early payoff + 14Φ buffer for D2 7-spin; 99.8% R2 clear)
+  230,            // D2
+  450,            // D3  (Boss 1)
+  900,            // D4  (Boss 2)
   1900,           // D5  (Boss 3)
-  3600,           // D6  (Boss 4)
-  7000,           // D7  (Boss 5)
-  12500,          // D8  (Boss 6)
-  20000,          // D9  (Boss 7)
-  80000,          // D10 (Boss 8 — Mở Số 6)
-  160000,         // D11 (Boss 9)
-  330000,         // D12 (Boss 10)
-  700000,         // D13 (Boss 11)
-  1100000,         // D14 (Boss 12)
-  1500000,         // D15 (Boss 13)
-  1800000,        // D16 (Boss 14)
-  3000000,        // D17 (Boss 15)
-  6000000,        // D18 (Boss 16)
-  10000000,        // D19 (Boss 17)
-  15000000,       // D20 (Boss 18)
-  19000000,       // D21 (Boss 19)
-  26500000,       // D22 (Boss 20)
-  39500000,       // D23 (Boss 21)
-  58000000,       // D24 (Boss 22)
-  84000000,       // D25 (Boss 23)
-  118000000,      // D26 (Boss 24)
-  162000000,      // D27 (Boss 25)
-  218000000,      // D28 (Boss 26)
-  285000000,      // D29 (Boss 27)
-  360000000,      // D30 (Boss 28)
-  440000000,      // D31 (Boss 29)
-  520000000,      // D32 (Boss 30)
-  575000000,      // D33 (Boss 31)
-  635000000,      // D34 (Boss 32)
-  700000000,      // D35 (Boss 33)
-  775000000,      // D36 (Boss 34)
-  855000000,      // D37 (Boss 35)
-  945000000,      // D38 (Boss 36)
-  1040000000,     // D39 (Boss 37)
-  1150000000,     // D40 (Boss 38)
-  1350000000,     // D41 (Boss 39)
-  1600000000,     // D42 (Boss 40)
-  1950000000,     // D43 (Boss 41)
-  2400000000,     // D44 (Boss 42)
-  3000000000,     // D45 (Boss 43)
-  3700000000,     // D46 (Boss 44)
-  4400000000,     // D47 (Boss 45)
-  5000000000,     // D48 (Boss 46)
-  6400000000,     // D49 (Boss 47)
-  8000000000,     // D50 (Boss 48)
-  9800000000,     // D51 (Boss 49)
-  12000000000,    // D52 (Boss 50 — Final Boss!)
+  4200,           // D6  (Boss 4)
+  8000,           // D7  (Boss 5)
+  16000,          // D8  (Boss 6)
+  34000,          // D9  (Boss 7)
+  90000,          // D10 (Boss 8 — Mở Số 6)
+  190000,         // D11 (Boss 9)
+  390000,         // D12 (Boss 10)
+  780000,         // D13 (Boss 11)
+  1350000,        // D14 (Boss 12)
+  2100000,        // D15 (Boss 13)
+  3100000,        // D16 (Boss 14)
+  4500000,        // D17 (Boss 15)
+  6200000,        // D18 (Boss 16)
+  10500000,       // D19 (Boss 17)
+  16500000,       // D20 (Boss 18)
+  23000000,       // D21 (Boss 19)
+  32000000,       // D22 (Boss 20)
+  46000000,       // D23 (Boss 21)
+  66000000,       // D24 (Boss 22)
+  94000000,       // D25 (Boss 23)
+  130000000,      // D26 (Boss 24)
+  175000000,      // D27 (Boss 25)
+  235000000,      // D28 (Boss 26)
+  305000000,      // D29 (Boss 27)
+  385000000,      // D30 (Boss 28)
+  470000000,      // D31 (Boss 29)
+  560000000,      // D32 (Boss 30)
+  640000000,      // D33 (Boss 31)
+  730000000,      // D34 (Boss 32)
+  830000000,      // D35 (Boss 33)
+  960000000,      // D36 (Boss 34)
+  1150000000,     // D37 (Boss 35)
+  1400000000,     // D38 (Boss 36)
+  1700000000,     // D39 (Boss 37)
+  2100000000,     // D40 (Boss 38)
+  2600000000,     // D41 (Boss 39)
+  3200000000,     // D42 (Boss 40)
+  3850000000,     // D43 (Boss 41)
+  4600000000,     // D44 (Boss 42)
+  5500000000,     // D45 (Boss 43)
+  6500000000,     // D46 (Boss 44)
+  7600000000,     // D47 (Boss 45)
+  8800000000,     // D48 (Boss 46)
+  10800000000,    // D49 (Boss 47)
+  13000000000,    // D50 (Boss 48)
+  15400000000,    // D51 (Boss 49)
+  18000000000,    // D52 (Boss 50 — Final Boss!)
 ];
 
 const SPIN_UNIT_COST_TABLE: number[] = [
-  1,            // D1  
-  2,            // D2  
-  3,            // D3  
-  9,             // D4  
-  18,             // D5  
-  36,             // D6  
-  75,            // D7  (300 / 700)
-  150,            // D8  (555 / 1.295)
-  320,            // D9
-  600,            // D10
-  1200,           // D11
-  2250,           // D12
-  3900,           // D13
-  6800,           // D14
-  11800,          // D15
-  20000,          // D16
-  33500,          // D17
-  55000,          // D18
-  90000,          // D19
-  145000,         // D20
-  220000,         // D21
-  330000,         // D22
-  490000,         // D23
-  720000,         // D24
-  1050000,        // D25
-  1480000,        // D26
-  2020000,        // D27
-  2720000,        // D28
-  3550000,        // D29
-  4500000,        // D30
-  5500000,        // D31
-  6500000,        // D32
-  7150000,        // D33
-  7900000,        // D34
-  8750000,        // D35
-  9650000,        // D36
-  10650000,       // D37
-  11800000,       // D38
-  13000000,       // D39
-  14300000,       // D40
-  16500000,       // D41
-  19500000,       // D42
-  23500000,       // D43
-  28500000,       // D44
-  35000000,       // D45
-  42000000,       // D46
-  49000000,       // D47
-  56000000,       // D48
-  68000000,       // D49
-  82000000,       // D50
-  98000000,       // D51
-  115000000,      // D52 (345M / 805M)
+  1,              // D1  (3 / 7)
+  2,              // D2  (6 / 14)
+  5,              // D3  (15 / 35)
+  10,             // D4  (30 / 70)
+  20,             // D5  (60 / 140)
+  45,             // D6  (135 / 315)
+  85,             // D7  (255 / 595)
+  175,            // D8  (525 / 1.2K)
+  380,            // D9
+  950,            // D10
+  2100,           // D11
+  4300,           // D12
+  8600,           // D13
+  15000,          // D14
+  24000,          // D15
+  35000,          // D16
+  52000,          // D17
+  72000,          // D18
+  120000,         // D19
+  190000,         // D20
+  270000,         // D21
+  380000,         // D22
+  550000,         // D23
+  790000,         // D24
+  1120000,        // D25
+  1550000,        // D26
+  2100000,        // D27
+  2800000,        // D28
+  3650000,        // D29
+  4600000,        // D30
+  5600000,        // D31
+  6600000,        // D32
+  7500000,        // D33
+  8600000,        // D34
+  9800000,        // D35
+  11200000,       // D36
+  13400000,       // D37
+  16200000,       // D38
+  19500000,       // D39
+  24000000,       // D40
+  29500000,       // D41
+  36000000,       // D42
+  43000000,       // D43
+  51500000,       // D44
+  61000000,       // D45
+  72000000,       // D46
+  84000000,       // D47
+  98000000,       // D48
+  120000000,      // D49
+  144000000,      // D50
+  170000000,      // D51
+  198000000,      // D52 (594M / 1.386B)
 ];
 
 export function getBaseSixChance(deadline: number): number {

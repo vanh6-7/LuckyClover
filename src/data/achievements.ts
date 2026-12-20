@@ -1798,13 +1798,13 @@ const NON_META_ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ref_the_matrix',
     title: 'There Is No Spoon',
-    description: 'Đạt Cấp Độ 16 Tối Đa trong một ván chơi.',
+    description: 'Đạt Cấp Độ 17 Tối Đa trong một ván chơi.',
     quote: 'Bạn đã nhìn xuyên qua mã nguồn của cỗ máy quay 3×5.',
     referenceTag: 'The Matrix',
     category: 'pop_culture',
     difficulty: 'hard',
-    check: (s) => s.maxLevelReached >= 16,
-    progress: (s) => ({ current: s.maxLevelReached, target: 16 }),
+    check: (s) => s.maxLevelReached >= 17,
+    progress: (s) => ({ current: s.maxLevelReached, target: 17 }),
   },
   {
     id: 'ref_hunger_games',

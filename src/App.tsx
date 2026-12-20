@@ -812,17 +812,31 @@ export default function App() {
 
   const baseRerollSeed =
     deadline === 1
-      ? 8
+      ? 6
       : deadline === 2
-        ? 17
+        ? 14
         : deadline === 3
-          ? 26
+          ? 24
           : deadline === 4
-            ? 39
-            : Math.max(65, Math.round(deadlineConfig.debt * 0.012));
+            ? 42
+            : deadline <= 10
+              ? Math.max(55, Math.round(deadlineConfig.debt * 0.015))
+              : deadline <= 35
+                ? Math.round(deadlineConfig.debt * 0.022)
+                : deadline <= 47
+                  ? Math.round(deadlineConfig.debt * 0.026)
+                  : Math.round(deadlineConfig.debt * 0.032);
+  const rerollStepRate =
+    deadline <= 10
+      ? 0.22
+      : deadline <= 35
+        ? 0.28
+        : deadline <= 47
+          ? 0.32
+          : 0.35;
   const baseRerollCost = Math.max(
-    12,
-    Math.round(baseRerollSeed * (1 + rerollsThisDeadline * 0.2))
+    6,
+    Math.round(baseRerollSeed * (1 + rerollsThisDeadline * rerollStepRate))
   );
   const rerollCost = Math.max(
     1,

@@ -247,7 +247,7 @@ export const AUGMENTS: AugmentDef[] = [
   },
   {
     id: 'gold_academy_grant',
-    name: 'Học Bổng Cấp 16',
+    name: 'Học Bổng Cấp 17',
     tier: 'gold',
     description: 'Nhận ngay +20 XP, giảm 22% giá mua XP và +0.15× Hệ số Ký hiệu cho mỗi Cấp Độ.',
     detail: '+20 XP · Giảm 22% giá XP · +0.15× Ký hiệu/Cấp',
@@ -418,7 +418,7 @@ export const AUGMENTS: AugmentDef[] = [
   },
   {
     id: 'prismatic_level13_ascension',
-    name: 'Siêu Việt Cấp 16',
+    name: 'Siêu Việt Cấp 17',
     tier: 'prismatic',
     description: 'Nhận ngay +50 XP. Mỗi Cấp Độ của bạn cộng +0.45× Ký hiệu và +0.36× Mẫu hình.',
     detail: '+50 XP · +0.45× Ký hiệu & +0.36× Mẫu hình/Cấp',
