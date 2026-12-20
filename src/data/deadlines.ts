@@ -22,8 +22,8 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
   { level: 12, slots: 13, xpToNext: 256, xpBuyCost: 9500000, odds: { common: 24, uncommon: 24, rare: 25, epic: 22, legendary: 5 } },
   { level: 13, slots: 14, xpToNext: 300, xpBuyCost: 18000000, odds: { common: 23, uncommon: 22, rare: 24, epic: 24, legendary: 7 } },
   { level: 14, slots: 15, xpToNext: 348, xpBuyCost: 36000000, odds: { common: 21, uncommon: 21, rare: 22, epic: 27, legendary: 9 } },
-  { level: 15, slots: 16, xpToNext: 400, xpBuyCost: 68000000, odds: { common: 20, uncommon: 20, rare: 19, epic: 30, legendary: 11 } },
-  { level: 16, slots: 17, xpToNext: 460, xpBuyCost: 120000000, odds: { common: 18, uncommon: 18, rare: 18, epic: 33, legendary: 13 } },
+  { level: 15, slots: 16, xpToNext: 400, xpBuyCost: 53000000, odds: { common: 20, uncommon: 20, rare: 19, epic: 30, legendary: 11 } },
+  { level: 16, slots: 17, xpToNext: 460, xpBuyCost: 93600000, odds: { common: 18, uncommon: 18, rare: 18, epic: 33, legendary: 13 } },
   { level: 17, slots: 18, xpToNext: 0, xpBuyCost: 0, odds: { common: 17, uncommon: 17, rare: 16, epic: 35, legendary: 15 } },
 ];
 export const MAX_LEVEL = LEVEL_CONFIGS.length;
@@ -744,11 +744,11 @@ const DEBT_TABLE: number[] = [
   60,             // D1  (~80% R1 early payoff + 14Φ buffer for D2 7-spin; 99.8% R2 clear)
   230,            // D2
   450,            // D3  (Boss 1)
-  900,            // D4  (Boss 2)
-  1900,           // D5  (Boss 3)
-  4200,           // D6  (Boss 4)
-  8000,           // D7  (Boss 5)
-  16000,          // D8  (Boss 6)
+  1250,           // D4  (Boss 2)
+  2750,           // D5  (Boss 3)
+  5800,           // D6  (Boss 4)
+  11000,          // D7  (Boss 5)
+  20500,          // D8  (Boss 6)
   34000,          // D9  (Boss 7)
   90000,          // D10 (Boss 8 — Mở Số 6)
   190000,         // D11 (Boss 9)

@@ -837,13 +837,13 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
         'Ăn Số 6: biến ô Số 6 thành ký hiệu giống hệt ô bên trái hoặc bên phải nó trước khi tính tiền.',
         'Ăn Số 7: tích +1 tầng Thủy Triều cho Hiệp hiện tại.',
         'Lượt thường giải phóng 70% tiền thưởng, 30% còn lại cất vào Bể Thủy Triều (miễn nhiễm 100% mất tiền từ 6-6-6 và thuế!).',
-        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.20 · 3 tầng ×1.40 · +0.08× mỗi tầng thêm, tối đa ×1.72).',
+        'Lượt quay cuối của Hiệp: phóng thích toàn bộ Bể kèm hệ số nhân (0 tầng ×0.75 · 1 tầng ×1.00 · 2 tầng ×1.18 · 3 tầng ×1.35 · +0.07× mỗi tầng thêm, tối đa ×1.70).',
       ],
     },
     {
       form: 'ice',
       name: 'Hàn Băng Long',
-      subtitle: 'Đóng Băng Trọng Số · Khóa Bàn Sang Lượt Sau',
+      subtitle: 'Đóng Băng Trọng Số · +15% Giá Trị/Ô Đóng Băng',
       iconKey: 'beast_dragon_ice',
       accentHex: '#67E8F9',
       borderClass: 'border-cyan-300/70 hover:border-cyan-200',
@@ -851,8 +851,8 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'BĂNG HỆ · KHÓA KÝ HIỆU',
       icon: <Snowflake className="h-4 w-4 text-cyan-200" />,
       bullets: [
-        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 2 ô mới của ký hiệu có trọng số cao nhất trên bảng (trần tối đa 3 ô đóng băng cùng lúc).',
-        'Các ô bị đóng băng sẽ đứng yên nguyên vị trí sang lượt quay kế tiếp, giúp dễ dàng ghép Mẫu Hình Đại Hình & JACKPOT.',
+        'Sau khi ăn Số 7 hoặc Số 6 ở lượt này, Hàn Băng Long đóng băng tối đa 1 ô mới của ký hiệu có trọng số cao nhất trên bảng (trần tối đa 2 ô đóng băng cùng lúc, duy trì đến hết Hiệp).',
+        'Các ô bị đóng băng sẽ đứng yên nguyên vị trí sang lượt quay kế tiếp và cộng thêm +15% giá trị mẫu hình cho mỗi ô đóng băng góp mặt.',
         'Phối hợp cực mạnh với Ban Phước, Vườn Quả hoặc Hoàng Kim để đẩy trọng số ký hiệu chủ lực lên đỉnh.',
       ],
     },
@@ -869,7 +869,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       bullets: [
         'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 3 Máu người chơi.',
         'Ăn Số 7: thiêu cháy 1 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
-        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +25% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
+        'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +32% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
       ],
     },
   ];

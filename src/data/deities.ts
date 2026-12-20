@@ -127,7 +127,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'kỳ trả sớm',
     powerName: 'Cổ Tức Thần Tài',
     powerSummary:
-      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +5% cổ tức theo số Xu đang có (tối đa 10% Mục tiêu nợ), nới trần két giữ Xu thêm +10% và giảm thêm 15% phí Đổi Cửa Hàng.',
+      '+2 mốc Thương Buôn. Mỗi lượt thắng thưởng thêm +3.5% cổ tức theo số Xu đang có (tối đa 6% Mục tiêu nợ), nới trần két giữ Xu thêm +10% và giảm thêm 15% phí Đổi Cửa Hàng.',
     animationStyle: 'plutus_dividend',
   },
   cursed: {
@@ -144,7 +144,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'lượt chịu thuế',
     powerName: 'Hỏa Ngục Đốt Thuế',
     powerSummary:
-      '+2 mốc Huyết Ước. Nhân ×1.20 tổng thưởng cuối cùng, đồng thời mỗi lượt thắng có 25% miễn thuế hoàn toàn và biến thuế thành thưởng ×1.15.',
+      '+2 mốc Huyết Ước. Nhân ×1.24 tổng thưởng cuối cùng, giảm thêm 20% sát thương Máu, đồng thời mỗi lượt thắng có 25% miễn thuế hoàn toàn và biến thuế thành thưởng ×1.15.',
     animationStyle: 'baal_bloodfire',
   },
   hex666: {
@@ -263,7 +263,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Huy Hiệu Đen đã tiêu',
     powerName: 'Đại Bác Xúc Tu Phá Boss',
     powerSummary:
-      '+2 mốc Ngoại Binh. Vĩnh viễn phá 100% ô khóa của Boss, mỗi lượt quay biến 1 ô yếu nhất thành Số 7 hoặc Kim Cương, thưởng +2 Huy Hiệu Đen mỗi lượt thắng và ×1.10 thưởng khi đấu Boss.',
+      '+2 mốc Ngoại Binh. Vĩnh viễn phá 100% ô khóa của Boss, mỗi lượt quay biến 1 ô yếu nhất thành Số 7 hoặc Kim Cương, thưởng +2 Huy Hiệu Đen mỗi lượt thắng và ×1.18 thưởng khi đấu Boss.',
     animationStyle: 'kraken_cannon',
   },
   blessed: {
@@ -331,7 +331,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Máu đã mất',
     powerName: 'Huyết Tế Tối Thượng',
     powerSummary:
-      '+2 mốc Cuồng Huyết. Nhân ×1.15 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 30 trở xuống, biến 1 ô thành Số 7 khi Máu từ 55% trở xuống và nhân ×1.10 tổng thưởng cuối.',
+      '+2 mốc Cuồng Huyết. Nhân ×1.15 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 30 trở xuống, biến 1 ô thành Số 7 khi Máu từ 55% trở xuống và nhân ×1.22 tổng thưởng cuối.',
     animationStyle: 'vaelor_bloodrage',
   },
   exorcist: {
@@ -348,7 +348,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Số 6 bị chặn',
     powerName: 'Thánh Hỏa Hóa Thất',
     powerSummary:
-      '+2 mốc Thánh Tẩy. Tăng thêm 40% khả năng chặn ô Số 6 (tổng 70% mỗi ô khi đủ Mốc Tối Thượng), biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.06× Ký hiệu mỗi ô (tối đa 60) và nhân ×1.04 tổng thưởng cuối.',
+      '+2 mốc Thánh Tẩy. Tăng thêm 40% khả năng chặn ô Số 6 (tổng 70% mỗi ô khi đủ Mốc Tối Thượng), biến mỗi Số 6 bị chặn thành Số 7 Đỏ ngay trên trục, tích +0.08× Ký hiệu mỗi ô (tối đa 60) và nhân ×1.15 tổng thưởng cuối.',
     animationStyle: 'michaelis_purge',
   },
   archfiend: {
@@ -400,7 +400,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'mẫu Chữ L',
     powerName: 'Vó Ngựa Khải Huyền',
     powerSummary:
-      '+1 mốc Tứ Mã. Mỗi lượt quay khắc 1 hình Chữ L-4 (4 ô) thành Kim Cương hoặc Số 7 trên bảng, và nhân ×1.10 thưởng mọi mẫu hình Chữ L.',
+      '+1 mốc Tứ Mã. Mỗi lượt quay khắc 1 hình Chữ L-4 (4 ô) thành Kim Cương hoặc Số 7 trên bảng, và nhân ×1.05 thưởng mọi mẫu hình Chữ L.',
     animationStyle: 'horsemen_charge',
   },
   beast_tamer: {
@@ -418,7 +418,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'XP Thần Thú',
     powerName: 'Phá Giới Hạn Thần Thú',
     powerSummary:
-      'Không cộng mốc tộc. Cộng thẳng +15.0× Ký hiệu, +12.0× Mẫu hình, +28 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.15 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +1.5× Ký hiệu, +1.2× Mẫu hình và +10% tổng thưởng cuối (tối đa +30× KH, +24× MH và ×2.00).',
+      'Không cộng mốc tộc. Cộng thẳng +15.0× Ký hiệu, +12.0× Mẫu hình, +28 May Mắn, nhân ×2.0 tốc độ XP Thần Thú, ×1.15 hệ số nhả Xu và phá trần Cấp 10: Thần Thú tiếp tục lên Cấp 11–20, mỗi cấp vượt 10 cộng thêm +1.5× Ký hiệu, +1.2× Mẫu hình và +7% tổng thưởng cuối (tối đa +30× KH, +24× MH và ×1.70).',
     animationStyle: 'beast_roar',
   },
 };

@@ -594,7 +594,7 @@ export default function App() {
           ...s,
           totalHpLost: s.totalHpLost + actual,
           survivedAtOneHp: s.survivedAtOneHp || next === 1,
-          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (next >= 1 && next <= 5),
+          survivedAtFiveHpOrLess: s.survivedAtFiveHpOrLess || (next >= 1 && next <= 3),
         }));
       }
       if (actual > 0 && (bloodfuryCountRef.current >= 4 || forceTrackBloodfury)) {
@@ -669,7 +669,7 @@ export default function App() {
             s.totalShieldBlockedFullHits + (fullBlock ? 1 : 0),
           survivedAtOneHp: s.survivedAtOneHp || (!isLethal && nextHp === 1),
           survivedAtFiveHpOrLess:
-            s.survivedAtFiveHpOrLess || (!isLethal && nextHp >= 1 && nextHp <= 5),
+            s.survivedAtFiveHpOrLess || (!isLethal && nextHp >= 1 && nextHp <= 3),
         }));
       }
 
@@ -1837,11 +1837,11 @@ export default function App() {
         maxDryStreak: Math.max(s.maxDryStreak, nextDryStreakValue),
         hitJackpotAfterDryStreak4:
           s.hitJackpotAfterDryStreak4 ||
-          (result.jackpotTriggered && drySpinStreak >= 4),
+          (result.jackpotTriggered && drySpinStreak >= 7),
         ambushBurstAfterDry10:
           s.ambushBurstAfterDry10 ||
           (result.matches.length > 0 &&
-            drySpinStreak >= 10 &&
+            drySpinStreak >= 15 &&
             result.ambushBurstMultiplier > 1),
         doomsdayTripleSixRoll: s.doomsdayTripleSixRoll || isTripleSixDice,
         totalBeastSymbolsEaten: s.totalBeastSymbolsEaten + beastEatenAdd,
@@ -2425,7 +2425,7 @@ export default function App() {
               setGrid(resolvedGridSnapshot);
             }
             if (step.applyFrozenOnResolve) {
-              setFrozenCells(beastEv.iceFrozenCells.slice(0, 3));
+              setFrozenCells(beastEv.iceFrozenCells.slice(0, 2));
             }
             setSpinFxStage('beast_skill_resolve');
             setBeastSkillFx((prev) =>
@@ -2951,9 +2951,10 @@ export default function App() {
     });
 
     // Victory after defeating Boss #50 at Deadline 52!
-    const wasExactZero = remainingAfterDebt === 0;
-    const wasAtOneHp = hpRef.current === 1;
-    const wasOneSpinBossKill = Boolean(deadlineConfig.boss) && deadlineSpinsUsedRef.current === 1;
+    const wasExactZero = deadline >= 10 && remainingAfterDebt === 0;
+    const wasAtOneHp = deadline >= 20 && hpRef.current === 1;
+    const wasOneSpinBossKill =
+      deadline >= 20 && Boolean(deadlineConfig.boss) && deadlineSpinsUsedRef.current === 1;
     const defeatedBossId = deadlineConfig.boss?.id;
     const hasFourHorsemenActive = stats.activeTraits.some(
       (t) => t.trait.id === 'four_horsemen' && t.activeTierIndex >= 0

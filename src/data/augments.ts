@@ -548,7 +548,7 @@ export const AUGMENTS: AugmentDef[] = [
     id: 'prismatic_crimson_ascension',
     name: 'Thăng Hoa Huyết Thần',
     tier: 'prismatic',
-    description: 'Đưa Máu hiện tại xuống còn 35% (tối thiểu 15 Máu) và tạo ngay +18 Khiên. Mỗi 10 Máu đã mất (tối đa 8 tầng) cộng +1.15× Ký hiệu, +0.92× Mẫu hình và +8 May Mắn. Nhân ×1.16 tổng thưởng cuối khi Máu từ 40% trở xuống.',
+    description: 'Đưa Máu hiện tại xuống còn 35% (tối thiểu 15 Máu) và tạo ngay +18 Khiên. Mỗi 10 Máu đã mất (tối đa 10 tầng) cộng +1.15× Ký hiệu, +0.92× Mẫu hình và +8 May Mắn. Nhân ×1.16 tổng thưởng cuối khi Máu từ 40% trở xuống.',
     detail: 'Còn 35% Máu & +18 Khiên · +1.15× KH/10 Máu mất · ×1.16 thưởng',
     iconKey: 'crimsonascension',
   },
