@@ -518,7 +518,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
       {
         count: 2,
         summary:
-          'Mở Kho Ngoại Binh Bậc 1 · +0.50× Ký hiệu, +0.40× Mẫu hình · Nhận +1 Huy Hiệu Đen mỗi lượt trúng & mẫu từ 4 ô, +3 cuối Hiệp, +8 khi hạ Boss, +6 khi trả nợ sớm',
+          'Mở Kho Ngoại Binh Bậc 1 · +0.60× Ký hiệu, +0.48× Mẫu hình · Nhận +1 Huy Hiệu Đen mỗi lượt trúng & mẫu từ 4 ô, +3 cuối Hiệp, +8 khi hạ Boss, +6 khi trả nợ sớm',
       },
       {
         count: 4,

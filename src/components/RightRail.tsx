@@ -705,7 +705,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-bold text-amber-100 tracking-wide">
-              Cửa Hàng Bùa (7 Ô)
+              Cửa Hàng Bùa (8 Ô)
             </h2>
             <div className="text-[10px] text-slate-400">
               Mua bằng Ticket / Máu · Đổi bằng Xu (D)
@@ -722,7 +722,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   <div className="font-display font-bold text-amber-200 mb-0.5">
                     {shopLocked ? 'Cửa Hàng Đang Khóa' : 'Khóa Cửa Hàng'}
                   </div>
-                  Giữ nguyên 7 Bùa hiện tại sang Kỳ hạn kế tiếp (không tự động đổi mới).
+                  Giữ nguyên 8 Bùa hiện tại sang Kỳ hạn kế tiếp (không tự động đổi mới).
                 </div>
               }
             >
@@ -749,7 +749,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                   <div className="font-display font-bold text-cyan-200 mb-0.5">
                     Làm Mới Cửa Hàng (Phím D)
                   </div>
-                  Chi <strong className="font-mono-num text-amber-300">{formatMoney(rerollCost)} Φ</strong> để quay ra 7 Bùa mới theo tỉ lệ Cấp hiện tại.
+                  Chi <strong className="font-mono-num text-amber-300">{formatMoney(rerollCost)} Φ</strong> để quay ra 8 Bùa mới theo tỉ lệ Cấp hiện tại.
                 </div>
               }
             >

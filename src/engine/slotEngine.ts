@@ -131,6 +131,7 @@ export function createEmptyBlackMarketBuffs(): BlackMarketBuffs {
     smuggledMapPurchases: 0,
     anchorPurchases: 0,
     vaultPurchases: 0,
+    traitBonusCounts: {},
   };
 }
 
@@ -360,6 +361,16 @@ export function computeStats(ctx: StatsContext): ComputedStats {
   for (const dId of unlockedDeitySet) {
     const dDef = DEITIES[dId];
     traitCounts[dId] = (traitCounts[dId] ?? 0) + (dDef.traitBonus ?? 2);
+  }
+
+  // Contraband Black Market permanent trait emblem (+1 count per purchase)
+  if (blackMarketBuffs.traitBonusCounts) {
+    for (const [tKey, bonus] of Object.entries(blackMarketBuffs.traitBonusCounts)) {
+      if (bonus && bonus > 0) {
+        const tId = tKey as TraitId;
+        traitCounts[tId] = (traitCounts[tId] ?? 0) + bonus;
+      }
+    }
   }
 
   // Capstone Lock
@@ -1005,7 +1016,7 @@ export function computeStats(ctx: StatsContext): ComputedStats {
 
   const contrabandTierIdx = getTraitTier('contraband');
   if (contrabandTierIdx === 0) {
-    contrabandTier = 1; symbolMult += 0.5; patternMult += 0.4;
+    contrabandTier = 1; symbolMult += 0.6; patternMult += 0.48;
     contrabandPerWinTokens += 1; contrabandPerBigPatternTokens += 1; contrabandEndRoundTokens += 3;
     contrabandBossKillTokens += 8; contrabandEarlyPayoffTokens += 6;
   } else if (contrabandTierIdx === 1) {
@@ -1255,10 +1266,12 @@ export function computeStats(ctx: StatsContext): ComputedStats {
       case 'offering_bowl':
         symbolMult += 0.35;
         patternMult += 0.25;
+        luck += 3;
         tributeFlatPerSpin += 3;
         break;
       case 'smuggler_coin':
         symbolMult += 0.6;
+        luck += 2;
         contrabandPerWinTokens += 1;
         contrabandEndRoundTokens += 3;
         break;
@@ -1368,9 +1381,11 @@ export function computeStats(ctx: StatsContext): ComputedStats {
         xpBonusPerDeadline += 2;
         break;
       case 'contraband_map':
-        bonusSpinsPerRound += 1;
+        bonusSpinsPerRound += 2;
+        symbolMult += 0.3;
+        luck += 5;
         contrabandPerWinTokens += 1;
-        contrabandEndRoundTokens += 4;
+        contrabandEndRoundTokens += 2;
         break;
       case 'blessed_incense':
         luck += 5;
@@ -4789,7 +4804,7 @@ export function rollShop(level: number, ownedCharms: OwnedCharm[]): ShopSlot[] {
   const rareCut = epicCut + cfg.odds.rare;
   const uncomCut = rareCut + cfg.odds.uncommon;
 
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const rRoll = Math.random() * 100;
     let targetRarity: Rarity = 'common';
 

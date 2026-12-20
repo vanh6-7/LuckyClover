@@ -3374,7 +3374,7 @@ export default function App() {
 
   // Contraband (Kho Ngoại Binh) Arms Dealer — 3 Tactical Boss-Counter Weapons & 4 High-Risk Smuggled Upgrades
   const handleBuyBlackMarketItem = useCallback(
-    (itemId: string) => {
+    (itemId: string, selectedTraitId?: TraitId) => {
       if (isSpinBusy) return;
       if (stats.contrabandTier < 1) {
         showToast('Cần kích hoạt mốc (2) Tộc Ngoại Binh trở lên mới có thể mua tại Chợ Đen.');
@@ -3403,9 +3403,10 @@ export default function App() {
       if (item.id === 'bm_overdrive' && contrabandWeapons.roundOverdriveActive) return;
       if (item.id === 'bm_boss_breaker' && contrabandWeapons.bossBreakerActive) return;
       if (item.id === 'bm_silver_bullets' && contrabandWeapons.silverBulletsActive) return;
-      if (item.id === 'bm_smuggled_map' && blackMarketBuffs.smuggledMapPurchases >= 5) return;
+      if (item.id === 'bm_smuggled_map' && blackMarketBuffs.smuggledMapPurchases >= 10) return;
       if (item.id === 'bm_iron_anchor' && blackMarketBuffs.anchorPurchases >= 3) return;
       if (item.id === 'bm_admiral_pact' && blackMarketBuffs.vaultPurchases >= 2) return;
+      if (item.id === 'bm_trait_emblem' && (!selectedTraitId || !TRAITS[selectedTraitId])) return;
 
       if (item.charmGrantId) {
         if (ownedCharms.some((c) => c.charmId === item.charmGrantId)) return;
@@ -3438,10 +3439,10 @@ export default function App() {
         case 'bm_smuggled_map':
           setBlackMarketBuffs((prev) => ({
             ...prev,
-            symbolMultBonus: Math.round((prev.symbolMultBonus + 0.8) * 100) / 100,
-            patternMultBonus: Math.round((prev.patternMultBonus + 0.9) * 100) / 100,
-            luckBonus: prev.luckBonus + 6,
-            taxPenalty: Math.round((prev.taxPenalty + 0.025) * 1000) / 1000,
+            symbolMultBonus: Math.round((prev.symbolMultBonus + 0.64) * 100) / 100,
+            patternMultBonus: Math.round((prev.patternMultBonus + 0.72) * 100) / 100,
+            luckBonus: Math.round((prev.luckBonus + 4.8) * 10) / 10,
+            taxPenalty: Math.round((prev.taxPenalty + 0.01) * 1000) / 1000,
             smuggledMapPurchases: prev.smuggledMapPurchases + 1,
           }));
           break;
@@ -3477,6 +3478,17 @@ export default function App() {
             vaultPurchases: prev.vaultPurchases + 1,
           }));
           break;
+        case 'bm_trait_emblem':
+          if (selectedTraitId) {
+            setBlackMarketBuffs((prev) => ({
+              ...prev,
+              traitBonusCounts: {
+                ...(prev.traitBonusCounts ?? {}),
+                [selectedTraitId]: (prev.traitBonusCounts?.[selectedTraitId] ?? 0) + 1,
+              },
+            }));
+          }
+          break;
       }
 
       recordCareerStats((s) => ({
@@ -3493,9 +3505,11 @@ export default function App() {
         item.charmGrantId ? 'legendary' : item.category === 'tactical' ? 'epic' : 'rare'
       );
       showToast(
-        item.category === 'tactical'
-          ? `Vũ Khí Ngoại Binh đã nạp: ${item.name}.`
-          : `Hàng Lậu Chợ Đen: Đã mua ${item.name}.`
+        item.id === 'bm_trait_emblem' && selectedTraitId
+          ? `Ấn Ký Vạn Tộc: +1 mốc ${TRAITS[selectedTraitId].name}.`
+          : item.category === 'tactical'
+            ? `Vũ Khí Ngoại Binh đã nạp: ${item.name}.`
+            : `Hàng Lậu Chợ Đen: Đã mua ${item.name}.`
       );
     },
     [
@@ -4773,6 +4787,7 @@ export default function App() {
           contrabandDiscount={stats.contrabandDiscount}
           buffs={blackMarketBuffs}
           weapons={contrabandWeapons}
+          activeTraits={stats.activeTraits}
           hasCannon={ownedCharms.some((c) => c.charmId === 'contraband_cannon')}
           discoveredCharmIds={achievementSave.stats.discoveredCharmIds}
           usedSlots={ownedCharms.length}

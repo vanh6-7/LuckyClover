@@ -754,7 +754,7 @@ export const LeftRail: React.FC<LeftRailProps> = React.memo(({
                     Bùa khác tên: {item.rawCount}/{TOTAL_UNIQUE_CHARMS_BY_TRAIT[item.trait.id]}
                     {item.deityBonus > 0 ? ` + ${item.deityBonus} Thần` : ''}
                     {!isUnique && item.count - item.rawCount - item.deityBonus > 0
-                      ? ` + ${item.count - item.rawCount - item.deityBonus} Lõi/Đế Vương`
+                      ? ` + ${item.count - item.rawCount - item.deityBonus} Lõi/Đế Vương/Chợ Đen`
                       : ''}
                   </div>
 

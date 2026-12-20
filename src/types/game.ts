@@ -497,6 +497,7 @@ export interface BlackMarketBuffs {
   smuggledMapPurchases: number;
   anchorPurchases: number;
   vaultPurchases: number;
+  traitBonusCounts?: Partial<Record<TraitId, number>>;
 }
 
 export interface ContrabandWeaponState {

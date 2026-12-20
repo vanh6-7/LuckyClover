@@ -1,8 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BLACK_MARKET_ITEMS, TRIBUTE_TIERS } from '../data/charms';
+import { TRAIT_LIST, TRAITS } from '../data/traits';
 import { formatMoney } from '../engine/slotEngine';
-import { BlackMarketBuffs, ContrabandWeaponState, DragonEvolution } from '../types/game';
-import { CharmPixelAvatar } from './PixelAvatars';
+import {
+  ActiveTraitState,
+  BlackMarketBuffs,
+  ContrabandWeaponState,
+  DragonEvolution,
+  TraitId,
+} from '../types/game';
+import { CharmPixelAvatar, TraitPixelAvatar } from './PixelAvatars';
 import { TributeChestIcon } from './SymbolIcons';
 import {
   Anchor,
@@ -369,12 +376,13 @@ interface BlackMarketModalProps {
   contrabandDiscount: number;
   buffs: BlackMarketBuffs;
   weapons: ContrabandWeaponState;
+  activeTraits?: ActiveTraitState[];
   hasCannon: boolean;
   usedSlots: number;
   maxSlots: number;
   discoveredCharmIds?: string[];
   disabled: boolean;
-  onBuyItem: (itemId: string) => void;
+  onBuyItem: (itemId: string, selectedTraitId?: TraitId) => void;
   onClose: () => void;
 }
 
@@ -384,6 +392,7 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   contrabandDiscount,
   buffs,
   weapons,
+  activeTraits = [],
   hasCannon,
   usedSlots,
   maxSlots,
@@ -392,6 +401,27 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
   onBuyItem,
   onClose,
 }) => {
+  const [showTraitPicker, setShowTraitPicker] = useState(false);
+  const [selectedTraitId, setSelectedTraitId] = useState<TraitId | null>(null);
+
+  const traitStateMap = React.useMemo(() => {
+    const m = new Map<TraitId, ActiveTraitState>();
+    for (const item of activeTraits) m.set(item.trait.id, item);
+    return m;
+  }, [activeTraits]);
+
+  const traitEmblemEntries = React.useMemo(() => {
+    const map = buffs.traitBonusCounts ?? {};
+    return (Object.entries(map) as [TraitId, number][]).filter(
+      ([tId, n]) => Boolean(n && n > 0 && TRAITS[tId])
+    );
+  }, [buffs.traitBonusCounts]);
+
+  const totalTraitEmblemPurchases = React.useMemo(
+    () => traitEmblemEntries.reduce((sum, [, n]) => sum + n, 0),
+    [traitEmblemEntries]
+  );
+
   const discoveredCharmSet = React.useMemo(
     () =>
       new Set(
@@ -417,11 +447,14 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       (item.id === 'bm_boss_breaker' && weapons.bossBreakerActive) ||
       (item.id === 'bm_silver_bullets' && weapons.silverBulletsActive);
 
+    const isTraitEmblem = item.id === 'bm_trait_emblem';
+
     let boughtCount = 0;
     if (item.id === 'bm_smuggled_map') boughtCount = buffs.smuggledMapPurchases;
     if (item.id === 'bm_iron_anchor') boughtCount = buffs.anchorPurchases;
     if (item.id === 'bm_admiral_pact') boughtCount = buffs.vaultPurchases;
     if (item.id === 'bm_gilded_cannon' && hasCannon) boughtCount = 1;
+    if (isTraitEmblem) boughtCount = totalTraitEmblemPurchases;
 
     const maxedOut =
       item.maxPurchases !== undefined && boughtCount >= item.maxPurchases;
@@ -446,6 +479,8 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
       <div
         key={item.id}
         className={`flex flex-col justify-between rounded-xl border p-3.5 transition-colors ${
+          isTraitEmblem ? 'md:col-span-2 ' : ''
+        }${
           isTacticalActive
             ? 'border-emerald-400/70 bg-gradient-to-b from-emerald-950/55 to-[#101A1C]'
             : item.category === 'tactical'
@@ -477,14 +512,21 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
                 <span className={tierLocked ? 'text-rose-400' : 'text-orange-300'}>
                   Yêu cầu Ngoại Binh ({item.requiredTier})
                 </span>
-                {item.maxPurchases !== undefined && (
+                {item.maxPurchases !== undefined ? (
                   <>
                     <span>·</span>
                     <span className="font-mono-num">
                       {boughtCount}/{item.maxPurchases} lần
                     </span>
                   </>
-                )}
+                ) : isTraitEmblem && boughtCount > 0 ? (
+                  <>
+                    <span>·</span>
+                    <span className="font-mono-num text-emerald-300">
+                      Đã mua {boughtCount} lần
+                    </span>
+                  </>
+                ) : null}
               </div>
             </div>
 
@@ -503,39 +545,135 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
           <p className="mt-2 text-xs leading-relaxed text-slate-300">
             {displayDesc}
           </p>
+
+          {isTraitEmblem && showTraitPicker && !tierLocked && (
+            <div className="mt-3 rounded-lg border border-amber-400/35 bg-[#0A0F18] p-2.5">
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-amber-200">
+                  Chọn 1 Tộc/Hệ để cộng +1 mốc vĩnh viễn:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTraitPicker(false);
+                    setSelectedTraitId(null);
+                  }}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  Hủy
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-52 overflow-y-auto vault-scroll pr-1">
+                {TRAIT_LIST.map((trait) => {
+                  const st = traitStateMap.get(trait.id);
+                  const cur = st?.count ?? 0;
+                  const next = cur + 1;
+                  const hitsNextBp = trait.breakpoints.some(
+                    (bp) => !bp.capstone && cur < bp.count && next >= bp.count
+                  );
+                  const isSelected = selectedTraitId === trait.id;
+                  return (
+                    <button
+                      key={trait.id}
+                      type="button"
+                      onClick={() => setSelectedTraitId(trait.id)}
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-amber-300 bg-amber-500/20 text-amber-100'
+                          : hitsNextBp
+                            ? 'border-emerald-400/45 bg-emerald-950/30 text-slate-200 hover:border-emerald-300'
+                            : 'border-white/10 bg-[#111927] text-slate-300 hover:border-white/30'
+                      }`}
+                    >
+                      <TraitPixelAvatar
+                        traitId={trait.id}
+                        active={cur > 0 || isSelected}
+                        accentHex={trait.accentHex}
+                        sizeClass="h-6 w-6"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[11px] font-bold leading-tight">
+                          {trait.name}
+                        </div>
+                        <div className="font-mono-num text-[10px] leading-tight text-slate-400">
+                          {cur} →{' '}
+                          <span className={hitsNextBp ? 'font-bold text-emerald-300' : 'text-amber-300'}>
+                            {next}
+                          </span>
+                          {hitsNextBp ? ' ▲' : ''}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onBuyItem(item.id)}
-          disabled={!canBuy}
-          className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all whitespace-nowrap ${
-            canBuy
-              ? item.category === 'tactical'
-                ? 'bg-cyan-500 text-[#05121B] hover:bg-cyan-400 active:scale-[0.98] cursor-pointer'
-                : 'bg-[#EA580C] text-white hover:bg-[#F97316] active:scale-[0.98] cursor-pointer'
-              : 'bg-[#1A212B] text-slate-500 cursor-not-allowed'
-          }`}
-        >
-          {tierLocked ? (
-            <>
-              <Lock className="h-3.5 w-3.5" />
-              <span>Cần kích Ngoại Binh ({item.requiredTier})</span>
-            </>
-          ) : isTacticalActive ? (
-            <span>Đang kích hoạt</span>
-          ) : maxedOut ? (
-            <span>Đã đạt giới hạn mua</span>
-          ) : needsOpenSlot ? (
-            <span>Kệ Bùa đã đầy ({usedSlots}/{maxSlots})</span>
-          ) : blackCoins < effectiveCost ? (
-            <span>Thiếu {effectiveCost - blackCoins} Huy Hiệu Đen</span>
-          ) : item.category === 'tactical' ? (
-            <span>Nạp Vũ Khí · {effectiveCost} HHĐ</span>
-          ) : (
-            <span>Mua Hàng Lậu · {effectiveCost} HHĐ</span>
-          )}
-        </button>
+        {isTraitEmblem && showTraitPicker && !tierLocked ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (!selectedTraitId || !canBuy) return;
+              onBuyItem(item.id, selectedTraitId);
+              setShowTraitPicker(false);
+              setSelectedTraitId(null);
+            }}
+            disabled={!canBuy || !selectedTraitId}
+            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all whitespace-nowrap ${
+              canBuy && selectedTraitId
+                ? 'bg-amber-400 text-[#120E05] hover:bg-amber-300 active:scale-[0.98] cursor-pointer'
+                : 'bg-[#1A212B] text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            <span>
+              {selectedTraitId
+                ? `Xác nhận +1 mốc ${TRAITS[selectedTraitId].name} · ${effectiveCost} HHĐ`
+                : 'Chọn 1 Tộc/Hệ ở trên'}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              if (isTraitEmblem) {
+                if (canBuy) setShowTraitPicker(true);
+                return;
+              }
+              onBuyItem(item.id);
+            }}
+            disabled={!canBuy}
+            className={`mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all whitespace-nowrap ${
+              canBuy
+                ? item.category === 'tactical'
+                  ? 'bg-cyan-500 text-[#05121B] hover:bg-cyan-400 active:scale-[0.98] cursor-pointer'
+                  : 'bg-[#EA580C] text-white hover:bg-[#F97316] active:scale-[0.98] cursor-pointer'
+                : 'bg-[#1A212B] text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            {tierLocked ? (
+              <>
+                <Lock className="h-3.5 w-3.5" />
+                <span>Cần kích Ngoại Binh ({item.requiredTier})</span>
+              </>
+            ) : isTacticalActive ? (
+              <span>Đang kích hoạt</span>
+            ) : maxedOut ? (
+              <span>Đã đạt giới hạn mua</span>
+            ) : needsOpenSlot ? (
+              <span>Kệ Bùa đã đầy ({usedSlots}/{maxSlots})</span>
+            ) : blackCoins < effectiveCost ? (
+              <span>Thiếu {effectiveCost - blackCoins} Huy Hiệu Đen</span>
+            ) : item.category === 'tactical' ? (
+              <span>Nạp Vũ Khí · {effectiveCost} HHĐ</span>
+            ) : isTraitEmblem ? (
+              <span>Chọn Tộc/Hệ &amp; Mua · {effectiveCost} HHĐ</span>
+            ) : (
+              <span>Mua Hàng Lậu · {effectiveCost} HHĐ</span>
+            )}
+          </button>
+        )}
       </div>
     );
   };
@@ -587,9 +725,9 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-num text-[11px] text-slate-300">
-            <span className="text-amber-300">+{buffs.symbolMultBonus.toFixed(1)}× Ký hiệu</span>
+            <span className="text-amber-300">+{buffs.symbolMultBonus.toFixed(2)}× Ký hiệu</span>
             <span>·</span>
-            <span className="text-cyan-300">+{buffs.patternMultBonus.toFixed(1)}× Mẫu hình</span>
+            <span className="text-cyan-300">+{buffs.patternMultBonus.toFixed(2)}× Mẫu hình</span>
             <span>·</span>
             <span className="text-emerald-300">+{buffs.luckBonus} May Mắn</span>
             {buffs.extraSpins > 0 && (
@@ -624,6 +762,12 @@ export const BlackMarketModal: React.FC<BlackMarketModalProps> = ({
                 <span className="text-rose-400">+{buffs.sixRiskPenalty.toFixed(1)}% Số 6</span>
               </>
             )}
+            {traitEmblemEntries.map(([tId, n]) => (
+              <React.Fragment key={tId}>
+                <span>·</span>
+                <span className="text-amber-200">+{n} {TRAITS[tId].name}</span>
+              </React.Fragment>
+            ))}
           </div>
         </div>
 

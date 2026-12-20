@@ -738,10 +738,10 @@ export function getAugmentTierForDeadline(deadlineCleared: number): AugmentTier 
  */
 const DEBT_TABLE: number[] = [
   80,            // D1
-  170,            // D2
-  320,            // D3  (Boss 1)
-  560,           // D4  (Boss 2)
-  1200,           // D5  (Boss 3)
+  300,            // D2
+  700,            // D3  (Boss 1)
+  1200,           // D4  (Boss 2)
+  1900,           // D5  (Boss 3)
   3600,           // D6  (Boss 4)
   7000,           // D7  (Boss 5)
   12500,          // D8  (Boss 6)

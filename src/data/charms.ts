@@ -127,8 +127,8 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
     cost: 65,
     requiredTier: 2,
     category: 'smuggled',
-    maxPurchases: 5,
-    description: 'Hàng lậu vĩnh viễn: +0.8× Ký hiệu, +0.9× Mẫu hình và +6 May Mắn. Đổi lại chịu thêm +2.5% thuế lượt quay (tối đa 5 lần).',
+    maxPurchases: 10,
+    description: 'Hàng lậu vĩnh viễn: +0.64× Ký hiệu, +0.72× Mẫu hình và +4.8 May Mắn. Đổi lại chịu thêm +1% thuế lượt quay (tối đa 10 lần).',
   },
   {
     id: 'bm_iron_anchor',
@@ -152,11 +152,19 @@ export const BLACK_MARKET_ITEMS: BlackMarketItemDef[] = [
   {
     id: 'bm_admiral_pact',
     name: 'Khế Ước Đô Đốc Hải Tặc',
-    cost: 320,
+    cost: 500,
     requiredTier: 6,
     category: 'smuggled',
     maxPurchases: 2,
     description: 'Trang bị cấm: +1 Ô Bùa vĩnh viễn và +18% tổng thưởng cuối. Đổi lại tăng +3.0% tỉ lệ Số 6 từ Kỳ hạn 10 (tối đa 2 lần).',
+  },
+  {
+    id: 'bm_trait_emblem',
+    name: 'Ấn Ký Vạn Tộc',
+    cost: 1000,
+    requiredTier: 6,
+    category: 'smuggled',
+    description: 'Hàng lậu vĩnh viễn: Chọn 1 Tộc/Hệ bất kỳ và cộng thêm +1 mốc cho Tộc/Hệ đó.',
   },
 ];
 
@@ -317,7 +325,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['tribute', 'orchard'],
-    description: '+0.35× Hệ số Ký hiệu, +0.25× Mẫu hình và cộng thêm +3 Điểm Phúc Lộc mỗi lượt quay.',
+    description: '+0.35× Hệ số Ký hiệu, +0.25× Mẫu hình, +3 May Mắn và cộng thêm +3 Điểm Phúc Lộc mỗi lượt quay.',
     iconKey: 'bowl',
   },
   {
@@ -326,7 +334,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'common',
     cost: 4,
     traits: ['contraband', 'gilded'],
-    description: '+0.6× Ký hiệu, +1 Huy Hiệu Đen mỗi lượt quay trúng và +3 Huy Hiệu Đen cuối Hiệp.',
+    description: '+0.6× Ký hiệu, +2 May Mắn, +1 Huy Hiệu Đen mỗi lượt quay trúng và +3 Huy Hiệu Đen cuối Hiệp.',
     iconKey: 'smuggler',
   },
   {
@@ -539,7 +547,7 @@ export const CHARMS: CharmDef[] = [
     rarity: 'uncommon',
     cost: 5,
     traits: ['contraband', 'clockwork'],
-    description: '+1 lượt quay mỗi Hiệp, +1 Huy Hiệu Đen mỗi lượt trúng và +4 Huy Hiệu Đen cuối Hiệp.',
+    description: '+2 lượt quay mỗi Hiệp, +0.3× Ký hiệu, +5 May Mắn, +1 Huy Hiệu Đen mỗi lượt trúng và +2 Huy Hiệu Đen cuối Hiệp.',
     iconKey: 'map',
   },
   {
