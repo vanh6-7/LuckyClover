@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "version": "build-15-7ab726f",
+  "commit": "7ab726fb93bd",
+  "builtAt": "2026-12-21T23:53:51.225Z",
+  "repo": "vanh6-7/LuckyClover",
+  "branch": "patch",
+  "totalBytes": 34299835,
+  "files": [
+    {
+      "path": "apple-touch-icon.png",
+      "sha256": "311297974a6d7fd3c0a461564e8ea1023debfe06d6f282024c6a02d2e9f969a7",
+      "size": 810
+    },
+    {
+      "path": "assets/aistudio/2026-12-16_05-28-29_384d445a.mp4",
+      "sha256": "384d445af8767084a300ad4abb7fbdbce5c740fc0bd973682cc83922dd5fc127",
+      "size": 12841102
+    },
+    {
+      "path": "assets/aistudio/Casino_jackpot_win_Sound_Effect_-_Soundboard_Link__ca1253a2.mp3",
+      "sha256": "ca1253a2ef32ef20b40da911b4a2b9d756b0490b6b921f71fde4c4c97c9013ee",
+      "size": 187706
+    },
+    {
+      "path": "assets/aistudio/Neon_Pixel_Arcade_2a6bc507.mp3",
+      "sha256": "2a6bc507753bf7a690c1b1e5c6314be66b05d76d37e7bbf20bad5396b58a8262",
+      "size": 6074921
+    },
+    {
+      "path": "assets/index-C8QPETyz.css",
+      "sha256": "81c1555c1410fad6b336610b0e44d67f821834ec7cb4e60ed0f4f3b492bb33b0",
+      "size": 267048
+    },
+    {
+      "path": "assets/index-DUSAXjwh.js",
+      "sha256": "3886799a6389707556515b001fc21a211cb735d3481d5c6d049b057aeb635e06",
+      "size": 1288745
+    },
+    {
+      "path": "assets/pixel_cat_baby_1797589243872-D6L7wRQp.jpg",
+      "sha256": "0f86d10c90570c64ee18f1328101fcef15238add02fdb54b3f56598fa60fe106",
+      "size": 475825
+    },
+    {
+      "path": "assets/pixel_cat_evo_1797589246678-CxMj3OC9.jpg",
+      "sha256": "7642c3d8ea5351dc4c67802f187a2864b2fbd8c8f7c13d50f98e6284ed08a98b",
+      "size": 896421
+    },
+    {
+      "path": "assets/pixel_deer_baby_1797589244072-CCYCEfCi.jpg",
+      "sha256": "f883e84701a5f63f051f04a704ea200226715b63eebed40f8a8ed465323163cd",
+      "size": 491622
+    },
+    {
+      "path": "assets/pixel_deer_evo_1797589244127-sGISKYmh.jpg",
+      "sha256": "3cc354f79225f79e499e0fcab3d7974af920ab1b948b4dfc05cb121a3af1fa74",
+      "size": 743119
+    },
+    {
+      "path": "assets/pixel_dragon_baby_1797588534620-BMjSEdd9.jpg",
+      "sha256": "db725e6c040e3f3096ddb6735b2a857ebd598269f3f3ff8134da11b1815d7ef6",
+      "size": 524793
+    },
+    {
+      "path": "assets/pixel_dragon_fire_1797588539030-CiMONkjH.jpg",
+      "sha256": "ac759862a08d84965ccd350f5018322b027ab0bc2cad8b04cc5700cb3947efb7",
+      "size": 780607
+    },
+    {
+      "path": "assets/pixel_dragon_ice_1797588537724-DpQeC6EM.jpg",
+      "sha256": "377f095154692d0d7c43d8ea3db9179215a7b18d4f2410e11cc338f3c2951e9d",
+      "size": 798077
+    },
+    {
+      "path": "assets/pixel_dragon_water_1797588536077-CxTIqcvq.jpg",
+      "sha256": "4d10cd8742f6f3dda6b6129012c9971b6527331b008e5ddd4ea241fb68871f86",
+      "size": 828676
+    },
+    {
+      "path": "assets/title_vault_backdrop_1797299004104-JG9UpU1v.jpg",
+      "sha256": "d0068390ad891a632bc75bef937ee38ad679ccdb3197cfa21c7646de207efd40",
+      "size": 779349
+    },
+    {
+      "path": "icon.svg",
+      "sha256": "11eaa6fa7dcf15cd401e9e1f9dc9f07dabb6c6dd5b74089d96be3eba43b87e10",
+      "size": 1902
+    },
+    {
+      "path": "index.html",
+      "sha256": "037250a688a912d7eda4dec80ca917638714fd4dac0e2452f504860b0b689603",
+      "size": 5692
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha256": "d367702189c9be77bbd166b7a5993fd75f456af4f729593ed4c1b187ae3418e6",
+      "size": 624
+    },
+    {
+      "path": "pwa-192x192.png",
+      "sha256": "ce1c7d3a7b33c966b7ca1401610a897749b56e3fcb265e005099318b4d792ab9",
+      "size": 896
+    },
+    {
+      "path": "pwa-512x512.png",
+      "sha256": "0bdcf99520f5f647eefd9cb5fdf52ef80a73a8270181681092cb3b8519dfda2b",
+      "size": 4276
+    },
+    {
+      "path": "pwa-maskable-512x512.png",
+      "sha256": "3893ad082177bba29ed3017bdf73a14f57c57b7a8eaa9d543ce0acec0737164e",
+      "size": 3946
+    },
+    {
+      "path": "src/assets/images/boss_sovereign_emblem_1797299005864.jpg",
+      "sha256": "ecaa7c52158cb88cf7a10204bfacb2c34016917acfeb532291a2b04be68bf07d",
+      "size": 985189
+    },
+    {
+      "path": "src/assets/images/pixel_cat_baby_1797589243872.jpg",
+      "sha256": "0f86d10c90570c64ee18f1328101fcef15238add02fdb54b3f56598fa60fe106",
+      "size": 475825
+    },
+    {
+      "path": "src/assets/images/pixel_cat_evo_1797589246678.jpg",
+      "sha256": "7642c3d8ea5351dc4c67802f187a2864b2fbd8c8f7c13d50f98e6284ed08a98b",
+      "size": 896421
+    },
+    {
+      "path": "src/assets/images/pixel_deer_baby_1797589244072.jpg",
+      "sha256": "f883e84701a5f63f051f04a704ea200226715b63eebed40f8a8ed465323163cd",
+      "size": 491622
+    },
+    {
+      "path": "src/assets/images/pixel_deer_evo_1797589244127.jpg",
+      "sha256": "3cc354f79225f79e499e0fcab3d7974af920ab1b948b4dfc05cb121a3af1fa74",
+      "size": 743119
+    },
+    {
+      "path": "src/assets/images/pixel_dragon_baby_1797588534620.jpg",
+      "sha256": "db725e6c040e3f3096ddb6735b2a857ebd598269f3f3ff8134da11b1815d7ef6",
+      "size": 524793
+    },
+    {
+      "path": "src/assets/images/pixel_dragon_fire_1797588539030.jpg",
+      "sha256": "ac759862a08d84965ccd350f5018322b027ab0bc2cad8b04cc5700cb3947efb7",
+      "size": 780607
+    },
+    {
+      "path": "src/assets/images/pixel_dragon_ice_1797588537724.jpg",
+      "sha256": "377f095154692d0d7c43d8ea3db9179215a7b18d4f2410e11cc338f3c2951e9d",
+      "size": 798077
+    },
+    {
+      "path": "src/assets/images/pixel_dragon_water_1797588536077.jpg",
+      "sha256": "4d10cd8742f6f3dda6b6129012c9971b6527331b008e5ddd4ea241fb68871f86",
+      "size": 828676
+    },
+    {
+      "path": "src/assets/images/title_vault_backdrop_1797299004104.jpg",
+      "sha256": "d0068390ad891a632bc75bef937ee38ad679ccdb3197cfa21c7646de207efd40",
+      "size": 779349
+    }
+  ]
+}
