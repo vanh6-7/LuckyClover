@@ -393,6 +393,10 @@ export type SpinFxStage =
   | 'pre_glow'
   | 'morphed'
   | 'scoring'
+  | 'six_appear'
+  | 'six_reverse'
+  | 'six_coin'
+  | 'six_damage'
   | 'settled';
 
 export type BeastSkillKind =

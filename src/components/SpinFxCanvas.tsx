@@ -9,7 +9,13 @@ export type FxBurstIntensity =
   | 'reversed666'
   | 'deity';
 
-export type DeityParticleStyle = DeityDef['animationStyle'] | 'doomsday_neutral';
+export type DeityParticleStyle =
+  | DeityDef['animationStyle']
+  | 'doomsday_neutral'
+  | 'dragon_fire'
+  | 'dragon_ice'
+  | 'dragon_water'
+  | 'dragon_tidal';
 
 export interface FxBurstLayer {
   cells: PatternCoord[];
@@ -61,7 +67,10 @@ type ParticleKind =
   | 'slash'
   | 'bolt'
   | 'gear'
-  | 'cannon';
+  | 'cannon'
+  | 'pixel_ember'
+  | 'pixel_frost'
+  | 'pixel_drop';
 
 interface Particle {
   x: number;
@@ -105,6 +114,9 @@ const DICE_COLORS = ['#818CF8', '#6366F1', '#F43F5E', '#C7D2FE'];
 const FLAME_COLORS = ['#EF4444', '#FB923C', '#F43F5E', '#FDE047'];
 const ALCHEMY_COLORS = ['#A855F7', '#E879F9', '#34D399', '#F5D0FE'];
 const HARMONY_COLORS = ['#2DD4BF', '#F472B6', '#FEF08A', '#67E8F9'];
+const DRAGON_FIRE_COLORS = ['#FEF08A', '#F97316', '#EF4444', '#FB7185'];
+const DRAGON_ICE_COLORS = ['#FFFFFF', '#E0F2FE', '#67E8F9', '#38BDF8'];
+const DRAGON_WATER_COLORS = ['#F0F9FF', '#BAE6FD', '#38BDF8', '#0EA5E9'];
 
 function drawPixelCoin(
   ctx: CanvasRenderingContext2D,
@@ -489,6 +501,66 @@ function drawBoltParticle(
   ctx.restore();
 }
 
+function drawPixelEmberParticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+) {
+  const s = Math.max(2, Math.round(size * 0.42));
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.fillStyle = '#450A0A';
+  ctx.fillRect(px - s - 1, py - s - 1, s * 2 + 2, s * 2 + 2);
+  ctx.fillStyle = color;
+  ctx.fillRect(px - s, py - s, s * 2, s * 2);
+  ctx.fillStyle = '#FEF9C3';
+  ctx.fillRect(px - Math.floor(s / 2), py - Math.floor(s / 2), Math.max(2, s), Math.max(2, s));
+}
+
+function drawPixelFrostParticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+) {
+  const u = Math.max(2, Math.round(size * 0.28));
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  ctx.fillStyle = '#082F49';
+  ctx.fillRect(cx - u * 2 - 1, cy - Math.floor(u / 2) - 1, u * 4 + 2, u + 2);
+  ctx.fillRect(cx - Math.floor(u / 2) - 1, cy - u * 2 - 1, u + 2, u * 4 + 2);
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - u * 2, cy - Math.floor(u / 2), u * 4, u);
+  ctx.fillRect(cx - Math.floor(u / 2), cy - u * 2, u, u * 4);
+  ctx.fillRect(cx - u, cy - u, u, u);
+  ctx.fillRect(cx, cy, u, u);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(cx - Math.floor(u / 2), cy - Math.floor(u / 2), u, u);
+}
+
+function drawPixelDropParticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+) {
+  const u = Math.max(2, Math.round(size * 0.28));
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  ctx.fillStyle = '#0C4A6E';
+  ctx.fillRect(cx - u - 1, cy - u * 2 - 1, u * 2 + 2, u * 4 + 2);
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - Math.floor(u / 2), cy - u * 2, u, u);
+  ctx.fillRect(cx - u, cy - u, u * 2, u * 2);
+  ctx.fillRect(cx - u, cy + u, u * 2, u);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(cx - u + 1, cy - u + 1, Math.max(1, u - 1), Math.max(1, u - 1));
+}
+
 function pickDeityParticleVisual(
   style: DeityParticleStyle,
   index: number,
@@ -641,6 +713,31 @@ function pickDeityParticleVisual(
         upBoost: 105,
         swayAmp: 18,
       };
+    case 'dragon_fire':
+      return {
+        kind: index % 4 === 3 ? 'star' : 'pixel_ember',
+        color: DRAGON_FIRE_COLORS[index % DRAGON_FIRE_COLORS.length],
+        gravity: -85,
+        upBoost: 130,
+        swayAmp: 20,
+      };
+    case 'dragon_ice':
+      return {
+        kind: index % 3 === 2 ? 'star' : 'pixel_frost',
+        color: DRAGON_ICE_COLORS[index % DRAGON_ICE_COLORS.length],
+        gravity: 115,
+        upBoost: 85,
+        swayAmp: 14,
+      };
+    case 'dragon_water':
+    case 'dragon_tidal':
+      return {
+        kind: index % 4 === 3 ? 'star' : 'pixel_drop',
+        color: DRAGON_WATER_COLORS[index % DRAGON_WATER_COLORS.length],
+        gravity: style === 'dragon_tidal' ? 240 : 280,
+        upBoost: style === 'dragon_tidal' ? 120 : 105,
+        swayAmp: 16,
+      };
   }
 }
 
@@ -772,6 +869,15 @@ export const SpinFxCanvas: React.FC<SpinFxCanvasProps> = React.memo(({ burst }) 
             break;
           case 'bolt':
             drawBoltParticle(ctx, p.x, p.y, p.size, p.color);
+            break;
+          case 'pixel_ember':
+            drawPixelEmberParticle(ctx, p.x, p.y, p.size, p.color);
+            break;
+          case 'pixel_frost':
+            drawPixelFrostParticle(ctx, p.x, p.y, p.size, p.color);
+            break;
+          case 'pixel_drop':
+            drawPixelDropParticle(ctx, p.x, p.y, p.size, p.color);
             break;
           default: {
             const s = Math.max(2, Math.round(p.size));

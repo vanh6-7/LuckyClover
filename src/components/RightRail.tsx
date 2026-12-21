@@ -447,7 +447,7 @@ export const RightRail: React.FC<RightRailProps> = React.memo(({
                           )}
                           {owned.charmId === 'beast_dragon' && beastState.dragonForm === 'fire' && (
                             <span>
-                              Khi ăn Số 6 sẽ đốt 3 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 1 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và cộng +25% giá trị mẫu hình cho mỗi ô Số 7 Đỏ.
+                              Khi ăn Số 6 sẽ đốt 2 Máu của bạn và biến ô đó thành Số 7 Đỏ; khi ăn Số 7 sẽ thiêu cháy 1 ô giá trị thấp nhất thành Số 7 Đỏ. Số 7 Đỏ vẫn ghép mẫu hình cùng Số 7 thường và cộng +32% giá trị mẫu hình cho mỗi ô Số 7 Đỏ.
                             </span>
                           )}
                         </div>

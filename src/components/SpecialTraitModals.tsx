@@ -867,7 +867,7 @@ export const DragonEvolutionModal: React.FC<DragonEvolutionModalProps> = ({ onSe
       badgeText: 'HỎA HỆ · SỐ 7 ĐỎ',
       icon: <Flame className="h-4 w-4 text-orange-300" />,
       bullets: [
-        'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 3 Máu người chơi.',
+        'Ăn Số 6: biến ô Số 6 thành Số 7 Rực Lửa (đỏ) ngay trước khi tính tiền và đốt 2 Máu người chơi.',
         'Ăn Số 7: thiêu cháy 1 ô có giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
         'Số 7 Đỏ vẫn ghép mẫu hình chung với Số 7 thường, đồng thời cộng thêm +32% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt!',
       ],

@@ -581,7 +581,12 @@ export default function App() {
   );
 
   const spendHpDirect = useCallback(
-    (rawAmount: number, label?: string, forceTrackBloodfury = false): number => {
+    (
+      rawAmount: number,
+      label?: string,
+      forceTrackBloodfury = false,
+      deferVisuals = false
+    ): number => {
       const cost = Math.max(0, Math.round(rawAmount));
       if (cost <= 0) return 0;
       const prev = hpRef.current;
@@ -604,7 +609,7 @@ export default function App() {
           bloodfuryHpLost: p.bloodfuryHpLost + actual,
         }));
       }
-      if (actual > 0) {
+      if (actual > 0 && !deferVisuals) {
         audioEngine.playBloodPact();
         if (label) {
           hpDamageSeqRef.current += 1;
@@ -631,6 +636,29 @@ export default function App() {
     },
     [recordCareerStats]
   );
+
+  const playDeferredHpBurnFx = useCallback((actualLoss: number, label: string) => {
+    if (actualLoss <= 0) return;
+    audioEngine.playBloodPact();
+    hpDamageSeqRef.current += 1;
+    const seq = hpDamageSeqRef.current;
+    setHpDamageFx({
+      seq,
+      amount: actualLoss,
+      shieldAbsorbed: 0,
+      source: 'blood_pact',
+      label,
+      remainingHp: hpRef.current,
+      isLethal: false,
+    });
+    if (hpDamageTimerRef.current !== null) {
+      window.clearTimeout(hpDamageTimerRef.current);
+    }
+    hpDamageTimerRef.current = window.setTimeout(() => {
+      setHpDamageFx((cur) => (cur?.seq === seq ? null : cur));
+      hpDamageTimerRef.current = null;
+    }, 1050);
+  }, []);
 
   const triggerHpDamage = useCallback(
     (
@@ -1621,11 +1649,18 @@ export default function App() {
       if ((result.hpHealed ?? 0) > 0) {
         healHp(result.hpHealed ?? 0);
       }
-      // Viêm Ngục Long burns 3 HP per Số 6 eaten (non-lethal direct HP burn, never self-suicides at 1 HP)
+      // Viêm Ngục Long burns 2 HP per Số 6 eaten (non-lethal direct HP burn, visuals deferred to fire_scorch resolve!)
+      let deferredFireBurnLoss = 0;
+      const deferredFireBurnLabel =
+        (beastEv?.fireHpBurned ?? 0) > 0
+          ? `Viêm Ngục Long đốt -${beastEv!.fireHpBurned} Máu (ăn Số 6 → Số 7 Đỏ)`
+          : '';
       if ((beastEv?.fireHpBurned ?? 0) > 0) {
-        spendHpDirect(
+        deferredFireBurnLoss = spendHpDirect(
           beastEv!.fireHpBurned,
-          `Viêm Ngục Long đốt -${beastEv!.fireHpBurned} Máu (ăn Số 6 → Số 7 Đỏ)`
+          deferredFireBurnLabel,
+          false,
+          true
         );
       }
 
@@ -2016,99 +2051,140 @@ export default function App() {
       const startScoringPhase = () => {
         setActivePreEffectIndex(-1);
         if (result.triggered666) {
-          setSpinFxStage('settled');
+          // Clear any lingering earlier HP banner (e.g. Fire Dragon self-burn) before 6-6-6 starts
+          if (hpDamageTimerRef.current !== null) {
+            window.clearTimeout(hpDamageTimerRef.current);
+            hpDamageTimerRef.current = null;
+          }
+          setHpDamageFx(null);
+
+          const beatMs = isTurboMode ? 130 : fastMode ? 420 : 820;
+          const damageHoldMs = isTurboMode ? 180 : fastMode ? 560 : 1080;
+          const hasCoinBeat = (sixSixSixCoinDelta ?? 0) !== 0;
+          const hasDamageBeat = effective666Dmg > 0;
+
+          // Build strict sequential 6-6-6 timeline:
+          //   six_appear -> (six_reverse) -> (six_coin) -> (six_damage) -> settled
+          type SixStageStep = { stage: SpinFxStage; durationMs: number };
+          const sixSteps: SixStageStep[] = [{ stage: 'six_appear', durationMs: beatMs }];
           if (result.reversed666) {
-            let reversedDmgOverride: string | null = null;
-            if (effective666Dmg > 0) {
-              const dmgRes = triggerHpDamage(
-                effective666Dmg,
-                '666',
-                `Đảo ngược 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
-              );
-              if (dmgRes.isLethal) {
+            sixSteps.push({ stage: 'six_reverse', durationMs: beatMs });
+          }
+          if (hasCoinBeat) {
+            sixSteps.push({ stage: 'six_coin', durationMs: beatMs });
+          }
+          if (hasDamageBeat) {
+            sixSteps.push({ stage: 'six_damage', durationMs: damageHoldMs });
+          }
+
+          let cursorMs = 0;
+          let lastSixDmgRes: {
+            nextHp: number;
+            nextShield: number;
+            actualHpLoss: number;
+            shieldAbsorbed: number;
+            isLethal: boolean;
+          } | null = null;
+
+          sixSteps.forEach((step) => {
+            const runAt = cursorMs;
+            cursorMs += step.durationMs;
+
+            const execStep = () => {
+              setSpinFxStage(step.stage);
+
+              if (step.stage === 'six_appear') {
+                setShakeMachine(true);
+                scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 320);
                 audioEngine.playSixSixSix();
-                setRoundInProgress(false);
-                setSpinsLeft(0);
-                setGameOverDetails({
-                  reason: 'six_six_six',
-                  hpLoss: dmgRes.actualHpLoss,
-                });
-                showToast(
-                  `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Máu — Sinh lực chạm 0/${maxHp}!`
-                );
-                scheduleTimer(() => {
-                  audioEngine.playGameOver();
-                  updateBestRun({
-                    highestDeadline: deadline,
-                    highestBossDefeated: bossesDefeatedRef.current,
-                  });
-                  recordCareerStats((s) => ({
-                    ...s,
-                    totalGameOvers: s.totalGameOvers + 1,
-                    diedTo666: true,
-                    diedAtDeadline52:
-                      s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
-                  }));
-                  setIsResolvingFatalDamage(false);
-                  setPhase('GAME_OVER');
-                }, isTurboMode ? 260 : fastMode ? 550 : 900);
                 return;
               }
-              reversedDmgOverride =
-                dmgRes.actualHpLoss === 0 && dmgRes.shieldAbsorbed > 0
-                  ? `Khiên chặn trọn ${dmgRes.shieldAbsorbed} ST (giảm 50%, còn ${dmgRes.nextShield} Khiên)`
-                  : dmgRes.shieldAbsorbed > 0
-                    ? `Khiên chặn ${dmgRes.shieldAbsorbed}, mất ${dmgRes.actualHpLoss} Máu (giảm 50%, còn ${dmgRes.nextHp}/${maxHp} HP)`
-                    : `Mất ${dmgRes.actualHpLoss} Máu (giảm 50%, còn ${dmgRes.nextHp}/${maxHp} HP)`;
+
+              if (step.stage === 'six_reverse') {
+                setShakeMachine(true);
+                scheduleTimer(() => setShakeMachine(false), isTurboMode ? 110 : 280);
+                audioEngine.playSixReversed();
+                return;
+              }
+
+              if (step.stage === 'six_coin') {
+                if ((sixSixSixCoinDelta ?? 0) > 0) {
+                  audioEngine.playCoinGain();
+                } else {
+                  audioEngine.playDrySpin();
+                }
+                return;
+              }
+
+              if (step.stage === 'six_damage') {
+                const dmgRes = triggerHpDamage(
+                  effective666Dmg,
+                  '666',
+                  result.reversed666
+                    ? `Đảo ngược 6-6-6 (giảm 50%: -${effective666Dmg} sát thương)`
+                    : `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
+                );
+                lastSixDmgRes = dmgRes;
+                if (dmgRes.isLethal) {
+                  setRoundInProgress(false);
+                  setSpinsLeft(0);
+                  setGameOverDetails({
+                    reason: 'six_six_six',
+                    hpLoss: dmgRes.actualHpLoss,
+                  });
+                  showToast(
+                    result.reversed666
+                      ? `6-6-6 CHÍ MẠNG! Dù đã giảm 50% sát thương vẫn mất ${dmgRes.actualHpLoss} Máu — Sinh lực chạm 0/${maxHp}!`
+                      : `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Máu — Sinh lực chạm 0/${maxHp}!`
+                  );
+                }
+              }
+            };
+
+            if (runAt === 0) {
+              execStep();
+            } else {
+              scheduleTimer(execStep, runAt);
             }
-            setShakeMachine(true);
-            scheduleTimer(() => setShakeMachine(false), 380);
-            audioEngine.playSixReversed();
-            if (sixSixSixToast) {
-              const displayToast = reversedDmgOverride
-                ? sixSixSixToast.replace(
-                    `Chịu ${effective666Dmg} sát thương (giảm 50%)`,
-                    reversedDmgOverride
-                  )
-                : sixSixSixToast;
-              showToast(
-                `${displayToast}${interest > 0 ? ` · Lãi hiệp +${formatMoney(interest)} Φ` : ''}`
-              );
-            }
-            finalizeRoundEnd(false);
-          } else {
-            const dmgRes = triggerHpDamage(
-              effective666Dmg,
-              '666',
-              `Lời nguyền 6-6-6 (-${effective666Dmg} sát thương)`
-            );
-            audioEngine.playSixSixSix();
-            if (dmgRes.isLethal) {
-              setRoundInProgress(false);
-              setSpinsLeft(0);
-              setGameOverDetails({
-                reason: 'six_six_six',
-                hpLoss: dmgRes.actualHpLoss,
+          });
+
+          // Final settled beat after ALL 6-6-6 beats finish displaying cleanly
+          scheduleTimer(() => {
+            if (willBeFatal666) {
+              audioEngine.playGameOver();
+              updateBestRun({
+                highestDeadline: deadline,
+                highestBossDefeated: bossesDefeatedRef.current,
               });
-              showToast(
-                `6-6-6 CHÍ MẠNG! Mất ${dmgRes.actualHpLoss} Máu — Sinh lực chạm 0/${maxHp}!`
-              );
-              scheduleTimer(() => {
-                audioEngine.playGameOver();
-                updateBestRun({
-                  highestDeadline: deadline,
-                  highestBossDefeated: bossesDefeatedRef.current,
-                });
-                recordCareerStats((s) => ({
-                  ...s,
-                  totalGameOvers: s.totalGameOvers + 1,
-                  diedTo666: true,
-                  diedAtDeadline52:
-                    s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
-                }));
-                setIsResolvingFatalDamage(false);
-                setPhase('GAME_OVER');
-              }, isTurboMode ? 260 : fastMode ? 550 : 900);
+              recordCareerStats((s) => ({
+                ...s,
+                totalGameOvers: s.totalGameOvers + 1,
+                diedTo666: true,
+                diedAtDeadline52:
+                  s.diedAtDeadline52 || deadline === FINAL_CAMPAIGN_DEADLINE,
+              }));
+              setIsResolvingFatalDamage(false);
+              setSpinFxStage('settled');
+              setPhase('GAME_OVER');
+              finalizeRoundEnd(true);
+              return;
+            }
+
+            setSpinFxStage('settled');
+            const dmgText = !lastSixDmgRes
+              ? 'Miễn sát thương Máu'
+              : lastSixDmgRes.actualHpLoss === 0 && lastSixDmgRes.shieldAbsorbed > 0
+                ? `Khiên chặn trọn ${lastSixDmgRes.shieldAbsorbed} sát thương (còn ${lastSixDmgRes.nextShield} Khiên)`
+                : lastSixDmgRes.shieldAbsorbed > 0
+                  ? `Khiên chặn ${lastSixDmgRes.shieldAbsorbed}, mất ${lastSixDmgRes.actualHpLoss} Máu (còn ${lastSixDmgRes.nextHp}/${maxHp} HP)`
+                  : `Mất ${lastSixDmgRes.actualHpLoss} Máu (còn ${lastSixDmgRes.nextHp}/${maxHp} HP)`;
+
+            if (result.reversed666) {
+              if (sixSixSixToast) {
+                showToast(
+                  `${sixSixSixToast} · ${dmgText}${interest > 0 ? ` · Lãi hiệp +${formatMoney(interest)} Φ` : ''}`
+                );
+              }
             } else {
               const wipeSuffix =
                 sixSixSixWipeAmount > 0
@@ -2116,16 +2192,10 @@ export default function App() {
                   : ' (lá chắn giữ toàn bộ tiền hiệp)';
               const interestSuffix =
                 interest > 0 ? ` · Lãi hết hiệp +${formatMoney(interest)} Φ` : '';
-              const dmgText =
-                dmgRes.actualHpLoss === 0 && dmgRes.shieldAbsorbed > 0
-                  ? `Khiên chặn trọn ${dmgRes.shieldAbsorbed} sát thương (còn ${dmgRes.nextShield} Khiên)`
-                  : dmgRes.shieldAbsorbed > 0
-                    ? `Khiên chặn ${dmgRes.shieldAbsorbed}, mất ${dmgRes.actualHpLoss} Máu (còn ${dmgRes.nextHp}/${maxHp} HP)`
-                    : `Mất ${dmgRes.actualHpLoss} Máu (còn ${dmgRes.nextHp}/${maxHp} HP)`;
               showToast(`6-6-6! ${dmgText}${wipeSuffix}${interestSuffix}.`);
             }
-            finalizeRoundEnd(dmgRes.isLethal);
-          }
+            finalizeRoundEnd(false);
+          }, cursorMs);
           return;
         }
 
@@ -2262,7 +2332,7 @@ export default function App() {
           beastSkillQueue.push({
             kind: 'fire_scorch',
             headline: 'HỎA NGỤC THIÊU ĐỐT',
-            subline: `Thiêu cháy ${fireCells.length} ô hóa Số 7 Đỏ (+25% giá trị/ô)${
+            subline: `Thiêu cháy ${fireCells.length} ô hóa Số 7 Đỏ (+32% giá trị/ô)${
               beastEv.fireHpBurned > 0 ? ` · -${beastEv.fireHpBurned} Máu` : ''
             }`,
             accentHex: '#FB7185',
@@ -2425,6 +2495,9 @@ export default function App() {
             if (step.applyMorphOnResolve) {
               setGrid(resolvedGridSnapshot);
             }
+            if (step.kind === 'fire_scorch' && deferredFireBurnLoss > 0) {
+              playDeferredHpBurnFx(deferredFireBurnLoss, deferredFireBurnLabel);
+            }
             if (step.applyFrozenOnResolve) {
               setFrozenCells(beastEv.iceFrozenCells.slice(0, 2));
             }
@@ -2555,6 +2628,7 @@ export default function App() {
     showToast,
     triggerHpDamage,
     spendHpDirect,
+    playDeferredHpBurnFx,
     gainShield,
     healHp,
     unlockedDeities,

@@ -2597,6 +2597,22 @@ export function computeStats(ctx: StatsContext): ComputedStats {
     }
   }
 
+  // Vaelor-Huyết Đế: +5% absolute appearance rate for Seven
+  if (unlockedDeitySet.has('bloodfury')) {
+    let totalWeight = 0;
+    for (let i = 0; i < CORE_SYMBOL_IDS.length; i++) {
+      totalWeight += Math.max(1, symbolWeights[CORE_SYMBOL_IDS[i]]);
+    }
+    const curSevenW = Math.max(1, symbolWeights.seven);
+    const curSevenRate = curSevenW / totalWeight;
+    const targetSevenRate = Math.min(0.95, curSevenRate + 0.05);
+    if (targetSevenRate > curSevenRate) {
+      const otherWeight = Math.max(1, totalWeight - curSevenW);
+      symbolWeights.seven =
+        Math.round(((targetSevenRate * otherWeight) / (1 - targetSevenRate)) * 100) / 100;
+    }
+  }
+
   // Combine additive trait final bonus pool + external multipliers + Contraband Overdrive
   if (contrabandRoundOverdrive) {
     externalFinalMult *= 1.25;
@@ -3478,7 +3494,7 @@ export function evaluateSpin(
               } else if (nextBeastState.dragonForm === 'fire') {
                 if (sym === 'six') {
                   setCellSym(r, c, 'seven');
-                  fireHpBurned += 3;
+                  fireHpBurned += 2;
                   blazingSevenMask |= bit;
                   blazingSevenCells.push({ row: r, col: c });
                   eatenCells.pop();
@@ -3998,34 +4014,6 @@ export function evaluateSpin(
         accentHex: d.accentHex,
         animationStyle: d.animationStyle,
         summary: `Quang Thuẫn (≥25 Khiên) hóa 1 ô thành ${SYMBOLS[topTreasureSym].shortName}!`,
-        affectedCells: [{ row: t.row, col: t.col }],
-      });
-    }
-  }
-
-  // Vaelor-Huyết Đế active spin power: when HP <= 55%, morph 1 weakest cell into Seven
-  if (hasDeity('bloodfury') && stats.effectiveHp / Math.max(1, stats.maxHp) <= 0.55) {
-    const targets: { row: number; col: number; val: number }[] = [];
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 5; c++) {
-        if ((blockedMorphMask & (1 << (r * 5 + c))) !== 0) continue;
-        const sym = grid[r][c];
-        if (sym === 'six' || sym === 'seven') continue;
-        targets.push({ row: r, col: c, val: stats.symbolValues[sym] });
-      }
-    }
-    targets.sort((a, b) => a.val - b.val);
-    if (targets.length > 0) {
-      const t = targets[0];
-      setCellSym(t.row, t.col, 'seven');
-      const d = DEITIES.bloodfury;
-      deityEffects.push({
-        traitId: 'bloodfury',
-        deityName: d.name,
-        powerName: d.powerName,
-        accentHex: d.accentHex,
-        animationStyle: d.animationStyle,
-        summary: 'Huyết Tế (≤55% Máu) hóa 1 ô thành Số 7!',
         affectedCells: [{ row: t.row, col: t.col }],
       });
     }
@@ -4703,7 +4691,7 @@ export function evaluateSpin(
   if (hasDeity('aegis')) {
     shieldGained += 2;
   }
-  if (hasDeity('bloodfury') && matches.length > 0 && stats.effectiveHp <= 30) {
+  if (hasDeity('bloodfury') && matches.length > 0 && stats.effectiveHp <= 40) {
     hpHealed += 1;
   }
   if (finalBeastEv && finalBeastEv.deerHealedHp > 0) {

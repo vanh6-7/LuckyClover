@@ -286,7 +286,7 @@ const BEAST_EVOLUTION_CODEX: Record<BeastId, BeastEvolutionCodexEntry[]> = {
       borderClass: 'border-rose-400/75',
       bgClass: 'from-rose-950/80 via-[#250A0E] to-[#130709]',
       bullets: [
-        'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 3 Máu.',
+        'Ăn Số 6: thiêu cháy ô Số 6 hóa thành Số 7 Đỏ ngay trước khi tính điểm và đốt 2 Máu.',
         'Ăn Số 7: thiêu cháy 1 ô giá trị thấp nhất trên bảng thành Số 7 Đỏ.',
         'Số 7 Đỏ ghép mẫu hình chung với Số 7 thường và cộng thêm +32% giá trị mẫu hình cho mỗi ô Số 7 Đỏ góp mặt.',
       ],

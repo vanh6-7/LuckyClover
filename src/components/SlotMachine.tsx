@@ -864,6 +864,9 @@ interface SlotReelCellsProps {
   beastSkillFx: ActiveBeastSkillFx | null;
   lockedSet: Set<string>;
   highlightedCells: Set<string>;
+  scoringStepSeq: number;
+  isScoringPhase: boolean;
+  isJackpotMatchNow: boolean;
   doomsdayConvertedSet: Set<string>;
   beastSkillTargetSet: Set<string>;
   blazingSevenSet: Set<string>;
@@ -892,6 +895,9 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
   beastSkillFx,
   lockedSet,
   highlightedCells,
+  scoringStepSeq,
+  isScoringPhase,
+  isJackpotMatchNow,
   doomsdayConvertedSet,
   beastSkillTargetSet,
   blazingSevenSet,
@@ -970,11 +976,23 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
             deityCellFx?.accentHex ??
             (isDoomsdayActiveNow && isDoomsdayConverted ? '#818CF8' : undefined);
 
+          const winPopClass =
+            scoringStepSeq % 2 === 0 ? 'animate-win-pop-a' : 'animate-win-pop-b';
+          const winSymbolHopClass =
+            scoringStepSeq % 2 === 0 ? 'animate-win-symbol-hop-a' : 'animate-win-symbol-hop-b';
+          const shouldPlayWinPop =
+            isHighlighted && !isColSpinning && (isScoringPhase || scoringStepSeq > 0);
+          const highlightBorderClass = isBlazingSeven
+            ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.92)]'
+            : isJackpotMatchNow
+              ? 'border-amber-300 bg-[#2B1F06] ring-2 ring-amber-300/95 shadow-[0_0_28px_rgba(251,191,36,0.85),inset_0_0_16px_rgba(251,191,36,0.34)]'
+              : 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)]';
+
           return (
             <div
               key={`${r}-${col}`}
               data-grid-cell={`${r}-${col}`}
-              className={`relative flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[transform,border-color,background-color] duration-150 ${
+              className={`relative flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition-[border-color,background-color] duration-150 ${
                 isLocked
                   ? 'border-rose-800/80 bg-[#1B0E13]'
                   : isFireScorchCharge
@@ -983,18 +1001,24 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                       ? 'ring-2 ring-white/75 z-20'
                       : isSix && !isBeastEaten && !isColSpinning
                         ? is666Strike
-                          ? 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] animate-win-pop z-10'
+                          ? spinFxStage === 'six_reverse'
+                            ? 'border-emerald-300 bg-[#062B22] ring-2 ring-emerald-300 shadow-[0_0_28px_rgba(52,211,153,0.9)] animate-six-coin-pulse z-10'
+                            : spinFxStage === 'six_coin'
+                              ? 'border-amber-300 bg-[#261B06] ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.85)] animate-six-coin-pulse z-10'
+                              : spinFxStage === 'six_appear'
+                                ? 'border-rose-400 bg-[#320814] ring-2 ring-rose-400 shadow-[0_0_28px_rgba(244,63,94,0.92)] animate-six-stamp z-10'
+                                : 'border-rose-400 bg-[#2E0914] ring-2 ring-rose-500 shadow-[0_0_26px_rgba(244,63,94,0.85)] z-10'
                           : `border-rose-500/75 bg-[#220B13] shadow-[inset_0_0_16px_rgba(244,63,94,0.35)] ${
                               isTransformCellActive ? 'ring-2 z-10' : ''
                             }`
                         : isBlazingSeven
                           ? `beast-cell-blazing border-rose-400 bg-gradient-to-b from-[#3A0C16] via-[#260910] to-[#1A080C] ${
                               isHighlighted
-                                ? 'ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,113,133,0.9)] animate-win-pop z-10'
+                                ? `${highlightBorderClass} ${shouldPlayWinPop ? winPopClass : ''} z-10`
                                 : 'ring-1 ring-orange-400/70 z-[5]'
                             }`
                           : isHighlighted
-                            ? 'border-[#22D3EE] bg-[#0B2233] ring-2 ring-cyan-300/90 shadow-[0_0_24px_rgba(34,211,238,0.75),inset_0_0_14px_rgba(34,211,238,0.3)] animate-win-pop z-10'
+                            ? `${highlightBorderClass} ${shouldPlayWinPop ? winPopClass : ''} z-10`
                             : isTransformCellActive
                               ? 'bg-[#21193A] ring-2 ring-white/55 z-10'
                               : isFrozenCell
@@ -1006,17 +1030,19 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                                     : 'border-slate-700/70 bg-[#0D1522] shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)]'
               }`}
               style={
-                isBeastSkillCell && beastSkillFx && !isFireScorchCharge
-                  ? {
-                      borderColor: beastSkillFx.accentHex,
-                      boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
-                    }
-                  : isTransformCellActive && activeTransformAccent && !isHighlighted
+                isSix && is666Strike && spinFxStage === 'six_appear' && isCenterSixZone
+                  ? { animationDelay: `${Math.max(0, col - 1) * 110}ms` }
+                  : isBeastSkillCell && beastSkillFx && !isFireScorchCharge
                     ? {
-                        borderColor: activeTransformAccent,
-                        boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                        borderColor: beastSkillFx.accentHex,
+                        boxShadow: `0 0 30px ${beastSkillFx.accentHex}CC, inset 0 0 22px ${beastSkillFx.accentHex}70`,
                       }
-                    : undefined
+                    : isTransformCellActive && activeTransformAccent && !isHighlighted
+                      ? {
+                          borderColor: activeTransformAccent,
+                          boxShadow: `0 0 36px ${activeTransformAccent}C4, inset 0 0 26px ${activeTransformAccent}77`,
+                        }
+                      : undefined
               }
               title={
                 isBeastEaten
@@ -1157,6 +1183,17 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                 </>
               )}
 
+              {isSix && is666Strike && isCenterSixZone && spinFxStage === 'six_reverse' && (
+                <span
+                  key={`six-purify-${key}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-emerald-200 animate-six-purify"
+                  style={{
+                    background: 'radial-gradient(circle, rgba(167,243,208,0.65) 0%, rgba(16,185,129,0.28) 65%, transparent 100%)',
+                  }}
+                />
+              )}
+
               {deityBadgeAccent && (
                 <span
                   aria-hidden="true"
@@ -1169,10 +1206,55 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
 
               {isHighlighted && !isColSpinning && (
                 <>
-                  <span className="pointer-events-none absolute top-0.5 left-0.5 h-2 w-2 border-t-2 border-l-2 border-cyan-200" />
-                  <span className="pointer-events-none absolute top-0.5 right-0.5 h-2 w-2 border-t-2 border-r-2 border-cyan-200" />
-                  <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-2 w-2 border-b-2 border-l-2 border-cyan-200" />
-                  <span className="pointer-events-none absolute bottom-0.5 right-0.5 h-2 w-2 border-b-2 border-r-2 border-cyan-200" />
+                  {shouldPlayWinPop && (
+                    <span
+                      key={`win-ring-${scoringStepSeq}-${key}`}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0.5 rounded-lg border-2 animate-win-flash-ring z-10 ${
+                        isBlazingSeven
+                          ? 'border-amber-200 bg-rose-400/25'
+                          : isJackpotMatchNow
+                            ? 'border-yellow-200 bg-amber-300/28'
+                            : 'border-cyan-100 bg-cyan-300/24'
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`pointer-events-none absolute top-0.5 left-0.5 h-2.5 w-2.5 border-t-2 border-l-2 z-10 ${
+                      isBlazingSeven
+                        ? 'border-amber-200'
+                        : isJackpotMatchNow
+                          ? 'border-yellow-200'
+                          : 'border-cyan-200'
+                    }`}
+                  />
+                  <span
+                    className={`pointer-events-none absolute top-0.5 right-0.5 h-2.5 w-2.5 border-t-2 border-r-2 z-10 ${
+                      isBlazingSeven
+                        ? 'border-amber-200'
+                        : isJackpotMatchNow
+                          ? 'border-yellow-200'
+                          : 'border-cyan-200'
+                    }`}
+                  />
+                  <span
+                    className={`pointer-events-none absolute bottom-0.5 left-0.5 h-2.5 w-2.5 border-b-2 border-l-2 z-10 ${
+                      isBlazingSeven
+                        ? 'border-amber-200'
+                        : isJackpotMatchNow
+                          ? 'border-yellow-200'
+                          : 'border-cyan-200'
+                    }`}
+                  />
+                  <span
+                    className={`pointer-events-none absolute bottom-0.5 right-0.5 h-2.5 w-2.5 border-b-2 border-r-2 z-10 ${
+                      isBlazingSeven
+                        ? 'border-amber-200'
+                        : isJackpotMatchNow
+                          ? 'border-yellow-200'
+                          : 'border-cyan-200'
+                    }`}
+                  />
                 </>
               )}
 
@@ -1182,12 +1264,14 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                     ? 'opacity-0'
                     : isColSpinning
                       ? 'animate-reel-spin opacity-85'
-                      : `transition-[transform,opacity] duration-200 ${
+                      : `${
                           isJustSettled
                             ? 'animate-reel-drop'
                             : isMorphingCellNow
                               ? 'animate-cell-morph'
-                              : ''
+                              : shouldPlayWinPop && isScoringPhase
+                                ? winSymbolHopClass
+                                : 'transition-opacity duration-200'
                         }`
                 }`}
               >
@@ -1206,6 +1290,7 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-xl"
                 >
+                  {/* ── VIÊM NGỤC LONG: Detailed Pixel-Art Infernal Flame Pillar & Blast Frame ── */}
                   {beastSkillFx.kind === 'fire_scorch' &&
                     beastSkillFx.phase === 'charge' && (
                       <>
@@ -1213,124 +1298,232 @@ const SlotReelCells: React.FC<SlotReelCellsProps> = React.memo(({
                           className="absolute inset-0"
                           style={{
                             background:
-                              'radial-gradient(circle at 50% 80%, rgba(254,240,138,0.58) 0%, rgba(249,115,22,0.72) 42%, rgba(185,28,28,0.55) 80%, transparent 100%)',
+                              'linear-gradient(180deg, rgba(69,10,10,0.38) 0%, rgba(185,28,28,0.52) 55%, rgba(249,115,22,0.72) 100%)',
                           }}
                         />
                         <svg
-                          viewBox="0 0 64 64"
-                          className="beast-skill-fire-flame absolute inset-x-0 bottom-0 h-full w-full"
-                          fill="none"
+                          viewBox="0 0 24 24"
+                          preserveAspectRatio="none"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-fire-flame absolute inset-0 h-full w-full"
                         >
-                          <path
-                            d="M10 64 C6 46, 16 32, 22 18 C24 28, 28 24, 33 8 C40 22, 42 29, 46 20 C54 34, 58 48, 54 64 Z"
-                            fill="rgba(239,68,68,0.86)"
-                          />
-                          <path
-                            d="M17 64 C15 50, 23 38, 30 22 C35 34, 41 30, 44 40 C48 48, 49 56, 46 64 Z"
-                            fill="rgba(251,146,60,0.92)"
-                          />
-                          <path
-                            d="M24 64 C24 54, 29 44, 33 34 C37 44, 41 52, 40 64 Z"
-                            fill="rgba(254,240,138,0.96)"
-                          />
-                          <circle cx="16" cy="18" r="2.2" fill="#FEF08A" />
-                          <circle cx="49" cy="14" r="2" fill="#FDBA74" />
-                          <circle cx="31" cy="6" r="1.8" fill="#FFFFFF" />
+                          {/* Magma floor base */}
+                          <rect x="0" y="21" width="24" height="3" fill="#450A0A" />
+                          <rect x="1" y="20" width="22" height="3" fill="#991B1B" />
+                          <rect x="3" y="21" width="18" height="2" fill="#DC2626" />
+                          {/* Outer crimson pixel flame silhouette */}
+                          <g className="beast-skill-fire-flicker" style={{ transformOrigin: '12px 12px' }}>
+                            <path
+                              d="M2 22v-5h1v-3h1v-2h2v-2h1v3h1V8h1V6h1V4h2v2h1v3h1V6h1v3h1v3h1v-2h2v3h1v3h1v6z"
+                              fill="#B91C1C"
+                            />
+                            <path
+                              d="M4 22v-4h1v-3h2v-2h1v2h1v-5h1V7h1V5h1v2h1v4h1V8h1v3h1v2h1v2h1v3h1v4z"
+                              fill="#EF4444"
+                            />
+                            {/* Mid magma orange tongue */}
+                            <path
+                              d="M6 22v-3h1v-3h1v-2h2v-3h1V9h1v2h1v2h1v-1h1v3h1v2h1v5z"
+                              fill="#F97316"
+                            />
+                            {/* Inner solar gold fire */}
+                            <path
+                              d="M8 22v-2h1v-3h1v-2h1v-2h2v2h1v2h1v3h1v2z"
+                              fill="#FACC15"
+                            />
+                            {/* White-hot core */}
+                            <path
+                              d="M10 22v-2h1v-3h2v3h1v2z"
+                              fill="#FEF9C3"
+                            />
+                            <rect x="11" y="18" width="2" height="2" fill="#FFFFFF" />
+                          </g>
+                          {/* Corner magma sparks */}
+                          <rect x="1" y="1" width="2" height="2" fill="#DC2626" />
+                          <rect x="21" y="1" width="2" height="2" fill="#DC2626" />
+                          <rect x="3" y="3" width="1" height="1" fill="#FDE047" />
+                          <rect x="20" y="2" width="1" height="1" fill="#FB923C" />
+                        </svg>
+                        {/* Rising pixel ember blocks */}
+                        <svg
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-pixel-ember absolute inset-0 h-full w-full"
+                        >
+                          <rect x="4" y="13" width="2" height="2" fill="#F97316" />
+                          <rect x="4" y="13" width="1" height="1" fill="#FEF08A" />
+                          <rect x="18" y="11" width="2" height="2" fill="#EF4444" />
+                          <rect x="19" y="11" width="1" height="1" fill="#FDE047" />
+                          <rect x="11" y="8" width="2" height="2" fill="#FFFFFF" />
+                          <rect x="7" y="6" width="1" height="1" fill="#FDE047" />
+                          <rect x="15" y="5" width="1" height="1" fill="#FDBA74" />
                         </svg>
                       </>
                     )}
                   {beastSkillFx.kind === 'fire_scorch' &&
                     beastSkillFx.phase === 'resolve' && (
-                      <span
-                        className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-amber-200"
-                        style={{
-                          background:
-                            'radial-gradient(circle, rgba(254,240,138,0.75) 0%, rgba(244,63,94,0.45) 55%, transparent 100%)',
-                          boxShadow: '0 0 26px rgba(249,115,22,0.95)',
-                        }}
-                      />
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              'rgba(249,115,22,0.28)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-fire-erupt absolute inset-0 h-full w-full"
+                        >
+                          {/* Stepped pixel explosion square frame */}
+                          <path
+                            d="M4 2h16v2h2v16h-2v2H4v-2H2V4h2V2zm1 3v14h14V5H5z"
+                            fill="#F97316"
+                          />
+                          <path
+                            d="M6 4h12v2h2v12h-2v2H6v-2H4V6h2V4zm1 2v12h10V6H7z"
+                            fill="#FEF08A"
+                          />
+                          {/* Diagonal pixel scorch crossflash */}
+                          <path
+                            d="M11 1h2v5h-2zM11 18h2v5h-2zM1 11h5v2H1zM18 11h5v2h-5z"
+                            fill="#FFFFFF"
+                          />
+                          <rect x="3" y="3" width="2" height="2" fill="#EF4444" />
+                          <rect x="19" y="3" width="2" height="2" fill="#EF4444" />
+                          <rect x="3" y="19" width="2" height="2" fill="#EF4444" />
+                          <rect x="19" y="19" width="2" height="2" fill="#EF4444" />
+                          <rect x="10" y="10" width="4" height="4" fill="#FEF9C3" />
+                        </svg>
+                      </>
                     )}
 
-                  {beastSkillFx.kind === 'ice_freeze' && (
-                    <>
-                      <span
-                        className="absolute inset-0"
-                        style={{
-                          background:
-                            beastSkillFx.phase === 'charge'
-                              ? 'radial-gradient(circle, rgba(224,242,254,0.46) 0%, rgba(56,189,248,0.48) 65%, transparent 100%)'
-                              : 'radial-gradient(circle, rgba(255,255,255,0.52) 0%, rgba(103,232,249,0.55) 60%, transparent 100%)',
-                        }}
-                      />
-                      <svg
-                        viewBox="0 0 64 64"
-                        className="beast-skill-ice-snap h-12 w-12"
-                        fill="none"
-                      >
-                        <path
-                          d="M32 4 L37 22 L56 16 L42 32 L56 48 L37 42 L32 60 L27 42 L8 48 L22 32 L8 16 L27 22 Z"
-                          fill="rgba(224,242,254,0.88)"
-                          stroke="#0284C7"
-                          strokeWidth="2"
-                          strokeLinejoin="round"
+                  {/* ── HÀN BĂNG LONG: Detailed Pixel-Art Frost Crystal Lock & Ice Prism Seal ── */}
+                  {beastSkillFx.kind === 'ice_freeze' &&
+                    beastSkillFx.phase === 'charge' && (
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background: 'rgba(14,165,233,0.28)',
+                          }}
                         />
-                        <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
-                      </svg>
-                    </>
-                  )}
+                        <svg
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-ice-corner absolute inset-0 h-full w-full"
+                        >
+                          {/* 4 pixel frost corner brackets locking inward */}
+                          <path d="M1 1h6v2H3v4H1zM17 1h6v6h-2V3h-4zM1 17h2v4h4v2H1zM21 17h2v6h-6v-2h4z" fill="#E0F2FE" />
+                          <path d="M3 3h2v2H3zM19 3h2v2h-2zM3 19h2v2H3zM19 19h2v2h-2z" fill="#38BDF8" />
+                          {/* Top & bottom converging pixel icicles */}
+                          <path d="M10 1h4v2h-1v2h-2V3h-1zM10 21h4v-2h-1v-2h-2v2h-1z" fill="#67E8F9" />
+                          <path d="M1 10h2v4H1zM2 11h3v2H2zM21 10h2v4h-2zM19 11h3v2h-3z" fill="#67E8F9" />
+                          {/* Center frost diamond target */}
+                          <path d="M11 7h2v2h2v2h2v2h-2v2h-2v2h-2v-2H9v-2H7v-2h2V9h2z" fill="rgba(165,243,252,0.55)" />
+                          <rect x="11" y="11" width="2" height="2" fill="#FFFFFF" />
+                        </svg>
+                      </>
+                    )}
+                  {beastSkillFx.kind === 'ice_freeze' &&
+                    beastSkillFx.phase === 'resolve' && (
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background: 'rgba(103,232,249,0.28)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-ice-snap absolute inset-0 h-full w-full"
+                        >
+                          {/* Full pixel ice-prism rim & top icicles */}
+                          <path d="M0 0h24v2H0zM0 22h24v2H0zM0 2h2v20H0zM22 2h2v20h-2z" fill="#38BDF8" />
+                          <path d="M2 2h20v1H2zM2 21h20v1H2zM2 3h1v18H2zM21 3h1v18h-1z" fill="#E0F2FE" />
+                          <path d="M4 2h3v3H6v2H5V5H4zM15 2h4v2h-1v3h-1V4h-2zM9 22h3v-3h-1v-2h-1v2H9z" fill="#BAE6FD" />
+                          {/* Crisp 8-point pixel snowflake core */}
+                          <path
+                            d="M11 4h2v16h-2zM4 11h16v2H4zM6 6h2v2H6zM16 6h2v2h-2zM6 16h2v2H6zM16 16h2v2h-2zM8 8h2v2H8zM14 8h2v2h-2zM8 14h2v2H8zM14 14h2v2h-2z"
+                            fill="#0284C7"
+                          />
+                          <path
+                            d="M11 5h2v14h-2zM5 11h14v2H5zM7 7h2v2H7zM15 7h2v2h-2zM7 15h2v2H7zM15 15h2v2h-2z"
+                            fill="#E0F2FE"
+                          />
+                          <rect x="10" y="10" width="4" height="4" fill="#67E8F9" />
+                          <rect x="11" y="11" width="2" height="2" fill="#FFFFFF" />
+                        </svg>
+                        {/* Pixel diagonal specular glint sweeping across frozen cell */}
+                        <span
+                          className="beast-skill-ice-glint absolute inset-y-0 left-0 w-3"
+                          style={{
+                            background:
+                              'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.85) 50%, transparent 100%)',
+                          }}
+                        />
+                      </>
+                    )}
 
+                  {/* ── THỦY LONG VƯƠNG: Detailed Pixel-Art Whirlpool Vortex & Splash Crown ── */}
                   {beastSkillFx.kind === 'water_morph' &&
                     beastSkillFx.phase === 'charge' && (
                       <>
                         <span
                           className="absolute inset-0"
                           style={{
-                            background:
-                              'radial-gradient(circle, rgba(186,230,253,0.48) 0%, rgba(14,165,233,0.55) 65%, transparent 100%)',
+                            background: 'rgba(14,165,233,0.32)',
                           }}
                         />
                         <svg
-                          viewBox="0 0 64 64"
-                          className="beast-skill-water-vortex h-14 w-14"
-                          fill="none"
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-water-vortex absolute inset-0 h-full w-full"
                         >
-                          <path
-                            d="M32 8 A24 24 0 0 1 56 32"
-                            stroke="#E0F2FE"
-                            strokeWidth="4.5"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M56 32 A24 24 0 0 1 32 56"
-                            stroke="#38BDF8"
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M32 56 A24 24 0 0 1 8 32"
-                            stroke="#0284C7"
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M16 32 A16 16 0 0 1 44 22"
-                            stroke="#BAE6FD"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                          />
+                          {/* Deep cobalt outer spiral arms */}
+                          <path d="M6 2h12v2H6zM4 4h2v2H4zM18 4h2v2h-2zM2 6h2v12H2zM20 6h2v12h-2zM4 18h2v2H4zM18 18h2v2h-2zM6 20h12v2H6z" fill="#0369A1" />
+                          {/* Bright sky swirling arms */}
+                          <path d="M8 3h8v2h-6v2H8zM19 8v8h-2v-6h-2V8zM16 21H8v-2h6v-2h2zM5 16V8h2v6h2v2z" fill="#38BDF8" />
+                          {/* Crisp white seafoam leading tips */}
+                          <path d="M14 3h3v2h-3zM19 14h2v3h-2zM7 19h3v2H7zM3 7h2v3H3z" fill="#E0F2FE" />
+                          {/* Inner vortex ring & eye */}
+                          <path d="M9 8h6v2H9zM8 10h2v4H8zM14 10h2v4h-2zM9 14h6v2H9z" fill="#0EA5E9" />
+                          <rect x="10" y="10" width="4" height="4" fill="#BAE6FD" />
+                          <rect x="11" y="11" width="2" height="2" fill="#FFFFFF" />
+                          {/* Orbiting pixel droplets */}
+                          <rect x="1" y="3" width="2" height="2" fill="#BAE6FD" />
+                          <rect x="21" y="19" width="2" height="2" fill="#BAE6FD" />
                         </svg>
                       </>
                     )}
                   {beastSkillFx.kind === 'water_morph' &&
                     beastSkillFx.phase === 'resolve' && (
-                      <span
-                        className="beast-skill-fire-erupt absolute inset-1 rounded-xl border-[3px] border-cyan-200"
-                        style={{
-                          background:
-                            'radial-gradient(circle, rgba(224,242,254,0.72) 0%, rgba(56,189,248,0.42) 60%, transparent 100%)',
-                          boxShadow: '0 0 22px rgba(56,189,248,0.9)',
-                        }}
-                      />
+                      <>
+                        <span
+                          className="absolute inset-0"
+                          style={{
+                            background: 'rgba(56,189,248,0.28)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 24 24"
+                          shapeRendering="crispEdges"
+                          className="beast-skill-water-splash absolute inset-0 h-full w-full"
+                        >
+                          {/* Expanding pixel aqua ring */}
+                          <path d="M5 3h14v2H5zM3 5h2v14H3zM19 5h2v14h-2zM5 19h14v2H5z" fill="#0EA5E9" />
+                          <path d="M7 5h10v2H7zM5 7h2v10H5zM17 7h2v10h-2zM7 17h10v2H7z" fill="#BAE6FD" />
+                          {/* Pixel splash crown spikes */}
+                          <path d="M11 0h2v4h-2zM11 20h2v4h-2zM0 11h4v2H0zM20 11h4v2h-4z" fill="#E0F2FE" />
+                          {/* Outward flying pixel droplets */}
+                          <rect x="2" y="2" width="2" height="2" fill="#FFFFFF" />
+                          <rect x="20" y="2" width="2" height="2" fill="#38BDF8" />
+                          <rect x="2" y="20" width="2" height="2" fill="#38BDF8" />
+                          <rect x="20" y="20" width="2" height="2" fill="#FFFFFF" />
+                          <rect x="10" y="10" width="4" height="4" fill="#E0F2FE" />
+                        </svg>
+                      </>
                     )}
 
                   {beastSkillFx.kind === 'deer_blessing' && (
@@ -1530,6 +1723,12 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     (spinFxStage === 'beast_skill_charge' || spinFxStage === 'beast_skill_resolve');
   const isTransforming =
     !isSpinning && (spinFxStage === 'pre_glow' || spinFxStage === 'morphed');
+  const isSixSequence =
+    !isSpinning &&
+    (spinFxStage === 'six_appear' ||
+      spinFxStage === 'six_reverse' ||
+      spinFxStage === 'six_coin' ||
+      spinFxStage === 'six_damage');
   const isScoringOrSettled =
     !isSpinning && (spinFxStage === 'scoring' || spinFxStage === 'settled');
   const isWaitingScore =
@@ -1539,7 +1738,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       spinFxStage === 'beast_skill_resolve' ||
       spinFxStage === 'pre_glow' ||
       spinFxStage === 'morphed' ||
-      spinFxStage === 'scoring');
+      spinFxStage === 'scoring' ||
+      isSixSequence);
   const isSpinBusy = isSpinning || isWaitingScore;
 
   // Capture exact pre-spin coin & round balances synchronously while spinning (buttons are locked during spin)
@@ -1552,26 +1752,37 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
   // Track unique scoring session ID so Center LED resets cleanly to 0 before rolling UP on each new spin
   const scoringResetKeyRef = useRef(0);
+  const scoringStepSeqRef = useRef(0);
   const prevFxStageRef = useRef<SpinFxStage>(spinFxStage);
   if (spinFxStage === 'scoring' && prevFxStageRef.current !== 'scoring') {
     scoringResetKeyRef.current += 1;
   }
+  const enteredSettledFromScoring =
+    spinFxStage === 'settled' &&
+    prevFxStageRef.current === 'scoring' &&
+    Boolean(lastResult && lastResult.matches.length > 0);
   prevFxStageRef.current = spinFxStage;
 
-  // Track subtle step pulse counter for Top Debt Bar on each scoring beat
+  // Track step pulse counter for Top Debt Bar AND guaranteed cell pop-restart sequence on every beat
   const debtPulseSeqRef = useRef(0);
   const prevHighlightKeyRef = useRef<string>('idle');
   const currentHighlightKey =
     spinFxStage === 'scoring' && highlightedMatchIndex >= 0
       ? `s-${scoringResetKeyRef.current}-${highlightedMatchIndex}`
-      : 'idle';
+      : enteredSettledFromScoring
+        ? `settled-${scoringResetKeyRef.current}`
+        : 'idle';
   if (
     currentHighlightKey !== 'idle' &&
     currentHighlightKey !== prevHighlightKeyRef.current
   ) {
-    debtPulseSeqRef.current += 1;
+    scoringStepSeqRef.current += 1;
+    if (spinFxStage === 'scoring') {
+      debtPulseSeqRef.current += 1;
+    }
   }
   prevHighlightKeyRef.current = currentHighlightKey;
+  const scoringStepSeq = scoringStepSeqRef.current;
 
   // ── Zero-delay Settled Total Merge Flash (triggers on the EXACT frame all winning cells light up & "Chờ tính điểm..." ends) ──
   const settledFlashSeqRef = useRef(0);
@@ -1823,7 +2034,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const needsEmergencyCredit =
     !roundInProgress && roundsUsed < 3 && !canAfford3 && !canPayDebt;
   const canSpinNow = roundInProgress && !isSpinBusy && spinsLeft > 0;
-  const is666Strike = isScoringOrSettled && Boolean(lastResult?.triggered666);
+  const is666Strike =
+    (isSixSequence || isScoringOrSettled) && Boolean(lastResult?.triggered666);
   const unpaidPenalty = useMemo(
     () =>
       calculateUnpaidDebtHpLoss(
@@ -1852,13 +2064,23 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
 
   // ── Visual Global Coins for Top Debt Progress Bar (100% locked step-by-step with scoring beats!) ──
   const visualTotalCoins = useMemo(() => {
-    if (isSpinning || isBeastEating || isBeastSkill || isTransforming) {
+    if (
+      isSpinning ||
+      isBeastEating ||
+      isBeastSkill ||
+      isTransforming ||
+      spinFxStage === 'six_appear' ||
+      spinFxStage === 'six_reverse'
+    ) {
       return startingCoinsRef.current;
     }
 
     if (spinFxStage === 'scoring' && lastResult && lastResult.matches.length > 0) {
+      if (highlightedMatchIndex < 0) {
+        return startingCoinsRef.current;
+      }
       const upto = Math.min(
-        Math.max(0, highlightedMatchIndex),
+        highlightedMatchIndex,
         lastResult.matches.length - 1,
       );
       let rawStepSum = 0;
@@ -1881,7 +2103,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       return Math.max(0, startingCoinsRef.current + effectiveStepGain);
     }
 
-    // Settled, 6-6-6 strike, or idle/shop/payoff -> show exact truth coins
+    // Settled, six_coin, six_damage, or idle/shop/payoff -> show exact truth coins
     return coins;
   }, [isSpinning, isBeastEating, isBeastSkill, isTransforming, spinFxStage, highlightedMatchIndex, lastResult, coins]);
 
@@ -2015,6 +2237,45 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       };
     }
 
+    if (spinFxStage === 'six_appear') {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'CẢNH BÁO 6-6-6',
+        displaySubtext: 'Lời nguyền 6-6-6 xuất hiện!',
+      };
+    }
+
+    if (spinFxStage === 'six_reverse') {
+      return {
+        targetLedger: startingRoundCoinsRef.current,
+        displayLabel: 'ĐẢO NGƯỢC 6-6-6',
+        displaySubtext:
+          lastResult && lastResult.sixBonusTickets > 0
+            ? `Thanh tẩy! +${lastResult.sixBonusTickets} Ticket`
+            : 'Thanh tẩy lời nguyền!',
+      };
+    }
+
+    if (spinFxStage === 'six_coin') {
+      const coinDelta = lastResult?.sixSixSixCoinDelta ?? 0;
+      return {
+        targetLedger: roundEarnedCoins,
+        displayLabel: coinDelta >= 0 ? 'THƯỞNG ĐẢO NGƯỢC' : 'TRỪ TIỀN HIỆP',
+        displaySubtext:
+          coinDelta >= 0
+            ? `+${formatMoney(coinDelta)} Φ`
+            : `-${formatMoney(Math.abs(coinDelta))} Φ`,
+      };
+    }
+
+    if (spinFxStage === 'six_damage') {
+      return {
+        targetLedger: roundEarnedCoins,
+        displayLabel: lastResult?.reversed666 ? 'SÁT THƯƠNG GIẢM' : 'SÁT THƯƠNG 6-6-6',
+        displaySubtext: `-${lastResult?.sixHpDamage ?? 0} ST lên Khiên/Máu`,
+      };
+    }
+
     // Exact 'settled' beat (all winning symbols glow together & "Chờ tính điểm..." ends) -> immediately display total!
     return {
       targetLedger: roundEarnedCoins,
@@ -2048,6 +2309,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
   const burstSeqRef = useRef(0);
   const [fxBurst, setFxBurst] = useState<FxBurstEvent | null>(null);
   const lastTransformBurstRef = useRef<{ result: SpinResult; stepIdx: number } | null>(null);
+  const lastBeastBurstSeqRef = useRef<string>('');
+  const lastMatchBurstKeyRef = useRef<string>('');
   const lastFiredResultRef = useRef<SpinResult | null>(null);
   const lastSettledFxResultRef = useRef<SpinResult | null>(null);
 
@@ -2136,77 +2399,146 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       return;
     }
 
-    if (!isScoringOrSettled) return;
-
-    // Stage 2A: 6-6-6 strike burst (fire once per result after transformation beat)
-    if (lastResult.triggered666 && lastFiredResultRef.current !== lastResult) {
-      lastFiredResultRef.current = lastResult;
-      lastSettledFxResultRef.current = lastResult;
-      burstSeqRef.current += 1;
-      const floatingTexts: FxFloatingText[] = [];
-      if (lastResult.reversed666) {
-        floatingTexts.push({
-          nx: 0.5,
-          ny: 0.42,
-          text: 'ĐẢO NGƯỢC 6-6-6!',
-          color: '#34D399',
-          strokeColor: '#022C22',
-          size: 'lg',
-        });
-        if (lastResult.sixBonusPayout > 0) {
-          floatingTexts.push({
-            nx: 0.5,
-            ny: 0.58,
-            text: `+${formatMoney(lastResult.sixBonusPayout)} Φ`,
-            color: '#FDE047',
-            strokeColor: '#422006',
-            size: 'md',
-            delayMs: 120,
-          });
-        }
-        if ((lastResult.sixHpDamage ?? 0) > 0) {
-          floatingTexts.push({
-            nx: 0.5,
-            ny: 0.72,
-            text: `-${lastResult.sixHpDamage} MÁU`,
-            color: '#FB7185',
-            strokeColor: '#4C0519',
-            size: 'md',
-            delayMs: 180,
-          });
-        }
-      } else if ((lastResult.sixHpDamage ?? 0) > 0) {
-        floatingTexts.push({
-          nx: 0.5,
-          ny: 0.46,
-          text: `-${lastResult.sixHpDamage} MÁU`,
-          color: '#FB7185',
-          strokeColor: '#4C0519',
-          size: 'lg',
-        });
-      } else {
-        floatingTexts.push({
-          nx: 0.5,
-          ny: 0.46,
-          text: 'KHIÊN CHẶN 6-6-6!',
-          color: '#22D3EE',
-          strokeColor: '#083344',
-          size: 'md',
+    // Stage 1.5: Evolved Dragon Skill Pixel Particle Bursts on resolve
+    if (
+      spinFxStage === 'beast_skill_resolve' &&
+      beastSkillFx &&
+      (beastSkillFx.kind === 'fire_scorch' ||
+        beastSkillFx.kind === 'ice_freeze' ||
+        beastSkillFx.kind === 'water_morph' ||
+        beastSkillFx.kind === 'water_tidal_release')
+    ) {
+      const beastKey = `${beastSkillFx.seq}-${beastSkillFx.phase}`;
+      if (lastBeastBurstSeqRef.current !== beastKey) {
+        lastBeastBurstSeqRef.current = beastKey;
+        const styleMap = {
+          fire_scorch: 'dragon_fire',
+          ice_freeze: 'dragon_ice',
+          water_morph: 'dragon_water',
+          water_tidal_release: 'dragon_tidal',
+        } as const;
+        const targetCells =
+          beastSkillFx.kind === 'water_tidal_release'
+            ? [
+                { row: 0, col: 1 },
+                { row: 1, col: 0 },
+                { row: 1, col: 2 },
+                { row: 1, col: 4 },
+                { row: 2, col: 3 },
+              ]
+            : beastSkillFx.targetCells.length > 0
+              ? beastSkillFx.targetCells
+              : [{ row: 1, col: 2 }];
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: targetCells,
+          intensity: 'deity',
+          deityStyle: styleMap[beastSkillFx.kind],
+          accentHex: beastSkillFx.accentHex,
         });
       }
-
-      setFxBurst({
-        seq: burstSeqRef.current,
-        cells: [
-          { row: 1, col: 1 },
-          { row: 1, col: 2 },
-          { row: 1, col: 3 },
-        ],
-        intensity: lastResult.reversed666 ? 'reversed666' : '666',
-        floatingTexts,
-      });
       return;
     }
+
+    // Stage 2A: Strict Sequential 6-6-6 bursts (ONE effect & ONE clean text per beat!)
+    if (lastResult.triggered666 && isSixSequence) {
+      const sixBurstKey = `${spinFxStage}-${lastResult.sixSixSixCoinDelta ?? 0}-${lastResult.sixHpDamage ?? 0}`;
+      if (lastMatchBurstKeyRef.current === sixBurstKey && lastFiredResultRef.current === lastResult) {
+        return;
+      }
+      lastFiredResultRef.current = lastResult;
+      lastMatchBurstKeyRef.current = sixBurstKey;
+      lastSettledFxResultRef.current = lastResult;
+
+      const centerSixCells: PatternCoord[] = [
+        { row: 1, col: 1 },
+        { row: 1, col: 2 },
+        { row: 1, col: 3 },
+      ];
+
+      if (spinFxStage === 'six_appear') {
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: centerSixCells,
+          intensity: '666',
+          floatingTexts: [
+            {
+              nx: 0.5,
+              ny: 0.48,
+              text: '6 - 6 - 6!',
+              color: '#FB7185',
+              strokeColor: '#4C0519',
+              size: 'lg',
+            },
+          ],
+        });
+        return;
+      }
+
+      if (spinFxStage === 'six_reverse') {
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: centerSixCells,
+          intensity: 'reversed666',
+          floatingTexts: [
+            {
+              nx: 0.5,
+              ny: 0.46,
+              text:
+                lastResult.sixBonusTickets > 0
+                  ? `ĐẢO NGƯỢC! +${lastResult.sixBonusTickets} TICKET`
+                  : 'ĐẢO NGƯỢC 6-6-6!',
+              color: '#34D399',
+              strokeColor: '#022C22',
+              size: 'lg',
+            },
+          ],
+        });
+        return;
+      }
+
+      if (spinFxStage === 'six_coin') {
+        const delta = lastResult.sixSixSixCoinDelta ?? 0;
+        if (delta !== 0) {
+          burstSeqRef.current += 1;
+          setFxBurst({
+            seq: burstSeqRef.current,
+            cells: centerSixCells,
+            intensity: delta > 0 ? 'reversed666' : '666',
+            floatingTexts: [
+              {
+                nx: 0.5,
+                ny: 0.48,
+                text:
+                  delta > 0
+                    ? `+${formatMoney(delta)} Φ`
+                    : `-${formatMoney(Math.abs(delta))} Φ`,
+                color: delta > 0 ? '#FDE047' : '#FCA5A5',
+                strokeColor: delta > 0 ? '#422006' : '#4C0519',
+                size: 'lg',
+              },
+            ],
+          });
+        }
+        return;
+      }
+
+      // six_damage: let the top full-screen hpDamageFx banner own the text with zero overlap!
+      if (spinFxStage === 'six_damage') {
+        burstSeqRef.current += 1;
+        setFxBurst({
+          seq: burstSeqRef.current,
+          cells: centerSixCells,
+          intensity: '666',
+        });
+        return;
+      }
+    }
+
+    if (!isScoringOrSettled) return;
 
     // Stage 2B: Sequential match pop-off coin/star fountains + 60fps floating payout text
     if (
@@ -2214,6 +2546,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
       highlightedMatchIndex >= 0 &&
       highlightedMatchIndex < lastResult.matches.length
     ) {
+      const matchBurstKey = `${scoringResetKeyRef.current}-${highlightedMatchIndex}`;
+      if (lastMatchBurstKeyRef.current === matchBurstKey) return;
+      lastMatchBurstKeyRef.current = matchBurstKey;
       const m = lastResult.matches[highlightedMatchIndex];
       let intensity: FxBurstIntensity = 'normal';
       if (m.isJackpotBonus || m.patternId === 'jackpot' || lastResult.jackpotTriggered) {
@@ -2318,6 +2653,8 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
     activeDeityEffects,
     isDoomsdayActiveNow,
     isScoringOrSettled,
+    isSixSequence,
+    beastSkillFx,
     lastResult,
     highlightedMatchIndex,
     deadlineConfig.debt,
@@ -3462,6 +3799,9 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   beastSkillFx={beastSkillFx}
                   lockedSet={lockedSet}
                   highlightedCells={highlightedCells}
+                  scoringStepSeq={scoringStepSeq}
+                  isScoringPhase={spinFxStage === 'scoring'}
+                  isJackpotMatchNow={isJackpotAuraActive}
                   doomsdayConvertedSet={doomsdayConvertedSet}
                   beastSkillTargetSet={beastSkillTargetSet}
                   blazingSevenSet={blazingSevenSet}
@@ -3625,21 +3965,65 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                   </div>
                 )}
 
-                {/* Board-wide Ocean Tsunami Wave Overlay for Thủy Long Vương Tidal Release */}
+                {/* Board-wide Pixel-Art Tsunami Wave Overlay for Thủy Long Vương Tidal Release */}
                 {isBeastSkill && beastSkillFx?.kind === 'water_tidal_release' && (
                   <div
                     key={`tidal-sweep-${beastSkillFx.seq}`}
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-xl"
                   >
-                    <div
-                      className="beast-skill-tidal-sweep absolute inset-y-0 left-0 w-3/4"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.22) 22%, rgba(125,211,252,0.78) 54%, rgba(224,242,254,0.92) 66%, rgba(14,165,233,0.35) 82%, transparent 100%)',
-                        boxShadow: '0 0 42px rgba(56,189,248,0.85)',
-                      }}
-                    />
+                    <svg
+                      viewBox="0 0 96 60"
+                      preserveAspectRatio="none"
+                      shapeRendering="crispEdges"
+                      className="beast-skill-tidal-sweep absolute inset-y-0 left-0 h-full w-[88%]"
+                    >
+                      {/* Deep cobalt trailing base body */}
+                      <path
+                        d="M0 16h8v-4h10v-4h12v-3h14v-2h14v4h10v5h8v6h4v42H0z"
+                        fill="rgba(3,105,161,0.72)"
+                      />
+                      {/* Mid azure rolling wave layer */}
+                      <path
+                        d="M6 20h10v-4h12v-4h12v-3h14v-2h10v4h8v6h4v43H6z"
+                        fill="rgba(14,165,233,0.82)"
+                      />
+                      {/* Bright sky crest & curling pixel lip */}
+                      <path
+                        d="M24 16h12v-4h14v-4h14v-2h10v4h6v5h2v45H36v-6h6v-8h6v-8h4v-10h-4v-6h-10v-4h-14z"
+                        fill="rgba(56,189,248,0.9)"
+                      />
+                      {/* Stepped pixel seafoam crest & spray blocks */}
+                      <g className="beast-skill-tidal-bob">
+                        <path
+                          d="M46 4h18v3h8v4h6v5h4v4h-6v-3h-8v-3h-10v-3H46z"
+                          fill="#E0F2FE"
+                        />
+                        <path
+                          d="M52 2h14v2h8v3h4v3h-6V7h-8V5H52z"
+                          fill="#FFFFFF"
+                        />
+                        {/* Leading white pixel spray droplets */}
+                        <rect x="78" y="8" width="3" height="3" fill="#FFFFFF" />
+                        <rect x="84" y="14" width="3" height="3" fill="#E0F2FE" />
+                        <rect x="82" y="22" width="2" height="2" fill="#BAE6FD" />
+                        <rect x="88" y="26" width="2" height="2" fill="#FFFFFF" />
+                        <rect x="84" y="34" width="3" height="2" fill="#E0F2FE" />
+                        <rect x="80" y="44" width="3" height="3" fill="#BAE6FD" />
+                      </g>
+                      {/* Pixel bubbles & foam bands inside the wave body */}
+                      <rect x="16" y="28" width="8" height="2" fill="#7DD3FC" />
+                      <rect x="28" y="38" width="12" height="2" fill="#BAE6FD" />
+                      <rect x="44" y="26" width="10" height="2" fill="#E0F2FE" />
+                      <rect x="52" y="46" width="10" height="2" fill="#7DD3FC" />
+                      <rect x="20" y="46" width="4" height="4" fill="#FFFFFF" />
+                      <rect x="36" y="18" width="3" height="3" fill="#FFFFFF" />
+                      <rect x="64" y="30" width="4" height="4" fill="#E0F2FE" />
+                      <rect x="70" y="42" width="3" height="3" fill="#FFFFFF" />
+                      <rect x="42" y="52" width="6" height="2" fill="#E0F2FE" />
+                      {/* Dark pixel underside depth */}
+                      <rect x="0" y="56" width="80" height="4" fill="rgba(7,89,133,0.68)" />
+                    </svg>
                   </div>
                 )}
 
@@ -3734,56 +4118,120 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
                 </span>
               </div>
             ) : is666Strike ? (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <div
+                key={`six-bar-${spinFxStage}`}
+                className="flex flex-wrap items-center justify-between gap-2.5 text-xs animate-payout-punch"
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <MiniPatternMatrix
                     cells={summaryPatternCells}
-                    tone={lastResult?.reversed666 ? 'cyan' : 'crimson'}
+                    tone={
+                      spinFxStage === 'six_reverse' ||
+                      (spinFxStage !== 'six_appear' &&
+                        spinFxStage !== 'six_coin' &&
+                        spinFxStage !== 'six_damage' &&
+                        lastResult?.reversed666)
+                        ? 'cyan'
+                        : 'crimson'
+                    }
                     size="md"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <Flame
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          lastResult?.reversed666 ? 'text-emerald-300' : 'text-rose-400'
+                          spinFxStage === 'six_reverse' || lastResult?.reversed666
+                            ? 'text-emerald-300'
+                            : 'text-rose-400'
                         }`}
                       />
                       <span className="font-pixel text-[11px] tracking-wider text-rose-300">
-                        {lastResult?.reversed666 ? 'PURIFIED 666' : '6 - 6 - 6'}
+                        {spinFxStage === 'six_appear'
+                          ? '6 - 6 - 6'
+                          : spinFxStage === 'six_reverse'
+                            ? 'PURIFIED 666'
+                            : spinFxStage === 'six_coin'
+                              ? (lastResult?.sixSixSixCoinDelta ?? 0) >= 0
+                                ? 'BONUS 666'
+                                : 'PENALTY 666'
+                              : spinFxStage === 'six_damage'
+                                ? 'IMPACT 666'
+                                : lastResult?.reversed666
+                                  ? 'PURIFIED 666'
+                                  : '6 - 6 - 6'}
                       </span>
                     </div>
                     <div
                       className={`text-[11px] font-bold truncate ${
-                        lastResult?.reversed666 ? 'text-emerald-300' : 'text-rose-200'
+                        spinFxStage === 'six_reverse' ||
+                        (spinFxStage !== 'six_appear' && lastResult?.reversed666)
+                          ? 'text-emerald-300'
+                          : 'text-rose-200'
                       }`}
                     >
-                      {lastResult?.reversed666
-                        ? `ĐẢO NGƯỢC 6-6-6 · ${
-                            (lastResult.sixHpDamage ?? 0) > 0
-                              ? `Mất -${lastResult.sixHpDamage} Máu (giảm 50%)`
-                              : `Miễn -${stats.sixSixSixHpDamage} Máu`
-                          } · +${formatMoney(
-                            Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
-                          )} Φ`
-                        : lastResult &&
-                            (lastResult.sixLossPercent === 0 ||
-                              (lastResult.sixSixSixCoinDelta ?? 0) === 0)
-                          ? `Mất -${lastResult.sixHpDamage || stats.sixSixSixHpDamage} Máu (Không mất Xu trong hiệp này)`
-                          : `Mất -${lastResult?.sixHpDamage || stats.sixSixSixHpDamage} Máu & -${formatMoney(
-                              Math.abs(lastResult?.sixSixSixCoinDelta ?? 0),
-                            )} Φ (${Math.round(
-                              (lastResult?.sixLossPercent ?? 1) * 100,
-                            )}% tiền hiệp)`}
+                      {spinFxStage === 'six_appear'
+                        ? 'Ba Số 6 thẳng hàng ở trung tâm bảng!'
+                        : spinFxStage === 'six_reverse'
+                          ? `Đảo ngược lời nguyền 6-6-6${
+                              (lastResult?.sixBonusTickets ?? 0) > 0
+                                ? ` · +${lastResult!.sixBonusTickets} Ticket`
+                                : ''
+                            }`
+                          : spinFxStage === 'six_coin'
+                            ? (lastResult?.sixSixSixCoinDelta ?? 0) >= 0
+                              ? `Thưởng đảo ngược: +${formatMoney(Math.max(0, lastResult?.sixSixSixCoinDelta ?? 0))} Φ`
+                              : `Phạt tiền hiệp: -${formatMoney(Math.abs(lastResult?.sixSixSixCoinDelta ?? 0))} Φ (${Math.round((lastResult?.sixLossPercent ?? 1) * 100)}%)`
+                            : spinFxStage === 'six_damage'
+                              ? `Tác động sinh lực: -${lastResult?.sixHpDamage ?? 0} sát thương lên Khiên/Máu`
+                              : lastResult?.reversed666
+                                ? `ĐẢO NGƯỢC 6-6-6 · ${
+                                    (lastResult.sixHpDamage ?? 0) > 0
+                                      ? `Mất -${lastResult.sixHpDamage} Máu (giảm 50%)`
+                                      : `Miễn -${stats.sixSixSixHpDamage} Máu`
+                                  } · +${formatMoney(
+                                    Math.max(0, lastResult.sixSixSixCoinDelta ?? 0),
+                                  )} Φ`
+                                : lastResult &&
+                                    (lastResult.sixLossPercent === 0 ||
+                                      (lastResult.sixSixSixCoinDelta ?? 0) === 0)
+                                  ? `Mất -${lastResult.sixHpDamage || stats.sixSixSixHpDamage} Máu (Không mất Xu trong hiệp này)`
+                                  : `Mất -${lastResult?.sixHpDamage || stats.sixSixSixHpDamage} Máu & -${formatMoney(
+                                      Math.abs(lastResult?.sixSixSixCoinDelta ?? 0),
+                                    )} Φ (${Math.round(
+                                      (lastResult?.sixLossPercent ?? 1) * 100,
+                                    )}% tiền hiệp)`}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {(!lastResult?.reversed666 || (lastResult?.sixHpDamage ?? 0) > 0) && (
+                  {spinFxStage === 'six_damage' && (lastResult?.sixHpDamage ?? 0) > 0 && (
+                    <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
+                      -{lastResult!.sixHpDamage} ST
+                    </span>
+                  )}
+                  {spinFxStage === 'six_reverse' && (lastResult?.sixBonusTickets ?? 0) > 0 && (
+                    <span className="font-mono-num font-bold text-emerald-300 shrink-0">
+                      +{lastResult!.sixBonusTickets} Ticket
+                    </span>
+                  )}
+                  {spinFxStage === 'six_coin' && (lastResult?.sixSixSixCoinDelta ?? 0) !== 0 && (
+                    <span
+                      className={`font-mono-num font-bold shrink-0 ${
+                        (lastResult?.sixSixSixCoinDelta ?? 0) > 0
+                          ? 'text-amber-300'
+                          : 'text-rose-300'
+                      }`}
+                    >
+                      {(lastResult?.sixSixSixCoinDelta ?? 0) > 0 ? '+' : '-'}
+                      {formatMoney(Math.abs(lastResult?.sixSixSixCoinDelta ?? 0))} Φ
+                    </span>
+                  )}
+                  {!isSixSequence && (!lastResult?.reversed666 || (lastResult?.sixHpDamage ?? 0) > 0) && (
                     <span className="rounded border border-rose-400/60 bg-rose-900/70 px-2 py-0.5 font-mono-num text-[11px] font-extrabold text-rose-100">
                       -{lastResult?.reversed666 ? lastResult.sixHpDamage : (lastResult?.sixHpDamage || stats.sixSixSixHpDamage)} MÁU
                     </span>
                   )}
-                  {lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (
+                  {!isSixSequence && lastResult?.reversed666 && lastResult.sixBonusTickets > 0 && (
                     <span className="font-mono-num font-bold text-emerald-300 shrink-0">
                       +{lastResult.sixBonusTickets} Ticket
                     </span>
@@ -3792,7 +4240,7 @@ export const SlotMachine: React.FC<SlotMachineProps> = React.memo(({
               </div>
             ) : activeMatch ? (
               <div
-                key={`corner-vfx-${highlightedMatchIndex}-${activeMatch.patternId}`}
+                key={`corner-vfx-${scoringResetKeyRef.current}-${highlightedMatchIndex}-${activeMatch.patternId}-${activeMatch.symbolId}`}
                 className="flex flex-wrap items-center justify-between gap-2.5 animate-payout-punch"
               >
                 <div className="flex items-center gap-2.5 min-w-0">

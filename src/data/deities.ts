@@ -331,7 +331,7 @@ export const DEITIES: Record<TraitId, DeityDef> = {
     questUnit: 'Máu đã mất',
     powerName: 'Huyết Tế Tối Thượng',
     powerSummary:
-      '+2 mốc Cuồng Huyết. Nhân ×1.15 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 30 trở xuống, biến 1 ô thành Số 7 khi Máu từ 55% trở xuống và nhân ×1.22 tổng thưởng cuối.',
+      '+2 mốc Cuồng Huyết. Nhân ×1.15 toàn bộ chỉ số cộng thêm từ Máu đã mất, lượt thắng hồi +1 Máu nếu Máu từ 40 trở xuống, tăng +5% tỉ lệ xuất hiện Số 7 và nhân ×1.22 tổng thưởng cuối.',
     animationStyle: 'vaelor_bloodrage',
   },
   exorcist: {
